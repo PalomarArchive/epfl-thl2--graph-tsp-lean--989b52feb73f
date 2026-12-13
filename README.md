@@ -2,10 +2,9 @@
 
 [![CI](https://github.com/epfl-thl2/graph-tsp-lean/actions/workflows/ci.yml/badge.svg)](https://github.com/epfl-thl2/graph-tsp-lean/actions/workflows/ci.yml)
 
-A result in theoretical computer science, with a paper and a Lean 4 formalization, by
-[Rares-Darius Buhai](https://raresbuhai.com/) (EPFL), David Steurer (ETH Zurich) and Ola Svensson
-(EPFL). The proofs were found by AI models, and the formalization and the paper were written by an
-AI model:
+A result in theoretical computer science, with a paper and a Lean 4 formalization, by Rares-Darius
+Buhai (EPFL), David Steurer (ETH Zurich) and Ola Svensson (EPFL). The proofs were found by AI
+models, and the formalization and the paper were written by an AI model:
 
 * In 2013, David Steurer and Ola Svensson worked on a (4/3 − ε)-approximation for graphic TSP on
   subcubic graphs. They wrote an unpublished note with partial progress based on a sum-of-squares

@@ -8,13 +8,15 @@ project:
     formalization proves that there are an absolute constant ε > 0 and a deterministic
     polynomial-time algorithm that outputs, on every connected simple graph with at least two
     vertices, a closed walk visiting every vertex of length at most (4/3 − ε) times the optimum
-    (GraphicTSP.approximation). Before, ratios below 4/3 were known only for restricted classes such
-    as cubic graphs, and the best ratio on all graphs was 89/64, relative to the subtour relaxation;
-    the result compares with an optimal tour, not with the relaxation. The algorithm reduces general
-    graphs to large two-connected graphs without small separators or cheap contractions, computes
-    four candidate solutions with few odd-degree vertices (roundings of a cover by closed walks and
-    of a cover by the cycles of a square-free 2-matching, the 2-matching itself, and a tour through
-    its six-cycles), keeps the cheapest that passes a check, and turns it into a tour by a transfer
+    (GraphicTSP.approximation). The subtour elimination (Held–Karp) relaxation, conjectured to have
+    integrality gap 4/3, has gap at least 4/3 already on graphic instances, so no analysis relative
+    to it gives a ratio below 4/3. Before, ratios below 4/3 were known only for restricted classes
+    such as cubic graphs, and the best ratio on all graphs was 89/64, relative to the relaxation;
+    the result compares with an optimal tour instead. The algorithm reduces general graphs to large
+    two-connected graphs without small separators or cheap contractions, computes four candidate
+    solutions with few odd-degree vertices (roundings of a cover by closed walks and of a cover by
+    the cycles of a square-free 2-matching, the 2-matching itself, and a tour through its
+    six-cycles), keeps the cheapest that passes a check, and turns it into a tour by a transfer
     argument. The formalization proves all of this, including Edmonds' weighted matching algorithm
     with weights in binary, minimum joins, disjoint paths between a bounded number of terminals and
     Euler tours. Polynomial time is that of CSLib's multitape Turing machines, with cslib-frontier's
@@ -36,26 +38,34 @@ classification:
   msc2020: ["68W25", "90C27", "05C45", "05C70", "05C38", "68R10"]
 
 sources:
-  - title: >-
-      A (4/3 − ε)-approximation for graphic TSP (the paper in paper/ of this repository)
-    type: original-proof
-    relationship: other
-    location: "paper/main.pdf in this repository"
-    note: >-
-      The result is first presented here; Section 1.2 of the paper explains how it came about.
-      Starting from the note of Steurer and Svensson (next source), GPT-5.6 Sol (OpenAI) proved the
-      subcubic case and GPT-6.3 Astra (OpenAI) the general case. The subcubic manuscript is not
-      published; the general one is the next source. Claude Opus 5.5 (Anthropic) formalized the
-      result and then wrote the paper as a prose account of the formal proof. To our knowledge
-      (literature search, December 2026), it is the first ratio below 4/3 for graphic TSP on all
-      connected graphs.
   - title: "A strict improvement on four thirds for graphic TSP"
     type: other
-    location: "manuscript/graphic_tsp_strict.pdf in this repository (source alongside)"
+    location: >-
+      manuscript/graphic_tsp_strict.pdf in this repository (LaTeX source alongside); not published
+      elsewhere
+    relationship: adapts
+    contributors:
+      - name: "Rares-Darius Buhai"
+        role: "prompted GPT-6.3 Astra (OpenAI), which wrote the manuscript"
+    note: >-
+      The informal manuscript, written by GPT-6.3 Astra (OpenAI), in which the result first
+      appears: its main theorem is the statement of GraphicTSP.approximation. GPT-6.3 Astra obtained
+      it from the subcubic case, which GPT-5.6 Sol (OpenAI) had proved from the 2013 note of Steurer
+      and Svensson (below); the subcubic manuscript is not published. Included unchanged. The
+      formalization adapts the manuscript's proof: Claude Opus 5.5 (Anthropic) filled gaps, in
+      places changed the arguments and the constants, and proved the classical results it uses. To
+      our knowledge (literature search, December 2026), the result is the first ratio below 4/3 for
+      graphic TSP on all connected graphs.
+  - title: "A (4/3 − ε)-approximation for graphic TSP"
+    authors: ["R.-D. Buhai", "D. Steurer", "O. Svensson"]
+    type: paper
+    location: "paper/main.pdf in this repository"
     relationship: other
     note: >-
-      The informal manuscript of GPT-6.3 Astra (OpenAI), prompted by Rares-Darius Buhai, for the
-      general case; the formalization started from it. Included unchanged.
+      The paper of this repository, a prose account of the completed Lean proof: Claude Opus 5.5
+      (Anthropic) wrote it after the formalization, following the Lean proofs and their constants. It
+      describes the formalization rather than being a source of it. Its Section 1.2 explains how the
+      result came about.
   - title: "Unpublished note"
     authors: ["D. Steurer", "O. Svensson"]
     type: other
@@ -250,7 +260,10 @@ automation:
 
 fidelity:
   divergences: >-
-    None in the statement: the main theorem of the paper is that of GraphicTSP/Challenge.lean. The
+    The main theorem of the paper is that of GraphicTSP/Challenge.lean. Compared with the main
+    theorem of the manuscript, the formal statement fixes the model of computation (multitape
+    Turing machines, the graph given by its adjacency bits, the tour output as a list of vertices)
+    and excludes the one-vertex graph, whose only tour has length 0 and is not a list of vertices. The
     paper's sections state the contracts of the parts of the proof (the Spec.lean propositions) and
     prove them, following the Lean proofs, with the same constants. The paper gives routine
     verifications in brief and cites standard results that the formalization proves;

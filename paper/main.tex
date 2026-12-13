@@ -19,11 +19,12 @@
 In graphic TSP the input is a connected graph $G$ and the task is to find a shortest closed walk
 that visits every vertex, or equivalently a smallest connected multigraph with even degrees on
 $V(G)$ whose edges are copies of edges of $G$. We give a deterministic polynomial-time algorithm
-that, for an absolute constant $\eps>0$, outputs on every connected graph $G$ a closed walk
-visiting every vertex of length at most $(4/3-\eps)\tsp(G)$, where $\tsp(G)$ is the length of a
-shortest one. The best ratio previously known for graphic TSP is $89/64\approx1.39$, relative to
-the subtour relaxation. Our analysis compares with an optimal tour and does not bound the
-integrality gap of the relaxation.
+that, for an absolute constant $\eps>0$, outputs on every connected graph $G$ a closed walk visiting
+every vertex of length at most $(4/3-\eps)\tsp(G)$, where $\tsp(G)$ is the length of a shortest one.
+The subtour elimination relaxation, conjectured to have integrality gap $4/3$, has gap at least
+$4/3$ already on graphic instances, so $4/3$ is the best ratio that an analysis relative to it can
+give. The best ratio previously known for graphic TSP is $89/64\approx1.39$, relative to this
+relaxation; our analysis compares with an optimal tour instead.
 
 After reductions to two-connected graphs without cheap local contractions, the algorithm
 computes four candidate solutions, each allowed a few odd-degree vertices, and keeps the

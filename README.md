@@ -29,9 +29,11 @@ The result is available under a permissive license.
 
 Graphic TSP asks for a shortest closed walk that visits every vertex of a connected graph. A
 deterministic polynomial-time algorithm finds, on every connected graph, a closed walk of length at
-most `4/3 − ε` times the optimum, for an absolute constant `ε > 0`. Before, ratios below `4/3` were
-known only for restricted classes such as cubic graphs, and the best ratio on all graphs was
-`89/64`, relative to the subtour relaxation.
+most `4/3 − ε` times the optimum, for an absolute constant `ε > 0`. The subtour elimination
+(Held–Karp) relaxation, conjectured to have integrality gap `4/3`, has gap at least `4/3` already on
+graphic instances, so no analysis relative to it gives a ratio below `4/3`. Before, ratios below
+`4/3` were known only for restricted classes such as cubic graphs, and the best ratio on all graphs
+was `89/64`, relative to the relaxation; the result compares with an optimal tour instead.
 
 * The paper: [paper/main.pdf](paper/main.pdf) (LaTeX source in
   [paper/](paper/)).

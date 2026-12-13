@@ -6,9 +6,11 @@ A result in theoretical computer science, with a paper and a Lean 4 formalizatio
 Buhai (EPFL), David Steurer (ETH Zurich) and Ola Svensson (EPFL). The proofs were found by AI
 models, and the formalization and the paper were written by an AI model:
 
-* In 2013, David Steurer and Ola Svensson worked on a (4/3 − ε)-approximation for graphic TSP on
-  subcubic graphs. They wrote an unpublished note with partial progress based on a sum-of-squares
-  relaxation, but did not complete the argument.
+* In 2013, David Steurer and Ola Svensson studied graphic TSP on subcubic graphs. The known graphic
+  instances on which the subtour elimination (Held–Karp) relaxation has integrality gap close to
+  4/3 are subcubic, and in an unpublished note they showed that on these instances a sum-of-squares
+  relaxation has integrality gap at most 4/3 − ε, for a constant ε > 0. This did not, however, give
+  a (4/3 − ε)-approximation algorithm for subcubic graphs.
 * In 2026, Rares-Darius Buhai prompted GPT-5.6 Sol (OpenAI) with this note as input, and it
   obtained a (4/3 − ε)-approximation for subcubic graphs. Rares-Darius Buhai then prompted
   GPT-6.3 Astra (OpenAI) with the subcubic result, and it extended the result to all connected

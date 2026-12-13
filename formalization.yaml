@@ -60,8 +60,9 @@ sources:
     location: "Unpublished (2013)"
     relationship: background
     note: >-
-      Partial progress on a (4/3 − ε)-approximation for graphic TSP on subcubic graphs, based on a
-      sum-of-squares relaxation; the starting point of this work. Cited in the paper as [SS13].
+      Shows that on the known graphic instances on which the Held–Karp relaxation has integrality gap
+      close to 4/3, which are subcubic, a sum-of-squares relaxation has integrality gap at most
+      4/3 − ε; the starting point of this work. Cited in the paper as [SS13].
   - title: "Worst-case analysis of a new heuristic for the travelling salesman problem"
     authors: ["N. Christofides"]
     type: paper

@@ -83,17 +83,34 @@ lake build
 ## Checking the result
 
 To check what is proved, read [GraphicTSP/Challenge.lean](GraphicTSP/Challenge.lean). Then run
-`lake comparator` (see `lake help comparator`), which checks that `GraphicTSP/Solution.lean` proves
-exactly that statement, is accepted by the kernel, and uses only the axioms listed in
-`comparator.json`:
+`lake comparator`, which checks that `GraphicTSP/Solution.lean` proves exactly that statement, is
+accepted by the kernel, and uses only the axioms listed in `comparator.json`.
+
+`lake help comparator` lists the conditions for its guarantees. In short, run it on Linux with
+[bubblewrap](https://github.com/containers/bubblewrap) installed, as a non-privileged user, in a
+fresh clone (no `.lake` directory, so without running `scripts/get-cache.sh` or `lake build`
+first):
+
+```sh
+git clone https://github.com/epfl-thl2/graph-tsp-lean.git
+cd graph-tsp-lean
+lake comparator --paranoid --config comparator.json
+```
+
+The solution is then built in a sandbox, which protects against malicious code in the project being
+checked. `--paranoid` also has the proof checked by the independent checkers bundled with Lean
+(`leanchecker-paranoid`, `lean4lean`, `nanoda`, `con-leche` and `con-ron`), besides Lean's own
+kernel. This is much slower than the quick check below.
+
+For a quick check, for example on macOS, where bubblewrap is not available, build as in
+[Building](#building) and skip the sandbox:
 
 ```sh
 lake comparator --inadvisably-no-sandbox --config comparator.json
 ```
 
-`--inadvisably-no-sandbox` skips the `bubblewrap` sandbox that `lake comparator` otherwise puts the
-build in. The sandbox only exists on Linux and protects against malicious code in the project being
-checked. CI runs the same command on each push.
+This trusts the project's own build. CI runs this quick check on each push, reusing the outputs of
+earlier runs.
 
 ## License
 

@@ -51,6 +51,10 @@ of the [CSLib](https://www.cslib.io/) community. It defines machine models and c
 and its `polytime` tactic proves ordinary Lean functions polynomial-time on multi-tape Turing
 machines. Mathlib is pinned at the commit that cslib-frontier uses.
 
+We know of no earlier formalization of this result. The development builds only on Mathlib, CSLib
+and cslib-frontier, and proves the classical tools it uses (Edmonds' weighted matching algorithm,
+minimum joins, disjoint paths, Euler tours) itself rather than importing other formalizations.
+
 ## Layout
 
 ```

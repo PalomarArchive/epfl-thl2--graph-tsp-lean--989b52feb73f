@@ -1,0 +1,16 @@
+/.lake
+
+# LaTeX build artifacts (papers keep only their .tex sources and the compiled PDF)
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+*.synctex(busy)
+
+# macOS Finder metadata
+.DS_Store

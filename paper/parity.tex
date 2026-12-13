@@ -1,0 +1,865 @@
+\section{From few odd vertices to a tour}\label{sec:par}
+
+The candidates of the main algorithm are multisets of edges that may have a few odd vertices
+and several components. This section turns such multisets into tours. The transfer theorem
+(\cref{thm:transfer}) converts a solver whose outputs have few odd vertices and a small price
+into a tour algorithm, at the loss of an arbitrarily small factor. The repair theorem
+(\cref{thm:repair}) converts one given multiset into a tour and pays a constant for each odd
+vertex.
+
+Two odd vertices can be far apart, so pairing the odd vertices by shortest paths may cost a
+linear number of edges. Both theorems therefore rest on a decomposition of the graph
+(\cref{lem:par-decomp}). A sparse \emph{skeleton} is reached within a bounded distance from
+every vertex outside some \emph{parts}. Each part has bounded size and meets the rest of the
+graph only in two \emph{sides}, and it is solved exactly for both parities across it. One
+minimum join chooses these parities consistently, and a second one fixes the remaining odd
+vertices near the skeleton. The two proofs share the completion lemma
+(\cref{lem:par-complete}).
+
+\paragraph{Conventions.} In this section $G$ is a simple connected graph with $n\ge2$ vertices
+and $T=\tsp(G)$. Multisets are multisets of edges of $G$. For a multiset $F$, $|F|$ is its size
+(copies counted), $\supp F$ the set of edges it uses, $\deg_F(v)$ the degree of $v$, and
+$\odd(F)$, $c(F)$ and $\price(F)=|F|+2(c(F)-1)$ are as in \cref{def:price}. For
+$U\subseteq V(G)$, $c_U(F)$ is the number of components of the graph $(V(G),\supp F)$ that
+contain a vertex of $U$, so $c(F)=c_{V(G)}(F)$. The distance in $G$ is $\dist(u,v)$, and
+$\dist(v,U)=\min_{u\in U}\dist(v,u)$. A walk $v_0v_1\dots v_\ell$ has length $\ell$. Adding it
+to a multiset means adding one copy of each edge $v_{i-1}v_i$; this changes the parity of the
+degree at $v_0$ and at $v_\ell$ if $v_0\ne v_\ell$, and nowhere else. A \emph{join} of a vertex
+set $X$ in a multigraph is a set of its edges whose odd-degree vertices are exactly $X$.
+Minimum-weight joins are computed with \cref{thm:join}. By \cref{lem:euler}, a tour yields a
+closed walk of the same length, so it suffices to output tours. \emph{Connecting at price}
+(\cref{lem:prelim-price}\ref{it:prelim-price-connect}) adds to a multiset $X$ two copies of each
+of $c(X)-1$ edges and
+gives a connected multiset $X'$ with $|X'|=\price(X)$ and $\odd(X')=\odd(X)$; if $X$ has no odd
+vertex, $X'$ is a tour, so $T\le\price(X)$. Finally, $n\le T$ by \cref{lem:prelim-tspbounds},
+and some tour of size $T$ uses every edge at most twice by \cref{lem:prelim-two}.
+
+The two theorems of this section follow.
+
+\begin{theorem}[Transfer]\label{thm:transfer}
+For every rational $\xi>0$ there are a rational $\eta>0$ and a transformation
+$\mathcal A\mapsto\mathcal A^\sharp$ of solvers, that is, of algorithms that map each graph to a
+multiset of its edges, with the following properties.
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item If $\mathcal A$ runs in polynomial time, so does $\mathcal A^\sharp$.
+\item $\mathcal A^\sharp$ runs $\mathcal A$ only on simple connected graphs with at least two
+  vertices.
+\item Let $\alpha$ be rational with $1\le\alpha\le2$. Suppose that $\mathcal A$ has the box
+  guarantee $(\alpha,\eta)$ (\cref{def:red-box}) on all simple connected graphs with at least
+  two vertices. Then on every simple connected graph $G$ with $n\ge2$ vertices,
+  $\mathcal A^\sharp$ outputs a tour of $G$ of size at most $(\alpha+\xi)\tsp(G)$.
+\end{enumerate}
+One can take $\eta=q/(10C_q)$, where $q=\min(\xi/42,1/20)$ and $C_q$ is the constant of
+\cref{lem:par-decomp}.
+\end{theorem}
+
+\begin{theorem}[Repair]\label{thm:repair}
+For every rational $0<q<1/10$ there is a polynomial-time algorithm that, given a simple connected
+graph $G$ with $n\ge2$ vertices and any multiset $F$ of edges of $G$, outputs a tour of $G$ of
+size at most
+\begin{equation}\label{eq:par-repair}
+  \price(F)+(\tsp(G)-n)+35qn+10C_q|\odd(F)|,
+\end{equation}
+where $C_q\ge1$ is the integer constant of \cref{lem:par-decomp}, which depends only on $q$.
+\end{theorem}
+
+The transformation of \cref{thm:transfer} does not depend on $\alpha$, and $\mathcal A^\sharp$
+calls $\mathcal A$ at most once.
+
+\subsection{The decomposition}\label{sec:par-decomp}
+
+\begin{definition}[Decomposition]\label{def:par-decomp}
+Let $q>0$ and let $C\ge1$ be an integer. A \emph{$(q,C)$-decomposition} of $G$ consists of
+\begin{itemize}
+\item an integer $r$, the \emph{scale};
+\item $p\ge0$ \emph{parts} $(I_j,\partial_j^-,\partial_j^+)$, $1\le j\le p$, where
+  $I_j\subseteq V(G)$ and the \emph{sides} $\partial_j^-,\partial_j^+$ are subsets of $I_j$;
+\item a subgraph $\Sigma$ of $G$, the \emph{skeleton};
+\item for every vertex $v$, a sequence of vertices $W_v$; its last vertex $\tau(v)$ is the
+  \emph{target} of $v$.
+\end{itemize}
+Write $I_j^\circ=I_j\setminus(\partial_j^-\cup\partial_j^+)$ for the \emph{interior} of part $j$,
+$I^\circ=\bigcup_jI_j^\circ$, $\partial=\bigcup_j(\partial_j^-\cup\partial_j^+)$ for the
+\emph{boundary}, $b=|\partial|$, and $R=V(G)\setminus I^\circ$. The conditions are:
+\begin{enumerate}[label=\textup{(P\arabic*)}]
+\item\label{it:par-P1} $1\le r\le C$; the sets $I_j$ are pairwise disjoint and $|I_j|\le C$;
+  the sides $\partial_j^-$ and $\partial_j^+$ are disjoint and nonempty.
+\item\label{it:par-P2} Every neighbor of a vertex of $I_j^\circ$ lies in $I_j$.
+\item\label{it:par-P3} $rb\le qn$.
+\item\label{it:par-P4} $|E(\Sigma)|\le qn$, and $\Sigma$ has at most $1+p$ components.
+\item\label{it:par-P5} For every $v\in R$, $W_v$ is a walk in $G$ that starts at $v$, has length
+  at most $10r$, and ends at $\tau(v)\in V(\Sigma)$.
+\item\label{it:par-P6} For every $j$, the targets of the vertices of $\partial_j^-$ lie in one
+  component of $\Sigma$, and so do the targets of the vertices of $\partial_j^+$.
+\end{enumerate}
+\end{definition}
+
+By \ref{it:par-P1} the sides of all parts are pairwise disjoint, so
+$b=\sum_j(|\partial_j^-|+|\partial_j^+|)\ge2p$, and a vertex of a side of part $j$ lies in no
+interior, so $\partial\subseteq R$.
+
+\begin{lemma}[Decomposition]\label{lem:par-decomp}
+Let $q$ be rational with $0<q<1/10$. Put $K_q=\lceil100/q\rceil$, $D_q=\lceil1000K_q/q\rceil$,
+$H_q=\lceil1000D_q/q\rceil$, $\delta_q=q/(1000D_q)$, $m_q=\lceil1/\delta_q\rceil$ and
+\[
+  C_q=K_qD_q(H_q+1)^{m_q}.
+\]
+There is a polynomial-time algorithm that computes a $(q,C_q)$-decomposition of every simple
+connected graph with at least two vertices.
+\end{lemma}
+
+The rest of this subsection describes the algorithm and proves \cref{lem:par-decomp}. Fix $q$
+and $G$. Since $q<1/10$ we have $K_q\ge1000$ and $D_q\ge10^4K_q$. In a round with scale $r$
+(below) the \emph{block length} is $\Lambda=D_qr$ and the \emph{window} is
+$s=\lfloor\Lambda/K_q\rfloor$. Then
+\begin{equation}\label{eq:par-consts}
+  s\ge10^4r,\qquad \Lambda\ge K_qs\ge1000s,\qquad q(s+1)>1000r,
+\end{equation}
+the last because $(s+1)K_q>\Lambda=D_qr\ge1000K_qr/q$. In particular $20r<\Lambda$.
+
+\paragraph{Trees.} A \emph{tree of $G$} is a subgraph of $G$ that is a tree. For a tree
+$\mathcal T$ we write $\dist_{\mathcal T}$ for its distance and $\mathcal T[x,y]$ for its path
+from $x$ to $y$; clearly $\dist\le\dist_{\mathcal T}$. For a forest of $G$ and a nonempty vertex
+set $Z$ inside one of its components, the \emph{span} of $Z$ is the union of the paths from the
+first vertex of $Z$ to the others. It is the smallest subtree containing $Z$, and its leaves
+lie in $Z$.
+
+Let $\mathcal S$ be a tree of $G$ and $Z\subseteq V(\mathcal S)$ nonempty, such that all leaves
+of $\mathcal S$ lie in $Z$. A vertex of $\mathcal S$ is \emph{marked} if it lies in $Z$ or has
+degree at least three in $\mathcal S$. An unmarked vertex has degree exactly two, since it is
+not a leaf. An \emph{unmarked path} is a path of $\mathcal S$ with at least two vertices whose
+inner vertices are unmarked. A \emph{violation} is a tuple $(x,y,i,j)$ with
+$x,y\in V(\mathcal S)$ and $0\le i<j\le\ell$, where $\mathcal S[x,y]=u_0u_1\dots u_\ell$, such
+that $u_{i+1},\dots,u_{j-1}$ are unmarked and $j-i>2\dist(x,y)$.
+
+\paragraph{The shortening step.} Given a violation $(x,y,i,j)$, let $a=j-i$ and
+$d=\dist(x,y)$. Delete the $a$ edges $u_iu_{i+1},\dots,u_{j-1}u_j$ from $\mathcal S$. Let
+$\mathcal S_x$ and $\mathcal S_y$ be the components of $x$ and of $y$ in the remaining forest,
+and let $Q$ be a shortest $x$--$y$ path in $G$. Let $x'$ be the last vertex of $Q$ in
+$\mathcal S_x$ and $y'$ the first vertex of $Q$ after $x'$ in $\mathcal S_y$. Add the subpath
+$Q[x',y']$ to the forest and replace the result by the span of $Z$ in it.
+
+\begin{lemma}[One step]\label{lem:par-step}
+The step yields a tree $\mathcal S'$ of $G$ with $Z\subseteq V(\mathcal S')$ and all leaves in
+$Z$, such that $|E(\mathcal S')|+a\le|E(\mathcal S)|+d$ and
+$|E(\mathcal S')\setminus E(\mathcal S)|\le d<a/2$.
+\end{lemma}
+
+\begin{proof}
+The vertices $u_{i+1},\dots,u_{j-1}$ have degree two in $\mathcal S$ and both their edges are
+deleted, so they become isolated. Since $\mathcal S$ is a tree, the rest splits into exactly
+the two trees $\mathcal S_x\ni u_i$ and $\mathcal S_y\ni u_j$, which together contain $Z$ because
+unmarked vertices are not in $Z$. The vertex $x'$ exists since $x\in\mathcal S_x$, and $y'$
+exists since $y\in\mathcal S_y$ is the last vertex of $Q$. The inner vertices of $Q[x',y']$ lie
+in neither $\mathcal S_x$ nor $\mathcal S_y$, so they have no edge in the forest. Adding the path
+$Q[x',y']$, which joins $\mathcal S_x$ to $\mathcal S_y$, therefore gives a tree containing $Z$,
+with at most $|E(\mathcal S)|-a+d$ edges. Taking the span keeps $Z$, makes every leaf a vertex
+of $Z$, and only removes edges. The new edges lie on $Q$, so there are at most $d$ of them, and
+$d<a/2$ by the definition of a violation.
+\end{proof}
+
+\paragraph{Shortening.} Repeat the step, with the first violation found by searching all
+tuples $(x,y,i,j)$, until no violation is left. By \cref{lem:par-step} each step removes at
+least $a-d>a/2>0$ edges, so the loop stops within $|E(\mathcal S)|<n$ steps; the algorithm runs
+it with the bound $n$ on the number of steps.
+
+\begin{lemma}[Shortening]\label{lem:par-shorten}
+Shortening yields a tree $\mathcal S^*$ of $G$ that contains $Z$, has all leaves in $Z$, has no
+violation, and has $|E(\mathcal S^*)|\le|E(\mathcal S)|$. Moreover, for every finite set $X$ of
+edges, if $|X\setminus E(\mathcal S)|+2|E(\mathcal S)|\le2|X|$ then
+$|X\setminus E(\mathcal S^*)|+2|E(\mathcal S^*)|\le2|X|$.
+\end{lemma}
+
+\begin{proof}
+It suffices to check the last claim for one step $\mathcal S\to\mathcal S'$. Since
+$|E(\mathcal S)\setminus E(\mathcal S')|=|E(\mathcal S)|-|E(\mathcal S')|+
+|E(\mathcal S')\setminus E(\mathcal S)|$, \cref{lem:par-step} gives
+\[
+  |X\setminus E(\mathcal S')|+2|E(\mathcal S')|
+  \le|X\setminus E(\mathcal S)|+|E(\mathcal S)|+|E(\mathcal S')|+d
+  \le|X\setminus E(\mathcal S)|+2|E(\mathcal S)|+2d-a,
+\]
+and $2d<a$.
+\end{proof}
+
+\begin{lemma}[Segment inequality]\label{lem:par-segment}
+If $\mathcal S$ has no violation, then for every unmarked path $P$ and all
+$x,y\in V(\mathcal S)$,
+\[
+  |E(P)\cap E(\mathcal S[x,y])|\le2\dist(x,y).
+\]
+\end{lemma}
+
+\begin{proof}
+In a tree, two paths intersect in a path, so the common edges of $P$ and $\mathcal S[x,y]$ are
+the edges of a subpath $u_i\dots u_j$ of $\mathcal S[x,y]$ that is also a subpath of $P$. Its
+inner vertices are inner vertices of $P$, hence unmarked. Since $(x,y,i,j)$ is no violation,
+$j-i\le2\dist(x,y)$.
+\end{proof}
+
+\paragraph{Rounds.} Start with a spanning tree $\mathcal T$ of $G$, computed by Kruskal's greedy
+algorithm, and $r=1$. A \emph{round} with tree $\mathcal T$ and scale $r$ does the following.
+\begin{enumerate}
+\item Let $Z$ be a maximal set of vertices of $\mathcal T$ at pairwise tree distance greater than
+  $H_qr$, chosen greedily in a fixed order of $V(\mathcal T)$.
+\item Let $\mathcal S$ be the result of shortening the span of $Z$ in $\mathcal T$.
+\item If $|E(\mathcal T)|-|E(\mathcal S)|>\delta_qn$, the round \emph{fails} and the next round
+  starts with tree $\mathcal S$ and scale $(H_q+1)r$. Otherwise the round is \emph{final}.
+\end{enumerate}
+The algorithm performs at most $m_q+1$ such rounds; if all of them fail, one more round is
+taken as final without the test. By the next lemma this never happens.
+
+\begin{lemma}[Rounds]\label{lem:par-rounds}
+Fewer than $1/\delta_q$ rounds fail, so a final round $(\mathcal T,\mathcal S,Z,r)$ is reached.
+It satisfies:
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item $\mathcal T$ and $\mathcal S$ are trees of $G$, $Z\subseteq V(\mathcal T)\cap V(\mathcal S)$
+  is nonempty, all leaves of $\mathcal S$ lie in $Z$, and $\mathcal S$ has no violation;
+\item $r=(H_q+1)^m$ for some $m\le m_q$, so $1\le r\le(H_q+1)^{m_q}$;
+\item every vertex of $G$ is within distance $r$ of $V(\mathcal T)$;
+\item the vertices of $Z$ are at pairwise distance greater than $H_qr$ in $\mathcal T$, every
+  vertex of $\mathcal T$ is within tree distance $H_qr$ of $Z$, and if $|Z|\ge2$ then
+  $|Z|H_qr<2n$;
+\item $|E(\mathcal T)\setminus E(\mathcal S)|\le2\delta_qn$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+The first tree has $n-1<n$ edges, and a failed round passes on a tree with more than
+$\delta_qn$ fewer edges. After $m$ failed rounds the current tree has fewer than $n-m\delta_qn$
+edges, so $m<1/\delta_q\le m_q$. Hence fewer than $m_q$ rounds fail, the untested round is
+never reached, and the last round performed is final; (b) holds.
+
+(a) The span of $Z$ in $\mathcal T$ is a tree with all leaves in $Z$, and \cref{lem:par-shorten}
+keeps these properties and removes all violations.
+
+(d) The first two claims hold by the greedy choice. Let $|Z|\ge2$ and $\rho=\lfloor H_qr/2\rfloor$.
+The balls of radius $\rho$ in $\mathcal T$ around the vertices of $Z$ are disjoint. Each contains
+at least $\rho+1$ vertices, namely the first ones on the tree path to another vertex of $Z$,
+which is longer than $H_qr\ge\rho$. So $|Z|(\rho+1)\le n$, and $H_qr<2(\rho+1)$.
+
+(c) For the spanning tree and $r=1$ this is clear. Suppose it holds for a round with tree
+$\mathcal T$ and scale $r$. A vertex $v$ is within distance $r$ of some $t\in V(\mathcal T)$, $t$
+is within tree distance $H_qr$ of some $z\in Z$ by (d), and $z\in V(\mathcal S)$. Since
+$\dist\le\dist_{\mathcal T}$, $v$ is within distance $(H_q+1)r$ of $V(\mathcal S)$, which is the
+invariant for the next round.
+
+(e) Let $\mathcal S_0$ be the span of $Z$ in $\mathcal T$. Since
+$E(\mathcal S_0)\subseteq E(\mathcal T)$, we have
+$|E(\mathcal T)\setminus E(\mathcal S_0)|+2|E(\mathcal S_0)|=|E(\mathcal T)|+|E(\mathcal S_0)|\le
+2|E(\mathcal T)|$. By \cref{lem:par-shorten} with $X=E(\mathcal T)$,
+$|E(\mathcal T)\setminus E(\mathcal S)|\le2(|E(\mathcal T)|-|E(\mathcal S)|)$, which is at most
+$2\delta_qn$ in the final round.
+\end{proof}
+
+From now on $(\mathcal T,\mathcal S,Z,r)$ is the final round, $z_0$ is the first vertex of $Z$,
+and $O=V(\mathcal T)\setminus V(\mathcal S)$.
+
+\paragraph{The forest of far vertices.} Let $E_J$ be the set of edges of $\mathcal T$ with an end
+in $O$. The \emph{depth} of a vertex is its distance from $V(\mathcal T)\cap V(\mathcal S)$ in the
+graph $(V(G),E_J)$. Every $v\in O$ has finite positive depth: on the path of $\mathcal T$ from $v$
+to $z_0$, all edges before the first vertex of $V(\mathcal S)$ lie in $E_J$. The \emph{parent} of
+$v\in O$ is its first neighbor in $E_J$ of depth one less, and its \emph{root} is reached by
+following parents. The parent edges form a forest $J$ whose trees are rooted at vertices of
+$V(\mathcal T)\cap V(\mathcal S)$. A root is \emph{marked} if its tree contains at least $r$
+vertices of $O$. Let $M$ be the set of marked roots and $J_M$ the set of parent edges of the
+vertices of $O$ whose root is marked.
+
+A vertex $v$ is \emph{ordinary} if $\dist(v,V(\mathcal S))\le2r$. Let $z(v)$ be the first vertex
+of $V(\mathcal S)$ nearest to $v$ and $y(v)$ the first vertex of $V(\mathcal T)$ nearest to $v$.
+Let $Y$ be a maximal set of vertices $y(v)$, $v$ not ordinary, at pairwise tree distance greater
+than $r$ in $\mathcal T$, chosen greedily.
+
+\begin{lemma}[Far vertices]\label{lem:par-far}
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item $|O|\le2\delta_qn$ and $r|M|\le|O|$.
+\item If $v$ is not ordinary, then $\dist(v,y(v))\le r$, $y(v)\in O$, the root of $y(v)$ is
+  marked, and the parent edge of $y(v)$ lies in $J_M$.
+\item $|Y|(\lfloor r/2\rfloor+1)\le|O|$, so $r|Y|\le2|O|$.
+\item If $v$ is ordinary and has a neighbor that is not ordinary, then
+  $\dist(z(v),Y)\le5r$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) The parent edges of the vertices of $O$ are distinct, since the two ends of a parent edge
+have different depths and the edge determines its child as the end of larger depth. They are
+edges of $\mathcal T$ with an end outside $V(\mathcal S)$, so
+$|O|\le|E(\mathcal T)\setminus E(\mathcal S)|\le2\delta_qn$ by \cref{lem:par-rounds}(e). The trees
+of the marked roots are disjoint and each contains at least $r$ vertices of $O$.
+
+(b) By \cref{lem:par-rounds}(c), $\dist(v,y(v))\le r$, so
+$\dist(y(v),V(\mathcal S))>2r-r=r$; in particular $y(v)\in O$. The path in $J$ from a vertex to
+its root is a walk in $G$ that ends in $V(\mathcal S)$, so the depth of $y(v)$ exceeds $r$. The
+vertices of this path other than the root lie in $O$ and have the root of $y(v)$, so that
+root is marked.
+
+(c) Let $u\in Y$. By (b), $\dist(u,V(\mathcal S))>r$. The path of $\mathcal T$ from $u$ to $z_0$
+has length at least $\dist(u,z_0)>r$; its first $\lfloor r/2\rfloor+1$ vertices are within
+distance $r/2$ of $u$, hence outside $V(\mathcal S)$, hence in $O$. For different $u\in Y$ these
+sets are disjoint, since they lie in tree balls of radius $\lfloor r/2\rfloor$ around vertices
+at tree distance greater than $r$.
+
+(d) Let $w$ be the neighbor. By maximality of $Y$ there is $u\in Y$ with
+$\dist_{\mathcal T}(u,y(w))\le r$. By (b),
+$\dist(u,z(v))\le r+\dist(y(w),w)+\dist(w,v)+\dist(v,z(v))\le r+r+1+2r\le5r$.
+\end{proof}
+
+\paragraph{Segments and blocks.} For a marked vertex $m\ne z_0$ of $\mathcal S$, the
+\emph{segment} of $m$ is the path of $\mathcal S$ from $m$ towards $z_0$, up to and including the
+next marked vertex. Positions on a segment are counted from $m$.
+
+\begin{lemma}[Segments]\label{lem:par-segs}
+Every segment is an unmarked path whose ends are marked. Every edge of $\mathcal S$ lies on
+exactly one segment, and an inner vertex of a segment lies on no other segment. There is no
+segment if $|Z|=1$, and there are at most $2|Z|-3$ segments if $|Z|\ge2$.
+\end{lemma}
+
+\begin{proof}
+Root $\mathcal S$ at $z_0$. An unmarked vertex has exactly one child. Let $v\ne z_0$. Follow
+children from $v$ until the first marked vertex $m$; this ends since all leaves are marked. The
+edge from $v$ to its parent lies on the segment of $m$, and on no other segment, since a segment
+runs upwards from its marked vertex through unmarked vertices only. An inner vertex of a
+segment has degree two and both its edges lie on that segment, while any segment through it
+would contain one of these edges. There is one segment for each marked vertex other than $z_0$.
+If $|Z|=1$, then $\mathcal S$ is the single vertex $z_0$. If $|Z|\ge2$, then $\mathcal S$ has at
+least two vertices, and by the handshake lemma it has at least two more leaves than vertices of
+degree at least three. Its leaves lie in $Z$, so it has at most $|Z|-2$ vertices of degree at
+least three and at most $2|Z|-2$ marked vertices.
+\end{proof}
+
+A segment with $\ell$ edges has $\lfloor\ell/\Lambda\rfloor$ \emph{blocks}: block $i$ consists of
+the vertices at positions $i\Lambda,\dots,(i+1)\Lambda$, so it is an unmarked path with
+$\Lambda+1$ vertices. Positions in a block $P$ are counted from its first vertex,
+$P=(P[0],\dots,P[\Lambda])$, and its \emph{strict interior} consists of $P[1],\dots,P[\Lambda-1]$.
+The blocks other than the first and the last of their segment are \emph{inner}. Every vertex of
+an inner block is at position at least $\Lambda$ from both ends of its segment.
+
+For an unmarked path $P=(P[0],\dots,P[\lambda])$, its \emph{coordinate} $g_P$ on $V(\mathcal S)$
+is $g_P(P[t])=t$, $g_P(x)=0$ if $x\notin P$ lies in the component of $P[0]$ in
+$\mathcal S-E(P)$, and $g_P(x)=\lambda$ for the other $x\notin P$.
+
+\begin{lemma}[Coordinates]\label{lem:par-coord}
+For every unmarked path $P$ and all $x,y\in V(\mathcal S)$,
+$g_P(x)\le g_P(y)+2\dist(x,y)$.
+\end{lemma}
+
+\begin{proof}
+Along an edge of $P$, $g_P$ changes by one. Along an edge $uv$ of $\mathcal S$ not in $P$ it is
+constant. Indeed, if $u,v\notin P$, they lie in the same component of $\mathcal S-E(P)$.
+Otherwise one of them, say $u$, lies on $P$. Then $u$ is an end of $P$, since inner vertices of
+$P$ have degree two in $\mathcal S$ with both edges on $P$; and $v\notin P$, since otherwise $uv$
+and $P$ would close a cycle. So $v$
+is in the component of $u$ in $\mathcal S-E(P)$, which contains $P[0]$ if and only if $u=P[0]$
+($\mathcal S$ is a tree). Hence along $\mathcal S[x,y]$ the coordinate changes by at most
+$|E(P)\cap E(\mathcal S[x,y])|\le2\dist(x,y)$, by \cref{lem:par-segment}.
+\end{proof}
+
+\begin{lemma}[Inner blocks]\label{lem:par-inner}
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item The strict interiors of distinct inner blocks are disjoint. Hence, if $N$ is the number of
+  inner blocks, $N(\Lambda-1)\le n$.
+\item For every vertex $w$, at most two inner blocks contain a vertex within distance $5r$ of
+  $w$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Within a segment this is clear from the positions. A vertex of the strict interior of an
+inner block is an inner vertex of its segment, which lies on no other segment by
+\cref{lem:par-segs}.
+
+(b) Let $u$ and $u'$ be vertices of inner blocks with $\dist(u,u')\le10r$, and let $\sigma$ be
+the segment of $u$, at position $t$. If $u'\notin\sigma$, then $g_\sigma(u')$ is $0$ or the
+length of $\sigma$, so $|g_\sigma(u)-g_\sigma(u')|\ge\Lambda>20r\ge2\dist(u,u')$, contradicting
+\cref{lem:par-coord}. So $u'\in\sigma$. As $u'$ is an inner vertex of its own segment, that
+segment is $\sigma$ by \cref{lem:par-segs}, and $|t-t'|\le20r<\Lambda$ for its position $t'$, by
+\cref{lem:par-coord} again. Now suppose three inner blocks contain vertices within distance $5r$
+of $w$. These vertices are pairwise within distance $10r$, so the blocks lie on one segment and
+the positions of the vertices differ pairwise by less than $\Lambda$. Two of the three block
+indices differ by at least two, and then the positions differ by at least $\Lambda$, a
+contradiction.
+\end{proof}
+
+\paragraph{Selected blocks and parts.} An inner block $P$ is \emph{near} if some vertex of $P$ is
+within distance $5r$ of $Y\cup M$. Its \emph{eligible set} $\el(P)$ is the set of ordinary
+vertices $v$ with $z(v)$ in the strict interior of $P$, and $P$ is \emph{heavy} if
+$|\el(P)|>K_q\Lambda$. The \emph{selected} blocks are the inner blocks that are neither near nor
+heavy. For a selected block $P$ define $f_P\colon V(G)\to\{0,\dots,\Lambda\}$ by
+\[
+  f_P(v)=\min\Bigl(\Lambda,\ \min_{x\in V(\mathcal S)}\bigl(g_P(x)+2\dist(x,v)\bigr)\Bigr),
+\]
+and let $N_P(t)$ be the number of $v\in\el(P)$ with $f_P(v)=t$. Let $\ell^-\in[s,2s]$ minimize
+$N_P(\ell)+N_P(\ell+1)$ and $\ell^+\in[\Lambda-2s,\Lambda-s]$ minimize $N_P(\ell-1)+N_P(\ell)$, the
+first minimizers in each case. The \emph{part} of $P$ is
+\[
+  I_P=\{v\in\el(P):\ell^-\le f_P(v)\le\ell^+\},
+\]
+with sides $\partial_P^-=\{v\in I_P:f_P(v)\in\{\ell^-,\ell^-+1\}\}$ and
+$\partial_P^+=\{v\in I_P:f_P(v)\in\{\ell^+-1,\ell^+\}\}$. The \emph{deleted} edges of $P$ are the
+edges of $P[\ell^-],\dots,P[\ell^+]$, and its deleted vertices are $P[\ell^-+1],\dots,
+P[\ell^+-1]$. By \eqref{eq:par-consts}, $1\le\ell^-$, $\ell^-+4\le\ell^+$ and $\ell^+\le\Lambda-1$.
+
+\paragraph{Skeleton and walks.} The edges of $\Sigma$ are the edges of $\mathcal S$ that are not
+deleted edges of a selected block, together with the edges of $J_M$. The vertices of $\Sigma$ are
+the vertices of $\mathcal S$ that are not deleted vertices of a selected block, together with the
+ends of the edges of $J_M$. The walk $W_v$ is:
+\begin{itemize}
+\item the trivial walk $v$ if $v$ lies in the interior of a part;
+\item otherwise, if $v$ is not ordinary, a shortest path from $v$ to $y(v)$;
+\item otherwise, if $v\in\partial_P^-$ (or $v\in\partial_P^+$) for a selected block $P$, a
+  shortest path from $v$ to $z(v)$ followed by the path along $P$ from $z(v)$ to $P[\ell^-]$
+  (to $P[\ell^+]$);
+\item otherwise, if $z(v)$ is a deleted vertex of a selected block $P$, a shortest path from $v$ to
+  $z(v)$ followed by the path along $P$ to $P[\ell^-]$ if $f_P(v)<\ell^-$ and to $P[\ell^+]$
+  otherwise;
+\item otherwise, a shortest path from $v$ to $z(v)$.
+\end{itemize}
+The output is the scale $r$, the parts of the selected blocks, the skeleton $\Sigma$, and the
+walks. The blocks $P$ in the third and fourth cases are unique: eligible sets of different
+inner blocks are disjoint by \cref{lem:par-inner}(a).
+
+\begin{lemma}\label{lem:par-fP}
+Let $P$ be a selected block. Then $f_P(u)\le f_P(v)+2\dist(u,v)$ for all vertices $u,v$;
+$f_P=g_P$ on $V(\mathcal S)$; and $|f_P(v)-f_P(z(v))|\le4r$ for every ordinary $v$.
+\end{lemma}
+
+\begin{proof}
+The first claim holds for any function of the form $\min(\Lambda,\min_x(g(x)+2\dist(x,\cdot)))$,
+by the triangle inequality. For $x\in V(\mathcal S)$, taking $x$ itself gives $f_P(x)\le g_P(x)$,
+and $g_P(x)\le\Lambda$ together with \cref{lem:par-coord} gives $f_P(x)\ge g_P(x)$. The last
+claim follows from the first, since $\dist(v,z(v))\le2r$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{lem:par-decomp}]
+We check the conditions of \cref{def:par-decomp} with $C=C_q$; the parts are indexed by the
+selected blocks, so $p$ is their number.
+
+\ref{it:par-P1}. By \cref{lem:par-rounds}(b), $1\le r\le(H_q+1)^{m_q}\le C_q$. Let $P$ be
+selected. A vertex $x=P[t]$ with $1\le t\le\Lambda-1$ is ordinary, $z(x)=x$ (it is the only
+vertex of $V(\mathcal S)$ at distance zero), so $x\in\el(P)$, and $f_P(x)=g_P(x)=t$ by
+\cref{lem:par-fP}. Hence $P[\ell^-]\in\partial_P^-$ and $P[\ell^+]\in\partial_P^+$. The sides
+are disjoint since $\ell^-+1<\ell^+-1$. Parts of distinct selected blocks are disjoint since
+their eligible sets are. Finally $|I_P|\le|\el(P)|\le K_q\Lambda=K_qD_qr\le C_q$, as $P$ is not
+heavy.
+
+\ref{it:par-P2}. Let $v\in I_P^\circ$, so $\ell^-+2\le f_P(v)\le\ell^+-2$, and let $w$ be a
+neighbor of $v$. If $w$ were not ordinary, then by \cref{lem:par-far}(d) the vertex $z(v)$ of
+$P$ would be within distance $5r$ of $Y$, and $P$ would be near. So $w$ is ordinary. By
+\cref{lem:par-fP}, $|f_P(w)-f_P(v)|\le2$, so $\ell^-\le f_P(w)\le\ell^+$, and
+$g_P(z(w))=f_P(z(w))$ lies in $[\ell^--4r,\ell^++4r]\subseteq[s-4r,\Lambda-s+4r]\subseteq
+[1,\Lambda-1]$. As $g_P$ takes the values $0$ and $\Lambda$ off $P$, the vertex $z(w)$ is in the
+strict interior of $P$. Thus $w\in\el(P)$ and $w\in I_P$.
+
+\ref{it:par-P3}. Let $P$ be selected. Each $v\in\el(P)$ is counted in $N_P(\ell)+N_P(\ell+1)$
+for at most two values $\ell\in[s,2s]$, so the minimum is at most $2|\el(P)|/(s+1)$, and
+$|\partial_P^-|\le N_P(\ell^-)+N_P(\ell^-+1)$. With the same bound for $\partial_P^+$,
+$(s+1)(|\partial_P^-|+|\partial_P^+|)\le4|\el(P)|$. Summing over the selected blocks, whose
+eligible sets are disjoint, $(s+1)b\le4n$, and by \eqref{eq:par-consts}
+$rb\le q(s+1)b/1000\le4qn/1000\le qn$.
+
+\ref{it:par-P4}. An edge of $\mathcal S$ with a deleted end is a deleted edge, since a deleted
+vertex has degree two in $\mathcal S$ with both edges deleted. So $\Sigma$ is a subgraph of $G$.
+We bound $|E(\Sigma)|\le k_S+|J_M|$, where $k_S$ counts the kept edges of $\mathcal S$, and
+$|J_M|\le|O|$. Let $N$ be the number of inner blocks, $N_{\mathrm{sel}}$, $N_{\mathrm{near}}$ and
+$N_{\mathrm{heavy}}$ the numbers of selected, near and heavy ones, and $N_{\mathrm{seg}}$ the
+number of segments. A segment with $\ell$ edges has $\lfloor\ell/\Lambda\rfloor$ blocks, at most
+two of which are not inner, so $\ell<\Lambda(\lfloor\ell/\Lambda\rfloor+1)\le
+\Lambda\cdot\#\{\text{its inner blocks}\}+3\Lambda$. By \cref{lem:par-segs},
+$|E(\mathcal S)|\le\Lambda N+3\Lambda N_{\mathrm{seg}}$. Each selected block loses
+$\ell^+-\ell^-\ge\Lambda-4s$ edges, and these edge sets are disjoint, so
+\[
+  k_S\le\Lambda N+3\Lambda N_{\mathrm{seg}}-(\Lambda-4s)N_{\mathrm{sel}}
+  \le4sN_{\mathrm{sel}}+\Lambda N_{\mathrm{near}}+\Lambda N_{\mathrm{heavy}}
+  +3\Lambda N_{\mathrm{seg}}.
+\]
+We bound the four terms. First, $sK_q\le\Lambda\le2(\Lambda-1)$ and \cref{lem:par-inner}(a)
+give $4sN_{\mathrm{sel}}\le8N(\Lambda-1)/K_q\le8n/K_q$. Second, heavy blocks have disjoint
+eligible sets of more than $K_q\Lambda$ vertices, so $\Lambda N_{\mathrm{heavy}}\le n/K_q$. Third,
+by \cref{lem:par-inner}(b), $N_{\mathrm{near}}\le2(|Y|+|M|)$, so by \cref{lem:par-far}(a,c),
+$\Lambda N_{\mathrm{near}}\le2D_q(r|Y|+r|M|)\le6D_q|O|$. Fourth, if $|Z|\ge2$, then
+\cref{lem:par-segs,lem:par-rounds}(d) give
+$3\Lambda N_{\mathrm{seg}}\le6D_qr|Z|<12D_qn/H_q$; if $|Z|=1$ there are no segments. With
+$|O|\le2\delta_qn$, $K_q\ge100/q$, $H_q\ge1000D_q/q$ and $D_q\delta_q=q/1000$,
+\[
+  |E(\Sigma)|\le\frac{9n}{K_q}+12D_q\delta_qn+\frac{12D_qn}{H_q}+2\delta_qn
+  \le(0.09+0.012+0.012+0.002)\,qn\le qn.
+\]
+For the components, we show that every vertex of $\Sigma$ is joined in $\Sigma$ to $z_0$ or to
+$P[\ell^-]$ for a selected block $P$; these $1+p$ vertices lie in $\Sigma$, since $z_0\in Z$ is
+marked and $P[\ell^-]$ is not deleted. Let $v$ be a vertex of $\mathcal S$ that is not deleted,
+and go from $v$ towards $z_0$ in $\mathcal S$. Positions on segments, and so on blocks, increase
+towards $z_0$. If no edge on the way is deleted, $v$ is joined to $z_0$. Otherwise the first
+deleted edge on the way is $P[t]P[t+1]$ for a selected $P$ and $\ell^-\le t<\ell^+$, and $P[t]$ is
+joined to $v$ by kept edges, hence not deleted (an edge with a deleted end is deleted), so
+$t=\ell^-$. The other vertices of $\Sigma$ lie on trees of $J$ with marked roots
+and are joined in $J_M$ to their root. A marked root $x$ is a vertex of $\mathcal S$ and is not
+deleted: a selected block containing $x$ would be within distance $0$ of $M$, hence near.
+
+\ref{it:par-P5}. Let $v\in R$. If $v$ is not ordinary, $W_v$ has length $\dist(v,y(v))\le r$, and
+$y(v)\in V(\Sigma)$ as an end of an edge of $J_M$ (\cref{lem:par-far}(b)). Let $v$ be ordinary,
+so $\dist(v,z(v))\le2r$. In the last case of the definition, $z(v)$ is a vertex of $\mathcal S$
+that is not deleted, so it lies in $\Sigma$. If $v\in\partial_P^-$, then $z(v)=P[i]$ for some
+$i$, $f_P(z(v))=i$, and by \cref{lem:par-fP}, $|i-\ell^-|\le|f_P(z(v))-f_P(v)|+1\le4r+1$. The
+walk has length at most $2r+4r+1\le10r$ and ends at $P[\ell^-]$, which lies in $\Sigma$. The case
+$v\in\partial_P^+$ is symmetric. In the fourth case, $z(v)=P[i]$ with $\ell^-<i<\ell^+$, so
+$v\in\el(P)$. As $v\in R$ is on no side, $v\notin I_P$, so $f_P(v)<\ell^-$ or $f_P(v)>\ell^+$. In
+the first case $\ell^-<i\le f_P(v)+4r<\ell^-+4r$, and the walk ends at $P[\ell^-]\in V(\Sigma)$
+after fewer than $2r+4r$ steps; the second case is symmetric.
+
+\ref{it:par-P6}. By the construction in \ref{it:par-P5}, all vertices of $\partial_P^-$ have the
+target $P[\ell^-]$, and all vertices of $\partial_P^+$ have the target $P[\ell^+]$. (The third case
+of the definition applies to them: they lie in $R$, they are ordinary, and $P$ is the only
+selected block whose part contains them.)
+
+\emph{Running time.} For fixed $q$, the numbers $m_q$, $H_q$, $r\le(H_q+1)^{m_q}$, $\Lambda$ and
+$s$ are constants. Distances and shortest paths are computed by breadth-first search. There are
+at most $m_q+2$ rounds. A round computes $Z$ greedily, a span, and at most $n$ shortening steps,
+each of which searches the polynomially many tuples $(x,y,i,j)$. The final round computes $J$
+by breadth-first search, the sets $Y$ and $M$, the at most $n$ segments, their blocks, the
+functions $f_P$ (a minimum over $V(\mathcal S)$), the levels (a minimum over $s+1$ values), the
+parts, $\Sigma$, and $n$ shortest paths. All of this takes polynomial time.
+\end{proof}
+
+\subsection{Completing a core multiset}\label{sec:par-complete}
+
+In this subsection we fix a $(q,C)$-decomposition of $G$, with the notation of
+\cref{def:par-decomp}. An edge is a \emph{core edge} if both its ends lie in $R$, and a
+\emph{part edge} of part $j$ if one of its ends lies in $I_j^\circ$. For a multiset $X$, let
+$X^{\mathrm c}$ be its restriction to the core edges and $X_j$ its restriction to the part edges
+of part $j$.
+
+\begin{lemma}\label{lem:par-edges}
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item Both ends of a part edge of part $j$ lie in $I_j$.
+\item Every edge is either a core edge or a part edge of exactly one part. Hence
+  $X=X^{\mathrm c}+\sum_jX_j$ for every multiset $X$.
+\item Every edge at a vertex of $R\setminus\partial$ is a core edge, and a vertex of
+  $R\setminus\partial$ lies in no $I_j$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) is \ref{it:par-P2}. (b) An edge that is not a core edge has an end in some $I_j^\circ$. If it
+had ends in $I_j^\circ$ and in $I_{j'}^\circ$ with $j\ne j'$, both ends would lie in $I_j$ by (a),
+against the disjointness of $I_j$ and $I_{j'}$. A core edge has no end in $I^\circ$. (c) A vertex
+of $I_j\cap R$ lies on a side of part $j$, hence in $\partial$. So a vertex $v\in R\setminus
+\partial$ lies in no $I_j$, and by (a) no part edge is incident with $v$.
+\end{proof}
+
+\paragraph{Solving the parts.} Let $1\le j\le p$. A multiset $X$ of part edges of part $j$ is
+\emph{feasible} for $j$ if every vertex of $I_j^\circ$ has even degree in $X$ and is joined by
+$\supp X$ to a vertex of $\partial_j^-\cup\partial_j^+$. Its \emph{bit} is the parity of
+$\sum_{v\in\partial_j^-}\deg_X(v)$. Both ends of every edge of $X$ lie in $I_j$, so the degrees
+of $X$ over $I_j$ sum to $2|X|$; as they are even on $I_j^\circ$, the bit is also the parity of
+$\sum_{v\in\partial_j^+}\deg_X(v)$.
+
+\begin{lemma}\label{lem:par-tourparts}
+For every tour $F$ of $G$ and every $j$, the restriction $F_j$ is feasible for $j$.
+\end{lemma}
+
+\begin{proof}
+At $v\in I_j^\circ$ every edge is a part edge of $j$, so $\deg_{F_j}(v)=\deg_F(v)$ is even. Let
+$w\in\partial_j^-$. As $F$ is a tour, $\supp F$ contains a path from $v$ to $w$. Its first vertex
+off $I_j^\circ$ lies in $I_j$ by \ref{it:par-P2}, hence on a side, and all edges before it are
+part edges of $j$.
+\end{proof}
+
+The \emph{table} of the parts is computed as follows. For each $j$ and each bit
+$\gamma\in\{0,1\}$: if part $j$ has at most $C^2$ part edges, enumerate all multisets of part
+edges of $j$ with multiplicities in $\{0,1,2\}$, keep the feasible ones with bit $\gamma$, and
+let $X_j(\gamma)$ be the first one of least size; the entry is \emph{unavailable} if there is
+none or if part $j$ has more than $C^2$ part edges. Write $t_j(\gamma)=|X_j(\gamma)|$ for an
+available entry.
+
+\begin{lemma}\label{lem:par-table}
+If $X$ is feasible for $j$, has bit $\gamma$ and multiplicities at most two, then $X_j(\gamma)$
+is available and $t_j(\gamma)\le|X|$.
+\end{lemma}
+
+\begin{proof}
+By \cref{lem:par-edges}(a) and since $G$ is simple, part $j$ has at most
+$|I_j|^2\le C^2$ part edges, so the enumeration is run, and it contains $X$.
+\end{proof}
+
+\paragraph{Nodes.} Let $\approx$ be the equivalence relation on $V(\Sigma)$ generated by
+$u\approx v$ for the edges $uv$ of $\Sigma$, and $\tau(u)\approx\tau(v)$ for the core edges $uv$;
+the latter is defined since $\tau(R)\subseteq V(\Sigma)$ by \ref{it:par-P5}. Its classes are the
+\emph{nodes}, and the node of $v\in R$ is the class $\nd(v)$ of $\tau(v)$. By \ref{it:par-P6} all
+vertices of $\partial_j^-$ have the same node $\nd_j^-$, and all vertices of $\partial_j^+$ the
+same node $\nd_j^+$. For bits $\gamma\in\{0,1\}^p$ and a node $x$ let
+\[
+  e_\gamma(x)=\sum_{j=1}^p\gamma_j\bigl([\nd_j^-=x]+[\nd_j^+=x]\bigr),
+\]
+the number of part ends at $x$ among the parts with bit one. The bits $\gamma$ are
+\emph{node-even} if $e_\gamma(x)$ is even for every node $x$.
+
+\begin{lemma}[Node parity]\label{lem:par-nodeparity}
+Let $X^0$ be a multiset of core edges, and for each $j$ let $X_j$ be a multiset of part edges of
+$j$ with even degrees on $I_j^\circ$ and bit $\gamma_j$. Let $U=X^0+\sum_jX_j$. Then for every node
+$x$, the number of odd vertices $v\in R$ of $U$ with $\nd(v)=x$ has the parity of $e_\gamma(x)$.
+\end{lemma}
+
+\begin{proof}
+We compute the parity of $\sum\deg_U(v)$ over $v\in R$ with $\nd(v)=x$. A core edge $uv$ has both
+ends in $R$ and $\nd(u)=\nd(v)$, so it contributes $0$ or $2$. The part edges of $j$ have both ends
+in $I_j$ by \cref{lem:par-edges}(a), and $I_j\cap R=\partial_j^-\cup\partial_j^+$. So $X_j$
+contributes $\sum_{v\in\partial_j^-}\deg_{X_j}(v)$ if $\nd_j^-=x$ plus
+$\sum_{v\in\partial_j^+}\deg_{X_j}(v)$ if $\nd_j^+=x$, each of parity $\gamma_j$.
+\end{proof}
+
+\paragraph{Choosing the bits.} The bits $\gamma$ are \emph{available} if every entry
+$X_j(\gamma_j)$ is available, and then their \emph{cost} is $\sum_jt_j(\gamma_j)$. The algorithm
+chooses bits as follows. The \emph{cheap} bit $\gamma^0_j$ of part $j$ is the bit of the smaller
+available entry ($1$ if $t_j(1)<t_j(0)$, $0$ on ties), the available bit if only one is
+available, and $0$ if none is. A part is \emph{toggleable} if both its entries are available and
+$\nd_j^-\ne\nd_j^+$. Let $N$ be the multigraph on the nodes of the sides with one edge
+$\nd_j^-\nd_j^+$ of weight $|t_j(1)-t_j(0)|$ for each toggleable part $j$. Compute with
+\cref{thm:join} a minimum-weight join $\Theta$ in $N$ of the set of nodes $x$ with $e_{\gamma^0}(x)$
+odd, and let $\gamma^\sharp_j$ be $\gamma^0_j$ toggled if the edge of $j$ is in $\Theta$ (and
+$\gamma^\sharp=\gamma^0$ if no join exists).
+
+\begin{lemma}[Bits]\label{lem:par-bits}
+If some bits $\gamma$ are available and node-even, then $\gamma^\sharp$ is available and
+node-even, and its cost is at most that of $\gamma$.
+\end{lemma}
+
+\begin{proof}
+Let $\gamma'$ agree with $\gamma$ on the toggleable parts and with $\gamma^0$ elsewhere. If
+$\gamma_j\ne\gamma'_j$, part $j$ is not toggleable, and both of its entries are available, since
+$\gamma_j$ is available and differs from the cheap bit; so $\nd_j^-=\nd_j^+$, and changing the bit
+of $j$ changes $e(\nd_j^-)$ by $\pm2$. Hence $\gamma'$ is node-even, it is available, and its cost
+is at most that of $\gamma$, because a cheap bit costs at most any available bit. Let $\Theta'$
+be the set of edges of $N$ of the toggleable parts with $\gamma'_j\ne\gamma^0_j$. Toggling part
+$j$ changes $e$ by $\pm1$ at each of its two distinct end nodes. So $e_{\gamma'}(x)\equiv
+e_{\gamma^0}(x)+\deg_{\Theta'}(x)$ modulo two, and $\Theta'$ is a join of the nodes with
+$e_{\gamma^0}$ odd. Therefore $\Theta$ exists and its weight is at most that of $\Theta'$. For
+the same reason $\gamma^\sharp$ is node-even; it is available since only toggleable parts change.
+On a toggleable part, the cost of the other bit is the cost of the cheap bit plus the weight of
+its edge, so the cost of $\gamma^\sharp$ is the cost of $\gamma^0$ plus the weight of $\Theta$,
+which is at most the cost of $\gamma^0$ plus the weight of $\Theta'$, the cost of $\gamma'$.
+\end{proof}
+
+\paragraph{Links.} A node may consist of several components of $\Sigma$, merged along the
+targets of core edges. The next lemma bounds the cost of pairing up vertices within nodes.
+
+\begin{lemma}[Links]\label{lem:par-links}
+Let $X\subseteq V(\Sigma)$ meet every node in an even number of vertices. Then $G$ has a set of at
+most $|E(\Sigma)|+p(20r+1)$ edges whose odd-degree vertices are exactly $X$.
+\end{lemma}
+
+\begin{proof}
+Start from $\Sigma$, which has at most $1+p$ components by \ref{it:par-P4}, and go through the
+core edges $uv$ in a fixed order. Accept $uv$ if $\tau(u)$ and $\tau(v)$ lie in different
+components of $\Sigma$ together with the pairs $\tau(u')\tau(v')$ of the core edges accepted so
+far. Each accepted edge lowers this number of components by one, so at most $p$ core edges
+$u_1v_1,\dots,u_kv_k$ are accepted. A core edge that is not accepted has $\tau(u)$ and $\tau(v)$
+in one component already. So the components of the graph on $V(\Sigma)$ with the edges of
+$\Sigma$ and the pairs $\tau(u_i)\tau(v_i)$ are exactly the nodes. Since $u_i,v_i\in R$, the
+walks $W_{u_i}$ and $W_{v_i}$ end at $\tau(u_i)$ and $\tau(v_i)$. Let $N'$ be the set of edges of
+$\Sigma$ and of the walks $W_{u_i}$ and $W_{v_i}$, together with the edges $u_iv_i$. By
+\ref{it:par-P5}, $|N'|\le|E(\Sigma)|+k(20r+1)$, and in $(V(G),N')$ the vertices $\tau(u_i)$
+and $\tau(v_i)$ are connected. So every node lies in one component of $(V(G),N')$, and every
+component meets $X$ in a union of intersections of $X$ with nodes, which has even size. Pair
+the vertices of $X$ within each component, choose a path in $N'$ for each pair, and take the
+edges used an odd number of times.
+\end{proof}
+
+\paragraph{The completion.} Given a multiset $F^{\mathrm c}$ of core edges, the
+\emph{completion} computes:
+\begin{enumerate}
+\item the table of the parts, with the cap $C^2$;
+\item the bits $\gamma^\sharp$;
+\item $U=F^{\mathrm c}+\sum_jX_j(\gamma^\sharp_j)$, where unavailable entries count as empty;
+\item $U_1=U+\sum_{v\in\odd(U)}W_v$, adding the walk of every odd vertex;
+\item $U_2=U_1+\Theta_1$, where $\Theta_1$ is a minimum join of $\odd(U_1)$ in $G$ with unit
+  weights, computed with \cref{thm:join};
+\item $U_3$, obtained by connecting $U_2$ at price (\cref{lem:prelim-price}).
+\end{enumerate}
+If $U_3$ is a tour it is the output; otherwise the output is a doubled spanning tree of $G$.
+
+\begin{lemma}[Completion]\label{lem:par-complete}
+On every connected graph $G$ and for all inputs, the completion outputs a tour of $G$. Let now
+$G$ be simple and connected with $n\ge2$ vertices, let the decomposition satisfy
+\ref{it:par-P1}--\ref{it:par-P6}, let $F^{\mathrm c}$ be a multiset of core edges, and let
+$F^\star$ be a tour of $G$ that uses every edge at most twice. Then the completion outputs a tour
+of size at most
+\begin{equation}\label{eq:par-complete}
+  |F^{\mathrm c}|+\sum_{j=1}^p|F^\star_j|+2c_R(F^{\mathrm c})-2
+  +10r\bigl(|\odd(F^{\mathrm c})\cap(R\setminus\partial)|+b\bigr)+|E(\Sigma)|+p(20r+1).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+The first claim holds because of the final test. Assume the hypotheses of the second claim.
+
+\emph{The bits.} Let $\gamma^\star_j$ be the bit of $F^\star_j$. By \cref{lem:par-tourparts} and
+\cref{lem:par-table}, $\gamma^\star$ is available with cost at most $\sum_j|F^\star_j|$.
+Applying \cref{lem:par-nodeparity} to $F^\star=F^{\star\mathrm c}+\sum_jF^\star_j$, which has no odd
+vertex, shows that $\gamma^\star$ is node-even. By \cref{lem:par-bits}, $\gamma^\sharp$ is
+available and node-even with cost at most $\sum_j|F^\star_j|$. Write $X_j=X_j(\gamma^\sharp_j)$.
+
+\emph{The multiset $U$.} We have $|U|\le|F^{\mathrm c}|+\sum_j|F^\star_j|$. At a vertex of
+$I_j^\circ$ the degree of $U$ is that of $X_j$, which is even, so $\odd(U)\subseteq R$. At a
+vertex of $R\setminus\partial$ the degree of $U$ is that of $F^{\mathrm c}$, by
+\cref{lem:par-edges}(c). Hence $|\odd(U)|\le|\odd(F^{\mathrm c})\cap(R\setminus\partial)|+b$.
+Every vertex of $I_j^\circ$ is joined by $\supp X_j$ to a side, which lies in $R$, so every
+component of $U$ contains a component of $F^{\mathrm c}$ that meets $R$, and
+$c(U)\le c_R(F^{\mathrm c})$. By \cref{lem:par-nodeparity} and since $\gamma^\sharp$ is
+node-even, for every node $x$ the number of $v\in\odd(U)$ with $\nd(v)=x$ is even.
+
+\emph{The walks.} The walk $W_v$ changes the parity of the degree at $v$ and at $\tau(v)$ if they
+differ. Since $\odd(U)\subseteq R$, for every vertex $w$
+\[
+  \deg_{U_1}(w)\equiv\bigl|\{v\in\odd(U):\tau(v)=w\}\bigr|\pmod2.
+\]
+So $\odd(U_1)\subseteq V(\Sigma)$, and every node $x$ contains an even number of vertices of
+$\odd(U_1)$, as $\sum_{w\in x}|\{v\in\odd(U):\tau(v)=w\}|$ is the number of $v\in\odd(U)$ with
+$\nd(v)=x$. By \ref{it:par-P5}, $|U_1|\le|U|+10r|\odd(U)|$.
+
+\emph{The joins.} By \cref{lem:par-links}, $\odd(U_1)$ has a join in $G$ with at most
+$|E(\Sigma)|+p(20r+1)$ edges. So $\Theta_1$ exists, $|\Theta_1|\le|E(\Sigma)|+p(20r+1)$, and $U_2$
+has no odd vertex.
+
+\emph{Connecting.} By \cref{lem:prelim-price}, $U_3$ is a tour, so it is the output, and
+$|U_3|=|U_2|+2(c(U_2)-1)$. Adding edges does not increase the number of components, so
+$c(U_2)\le c(U)\le c_R(F^{\mathrm c})$. Collecting the bounds proves \eqref{eq:par-complete}.
+\end{proof}
+
+\subsection{Proof of the repair theorem}\label{sec:par-repair}
+
+The algorithm of \cref{thm:repair} computes the decomposition of \cref{lem:par-decomp} with
+parameter $q$ and outputs the completion of $F^{\mathrm c}$ with $C=C_q$.
+
+\begin{proof}[Proof of \cref{thm:repair}]
+By \cref{lem:par-complete} the output is a tour. Let $F^\star$ be a tour of size $T$ that uses
+every edge at most twice (\cref{lem:prelim-two}). We bound the terms of
+\eqref{eq:par-complete}.
+
+\emph{Parts of $F^\star$.} By \cref{lem:par-edges}(b),
+$\sum_j|F^\star_j|=T-|F^{\star\mathrm c}|$. Since $F^\star$ is a tour and $n\ge2$, every
+vertex has positive even degree in $F^\star$, so at least two. At a vertex of $R\setminus\partial$
+all edges are core edges by \cref{lem:par-edges}(c). Core edges have both ends in $R$, so
+$2|F^{\star\mathrm c}|=\sum_{v\in R}\deg_{F^{\star\mathrm c}}(v)\ge2|R\setminus\partial|$, and
+$\sum_j|F^\star_j|\le T-|R\setminus\partial|$.
+
+\emph{Components.} Let $e$ be the number of edges of $\supp F$ that are not core edges, so
+$|F^{\mathrm c}|+e\le|F|$. The vertices of $I^\circ$ are isolated in $(V(G),\supp F^{\mathrm c})$,
+so $c(F^{\mathrm c})=c_R(F^{\mathrm c})+|I^\circ|$, and deleting $e$ edges from $\supp F$ creates
+at most $e$ new components, so $c(F^{\mathrm c})\le c(F)+e$. A component of $F^{\mathrm c}$ that
+meets $R$ has all its vertices in $R$. If it contains no vertex of $\partial$, then all edges of
+$F$ at its vertices are core edges (\cref{lem:par-edges}(c)), so it is a component of $F$. Hence
+$c_R(F^{\mathrm c})\le b+c(F)$. Adding the two bounds,
+$2c_R(F^{\mathrm c})\le2c(F)+e+b-|I^\circ|$.
+
+\emph{Odd vertices.} At a vertex of $R\setminus\partial$, $F^{\mathrm c}$ and $F$ have the same
+degree, so $|\odd(F^{\mathrm c})\cap(R\setminus\partial)|\le|\odd(F)|$.
+
+Since $n=|I^\circ|+|R\setminus\partial|+b$, substituting into \eqref{eq:par-complete} bounds the
+size of the output by
+\[
+  \price(F)+(T-n)+2b+10r|\odd(F)|+10rb+|E(\Sigma)|+p(20r+1).
+\]
+By $r\ge1$ and $2p\le b$, we have $2b+10rb+p(20r+1)\le(2+10+10+\tfrac12)rb\le22.5qn$ by
+\ref{it:par-P3}. Moreover $|E(\Sigma)|\le qn$ by \ref{it:par-P4} and $r\le C_q$ by
+\ref{it:par-P1}. So the size is at most $\price(F)+(T-n)+23.5qn+10C_q|\odd(F)|$, which implies
+\eqref{eq:par-repair}. The running time is polynomial by \cref{lem:par-decomp} and
+\cref{sec:par-time}.
+\end{proof}
+
+\subsection{Proof of the transfer theorem}\label{sec:par-transfer}
+
+Fix a $(q,C)$-decomposition of $G$. Let $G_\partial$ be the graph with vertex set $R$ whose
+edges are the core edges of $G$ and, for every two distinct vertices of $\partial$ that are not
+adjacent in $G$, a new \emph{artificial} edge between them. The \emph{pull-back} of a multiset
+$Y$ of edges of $G_\partial$ is the multiset $Y^G$ of core edges of $G$ obtained by deleting the
+artificial edges.
+
+\begin{lemma}\label{lem:par-clique}
+Assume \ref{it:par-P1}--\ref{it:par-P6}.
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item $G_\partial$ is simple and connected, has at least two vertices, and any two vertices of
+  $\partial$ are adjacent in it.
+\item For every tour $F$ of $G$, $\tsp(G_\partial)\le|F^{\mathrm c}|+3b$.
+\item For every multiset $Y$ of edges of $G_\partial$, $|Y^G|\le|Y|$,
+  $|\odd(Y^G)\cap(R\setminus\partial)|\le|\odd(Y)|$ and $c_R(Y^G)\le b+c(Y)$, where $c(Y)$ counts
+  components in $G_\partial$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) The graph $G[R]$ is simple, and the artificial edges join distinct non-adjacent vertices.
+If $p\ge1$, the sides $\partial_1^-$ and $\partial_1^+$ provide two distinct vertices of
+$\partial\subseteq R$; if $p=0$, then $R=V(G)$. For connectivity, let $u\in R$ and let $K$ be the
+set of vertices joined to $u$ by core edges. If $K$ contains no vertex of $\partial$, then
+$K\subseteq R\setminus\partial$, every edge of $G$ at a vertex of $K$ is a core edge by
+\cref{lem:par-edges}(c), and $K=V(G)$ as $G$ is connected. So either every vertex of $R$ is joined
+by core edges to the clique $\partial$, or $K=V(G)=R$ for some $u$; in both cases $G_\partial$ is
+connected.
+
+(b) View $F^{\mathrm c}$ as a multiset of $G_\partial$. Its odd vertices lie in $\partial$, since
+at a vertex of $R\setminus\partial$ its degree is that of $F$. As in the proof of
+\cref{thm:repair}, a component of $F^{\mathrm c}$ in $G_\partial$ without a vertex of $\partial$
+is a component of $F$, so $F^{\mathrm c}$ has at most $b+1$ components in $G_\partial$. Pair its
+odd vertices by at most $b/2$ edges of $G_\partial$ between them, using (a). The result has no odd
+vertex and at most $b+1$ components, so by \cref{lem:prelim-price},
+$\tsp(G_\partial)\le|F^{\mathrm c}|+b/2+2b$.
+
+(c) Deleting edges does not increase the size. Artificial edges have both ends in $\partial$,
+so degrees at $R\setminus\partial$ do not change. A component of $Y^G$ meeting $R$ that contains no
+vertex of $\partial$ meets no artificial edge of $Y$, so it is a component of $Y$ in $G_\partial$.
+\end{proof}
+
+Given a rational $\xi>0$, let $q=\min(\xi/42,1/20)$, so $q$ is rational with $0<q<1/10$, and let
+$\eta=q/(10C_q)$, which is rational. For an algorithm
+$\mathcal A$, the algorithm $\mathcal A^\sharp$ does the following on a graph $G$: compute the
+decomposition of \cref{lem:par-decomp} with parameter $q$; build $G_\partial$; if $G_\partial$ is
+simple, connected and has at least two vertices, let $Y$ be the output of $\mathcal A$ on
+$G_\partial$, and otherwise $Y=\emptyset$; output the completion of $Y^G$ with $C=C_q$.
+
+\begin{proof}[Proof of \cref{thm:transfer}]
+(i) The decomposition and the completion run in polynomial time (\cref{lem:par-decomp} and
+\cref{sec:par-time}). The graph $G_\partial$ has at most $n$ vertices and at most
+$|E(G)|+\binom n2$ edges, and $\mathcal A$ is called at most once. (ii) holds by the test before
+the call.
+
+(iii) Let $G$ be simple and connected with $n\ge2$ vertices. By \cref{lem:par-clique}(a), $Y$ is
+the output of $\mathcal A$ on $G_\partial$, so $|\odd(Y)|\le\eta|R|\le\eta n$ and
+$\price(Y)\le\alpha\tsp(G_\partial)+\eta n$. Let $F^\star$ be a tour of size $T$ that uses every
+edge at most twice. By \cref{lem:par-complete} with $F^{\mathrm c}=Y^G$, by
+\cref{lem:par-clique}(c), and since $\sum_j|F^\star_j|=T-|F^{\star\mathrm c}|$, the output is a
+tour of size at most
+\[
+  \price(Y)+T-|F^{\star\mathrm c}|+2b+10r|\odd(Y)|+10rb+|E(\Sigma)|+p(20r+1).
+\]
+By \cref{lem:par-clique}(b), $\price(Y)\le\alpha|F^{\star\mathrm c}|+3\alpha b+\eta n$. As
+$\alpha\ge1$ and $|F^{\star\mathrm c}|\le T$, we have
+$\alpha|F^{\star\mathrm c}|+T-|F^{\star\mathrm c}|\le\alpha T$, and $3\alpha b\le6b$ as
+$\alpha\le2$. With $r\ge1$, $2p\le b$, \ref{it:par-P3} and \ref{it:par-P4}, the size is at most
+\[
+  \alpha T+(6+2+10+10+\tfrac12)rb+qn+(1+10r)\eta n\le\alpha T+28.5qn+qn+1.1qn,
+\]
+where $(1+10r)\eta\le11C_q\eta=1.1q$ since $1\le r\le C_q$. Finally
+$30.6qn\le42qn\le\xi n\le\xi T$ by \cref{lem:prelim-tspbounds}.
+\end{proof}
+
+\subsection{Running time}\label{sec:par-time}
+
+For fixed $q$, the decomposition takes polynomial time by \cref{lem:par-decomp}, and $C=C_q$ is a
+constant, although an enormous one. In the completion, the table enumerates at most $3^{C^2}$
+multisets for each part and bit, each checked in polynomial time, and there are at most $n$
+parts. The nodes are the classes of a union--find structure on $V(\Sigma)$. The bits and
+$\Theta_1$ are minimum joins computed with \cref{thm:join}, the walks have total length at most
+$10rn$ by \ref{it:par-P5}, and connecting at price and the final tour test are polynomial.
+
+Some steps exist only to make the running time and the output provable on every input, including
+inputs where the decomposition fails some condition. The enumeration of a part is skipped when it
+has more than $C^2$ part edges; under \ref{it:par-P1} this never happens. The final tour test with
+the doubled spanning tree as fallback makes the completion output a tour on every connected
+graph; under the hypotheses of \cref{lem:par-complete} the test always passes. In
+$\mathcal A^\sharp$, the box $\mathcal A$ is called only after testing that $G_\partial$ is simple,
+connected and has at least two vertices, which holds by \cref{lem:par-clique}(a). The loops of the
+decomposition run with explicit bounds, $n$ shortening steps per round and $m_q+1$ tested
+rounds, which are never reached (\cref{lem:par-rounds}). Finally, the completion never computes
+the links of \cref{lem:par-links}: it takes a minimum join of $\odd(U_1)$ in all of $G$, which is
+no larger.

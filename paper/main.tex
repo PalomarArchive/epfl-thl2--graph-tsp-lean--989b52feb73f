@@ -1,0 +1,203 @@
+\documentclass[11pt]{article}
+\input{preamble}
+
+\numberwithin{equation}{section}
+
+\title{A $(4/3-\eps)$-approximation for graphic TSP%
+\thanks{The proofs in this paper were found by AI models and are formally verified in Lean~4. The
+  text was written by an AI model as a prose account of the formal proof; see
+  Section~\ref{sec:history}. The formalization is at
+  \url{https://github.com/epfl-thl2/graph-tsp-lean}.}}
+\author{Rares-Darius Buhai\\ \normalsize EPFL \and David Steurer\\ \normalsize ETH Zurich
+  \and Ola Svensson\\ \normalsize EPFL}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In graphic TSP the input is a connected graph $G$ and the task is to find a shortest closed walk
+that visits every vertex, or equivalently a smallest connected multigraph with even degrees on
+$V(G)$ whose edges are copies of edges of $G$. We give a deterministic polynomial-time algorithm
+that, for an absolute constant $\eps>0$, outputs on every connected graph $G$ a closed walk
+visiting every vertex of length at most $(4/3-\eps)\tsp(G)$, where $\tsp(G)$ is the length of a
+shortest one. The best ratio previously known for graphic TSP is $89/64\approx1.39$, relative to
+the subtour relaxation. Our analysis compares with an optimal tour and does not bound the
+integrality gap of the relaxation.
+
+After reductions to two-connected graphs without cheap local contractions, the algorithm
+computes four candidate solutions, each allowed a few odd-degree vertices, and keeps the
+cheapest that passes a check; a transfer argument then turns a solution with few odd vertices
+into a tour. Two of the candidates round a cover of the graph by walks or cycles, found by local
+search for constrained $2$-matchings, along the tree of blocks of the quotient by the cover. The
+rounding uses parity networks: affine descriptions of the cost of every parity pattern at the
+attachment points of a piece, which are combined across cut vertices and closed with the
+$2/3$ theorem on even subgraphs of bridgeless multigraphs. It saves $(L-n)/270$ on a walk cover
+of total length $L$, and $1/54$ per pentagon on a cycle cover. A third candidate repairs a
+$2$-matching, and the last handles graphs covered almost entirely by six-cycles, with a path
+lemma proved by random walks.
+
+The theorem is formalized in Lean~4, including every algorithm and its running time on
+multitape Turing machines, and is checked with only the standard axioms.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+
+In the \emph{graphic traveling salesman problem} we are given a connected graph $G$ and look for
+a shortest closed walk that visits every vertex. Its length $\tsp(G)$ is also the least number of
+edges of a connected multigraph with even degrees on $V(G)$ whose edges are copies of edges of
+$G$, and the problem is the metric TSP on the shortest-path metric of $G$. Christofides~\cite{Chr76}
+and, independently, Serdyukov~\cite{Ser78} (see~\cite{vBS20}) gave a $3/2$-approximation for
+metric TSP, and Karlin, Klein and Oveis Gharan improved it to $3/2-\eps$ for some
+$\eps>10^{-36}$~\cite{KKO21}. For graphic TSP, Oveis Gharan, Saberi and Singh were the first to
+beat $3/2$~\cite{OSS11}. Mömke and Svensson~\cite{MS16} gave $1.461$, Mucha~\cite{Muc14} showed
+that their algorithm achieves $13/9$, Sebő and Vygen~\cite{SV14} gave $7/5$, and Gupta, Sohrabi
+and Tunçel~\cite{GST26} recently gave $89/64$, relative to the subtour elimination relaxation.
+Metric TSP is NP-hard to approximate within $123/122$~\cite{KLS15}, and graphic TSP within
+$535/534$, also on cubic graphs within $1153/1152$~\cite{KS15}.
+
+The subtour elimination relaxation is conjectured to have integrality gap $4/3$ (see~\cite{Goe95}),
+and the gap is at least $4/3$ already on graphic instances. Ratios at or below $4/3$ were known
+only for restricted classes, among them $4/3$ for 2-connected subcubic graphs~\cite{MS16,BSSS14},
+ratios down to $5/4$ for 2-connected cubic graphs~\cite{CLS15,vZ18,CL18,DKM17,WYY23}, and $13/10$
+for 4-regular 4-vertex-connected graphs~\cite{GST26}. To our knowledge, the following is the
+first ratio below $4/3$ for graphic TSP on all connected graphs.
+
+\begin{theorem*}[Main theorem; \cref{thm:main}]
+There are an absolute constant $\eps>0$ and a deterministic polynomial-time algorithm that, on
+every connected simple graph $G$ with at least two vertices, outputs a closed walk in $G$ that
+visits every vertex and has length at most $(4/3-\eps)\tsp(G)$.
+\end{theorem*}
+
+We do not make $\eps$ explicit. It is a composition of the constants provided by the transfer
+theorem, the repair theorem and the six-cycle theorem, which the proofs give in the form ``for
+every $\xi>0$ there is $\eta>0$ such that \dots'', and it is very small. Since the comparison is
+with an optimal tour, the theorem says nothing about the integrality gap of the subtour
+relaxation.
+
+\subsection{Overview}\label{sec:overview}
+
+Write $n=|V(G)|$, $T=\tsp(G)$ and $D=T-n\ge0$. We use multisets of edges of $G$ that need not
+have even degrees: for such an $F$ let $\odd(F)$ be its set of odd-degree vertices and $c(F)$ its
+number of components, isolated vertices included, and let $\price(F)=|F|+2(c(F)-1)$, the cost of
+connecting $F$ by doubled edges.
+
+\paragraph{Boxes and the transfer.} A solver has the box guarantee $(\alpha,\eta)$ on $G$ if
+its output $F$ has $|\odd(F)|\le\eta n$ and $\price(F)\le\alpha T+\eta n$
+(\cref{def:red-box}). The transfer theorem (\cref{thm:transfer}) says that for every $\xi>0$
+there is $\eta>0$ such that, for $1\le\alpha\le2$, a polynomial-time solver with the box guarantee
+$(\alpha,\eta)$ on all simple connected graphs becomes a polynomial-time algorithm that outputs
+tours of size at most $(\alpha+\xi)T$. So it suffices to find, for some $\alpha<4/3$ and every
+small $\eta>0$, a solver with the box guarantee $(\alpha,\eta)$.
+
+\paragraph{Reductions.} The reduction lemma (\cref{lem:reduce}) lets us assume that $G$ is
+\emph{reduced} (\cref{def:reduced}): it has more than $3K+10$ vertices for a large constant $K$
+and no cut vertex; every connected set of at most half of the vertices whose boundary lies in a
+connected set of at most five of its vertices has at most $30$ vertices; and no connected set $W$
+of $2$ to $30$ vertices is cheap to contract, in the sense that $131\,\ell(W)\ge100\,u(W)$ for
+the prices $\ell$ and $u$ of \cref{sec:red}. The reduction solves graphs with at most $3K+10$
+vertices exactly, contracts cheap sets, and splits along connected separators of at most five
+vertices, at a cost absorbed by $\eta$.
+
+\paragraph{Four candidates.} On a reduced graph the algorithm computes four candidates, discards
+those that are not connected or have more than $\eta n$ odd vertices, and keeps the cheapest (a
+doubled spanning tree if none is left). The analysis distinguishes cases by $D$ and by the
+structure of an optimal tour; the algorithm does not.
+\begin{enumerate}[label=(\roman*)]
+\item \emph{Large $D$.} A weighted triangle-free $2$-matching in the metric closure gives a cover
+  of $G$ by closed walks of total length $L\le T+\zeta n$ with at most $\zeta n$ defects
+  (\cref{prop:walkcover}). The rounding theorem (\cref{thm:rounding}) turns it into a connected
+  multigraph of size at most $\frac43L+37h-\frac{L-n}{270}$ with at most $16h$ odd vertices.
+  This bound increases with $L$, so it is at most $\frac43T-\frac D{270}+39\zeta n$, and this
+  candidate wins when $D\ge\delta n$.
+\item \emph{Small $D$, many pentagons.} A $2$-matching $M$ of $G$ without triangles and squares
+  has few paths when $D$ is small (\cref{prop:sqfree}). Its cycles give a cover by cycles
+  (\cref{lem:cyclecover}), which the rounding theorem turns into a solution that saves $p/54$ for
+  the $p$ pentagons of $M$; the repair theorem (\cref{thm:repair}) makes it a tour.
+\item \emph{Small $D$, few pentagons, many long cycles or path vertices.} Then $M$ has few
+  cycles, and the repair of $M$ itself, whose price counts each cycle and each path as one
+  component to be joined by a doubled edge, is a tour of size at most $\frac43T$ minus a constant
+  fraction of $n$.
+\item \emph{Almost everything on six-cycles.} Then $T\le(1+t)n$ and the six-cycles of $M$ cover
+  all but $tn$ vertices. A six-cycle plus a doubled attaching edge costs exactly eight, which is
+  $4/3$ per vertex; instead the six-cycle theorem (\cref{thm:six}) routes paths through many
+  six-cycles at a time and saves a constant fraction.
+\end{enumerate}
+The constants are fixed in this order: $t,\sigma,n_0$ from the six-cycle theorem, the repair
+constant, then $\delta$, $\nu$ and $\alpha=4/3-\nu/2$, then $\eta$ from the transfer theorem at
+$\xi=\nu/4$, then $\zeta$ and $K$; finally $\eps=\nu/4$ (\cref{sec:final}).
+
+\paragraph{The rounding.} The heart of the proof is \cref{thm:rounding}. Contract each unit of
+the cover to a vertex. The quotient can have cut vertices even when $G$ is two-connected, so the
+algorithm passes once over a rooted tree of its blocks (\cref{lem:blocktree}), children first.
+Each nonroot unit together with everything below it forms a \emph{piece}, summarized by a
+\emph{result}: a \emph{parity network} (\cref{def:network}), that is, a small auxiliary
+multigraph with an affine cost together with explicit rules that turn every admissible choice of
+parities on its auxiliary edges and on the edges leaving the piece into a connected multiset of
+edges of the piece within the cost. At a block, the results of the kids are combined along ears,
+found with two disjoint paths (\cref{thm:paths}), into \emph{groups} attached to the parent unit
+(\cref{lem:block}). At a unit, the walk of the unit has to close the parities requested by its
+groups. For a cycle this is done by the ring algorithm (\cref{sec:ring}): it optimizes over a
+circle network with the $2/3$ theorem (\cref{thm:twothirds}), and when the groups use the cycle
+at few positions it returns results of special types that earn a discount at the next level
+(\cref{thm:ring-outcome}). Walks with repeated vertices, doubled pendant edges, and subtrees of
+at most $30$ vertices need separate constructions
+(\cref{lem:splitwalk,lem:pendant,lem:smallpieces,lem:smallsubtree}); for the last, the algorithm
+solves small pieces exactly. Every unit takes the best result of a short menu, and an accounting
+by effective budgets, in which every unit receives a share of the saving, carries the savings up
+the tree (\cref{lem:pass,lem:treecredit}).
+
+\paragraph{Six-cycles.} At a six-cycle on a path, paying for the outgoing edge leaves seven edges
+to visit its six vertices between prescribed ports, which saves one unless the ports are
+opposite. A random-walk argument (\cref{lem:pathlemma}) finds either long paths with many savings
+or many small sets of six-cycles that admit cheap replacements, as witnessed by an optimal tour.
+
+\paragraph{Formal verification.} The main theorem is formalized in Lean~4~\cite{Lean4} with
+Mathlib~\cite{Mathlib}, on multitape Turing machines with polynomial time as in CSLib and
+cslib-frontier. The formal statement is \cref{thm:main} in that model, and its proof is checked by
+the Lean kernel with only the standard axioms. The formalization proves its own versions of all
+algorithmic tools we use, among them Edmonds' blossom algorithm with weights in binary, minimum
+joins with signed weights, disjoint paths between a bounded number of terminals, and Euler
+tours. This paper follows the
+formalization: the algorithm described here is the one that is verified, and the proofs are the
+formal ones, written out. Appendix~\ref{app:lean} describes the formalization and lists the Lean
+declarations of the statements.
+
+\paragraph{Organization.} \Cref{sec:prelim} fixes the model and the tools. \Cref{sec:red} proves
+the reductions and \cref{sec:cov} constructs the covers. \Cref{sec:blk} introduces parity
+networks and rounds one block, \cref{sec:ring} closes a walk with its attached groups, and
+\cref{sec:mass1,sec:mass2} prove the rounding theorem. \Cref{sec:par} converts solutions with
+few odd vertices into tours, \cref{sec:six} handles six-cycles, and \cref{sec:final} proves the
+main theorem.
+
+\subsection{Origin of this work and AI disclosure}\label{sec:history}
+
+In 2013, the second and third authors worked on a $(4/3-\eps)$-approximation for graphic TSP on
+subcubic graphs. They wrote a note with partial progress based on a sum-of-squares
+relaxation~\cite{SS13}, but did not complete the argument. In 2026, the first author prompted
+\mbox{GPT-5.6} Sol (OpenAI) with this note as input, and it obtained a
+$(4/3-\eps)$-approximation for subcubic graphs. The first author then prompted \mbox{GPT-6.3} Astra
+(OpenAI) with the subcubic result, and it extended the result to all connected graphs; its
+manuscript is included, unchanged, in the repository of the formalization. Starting from this
+manuscript, Claude Opus 5.5 (Anthropic) formalized the result in Lean~4, filling gaps and in places
+changing the arguments, and then wrote this paper as a prose account of the formal proof.
+
+\input{prelim}
+\input{reduce}
+\input{covers}
+\input{block}
+\input{ring}
+\input{mass1}
+\input{mass2}
+\input{parity}
+\input{six}
+\input{final}
+
+\appendix
+\input{lean}
+
+\begin{thebibliography}{BGKN26}
+\input{bib}
+\end{thebibliography}
+
+\end{document}

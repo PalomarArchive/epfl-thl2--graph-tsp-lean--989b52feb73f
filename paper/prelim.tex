@@ -1,0 +1,773 @@
+\section{Preliminaries}\label{sec:prelim}
+
+This section fixes the model and collects the tools that the rest of the proof uses: tours and
+their relation to the closed walks of the statement (\cref{lem:euler}), partial solutions and
+their price (\cref{def:price}), the input encoding and polynomial time, minimum joins with
+signed weights and fixed bits (\cref{thm:join}), the $2/3$ theorem (\cref{thm:twothirds}),
+disjoint paths (\cref{thm:paths}), blocks and breadth-first search, exact solvers for
+constant-size instances, and bounded local search. Edmonds' blossom algorithm and Menger's
+theorem are classical; for them we state precisely what is used and how the formalization
+obtains it. Everything else is proved here, briefly where the argument is standard.
+
+\subsection{Graphs, multigraphs and tours}\label{sec:prelim-graphs}
+
+All multigraphs are finite and loopless; parallel edges are allowed and are distinct edges.
+For a multigraph $H$ we write $V(H)$, $E(H)$, $n_H=\abs{V(H)}$ and $\deg_H(v)$ for the number
+of edges at $v$. For $W\subseteq V(H)$, $E_H(W)$ is the set of edges with both ends in $W$,
+$\delta_H(W)$ the set of edges with exactly one end in $W$, and $H[W]$ the subgraph induced by
+$W$. The \emph{boundary} $\partial_H W$ is the set of vertices of $W$ with a neighbor outside
+$W$. A \emph{path} is a nonempty sequence of distinct vertices, consecutive ones adjacent; a
+single vertex is a path. A simple graph is a multigraph without parallel edges. The input graph
+$G$ is simple and connected, with $n=\abs{V(G)}\ge2$; we identify it with the multigraph on
+$\{0,\dots,n-1\}$ that has one edge for every adjacent pair.
+
+For a set $S\subseteq E(H)$, two vertices are \emph{linked by $S$} if a path of $H$ using only
+edges of $S$ joins them; this is an equivalence relation on $V(H)$, and $S$ \emph{connects} a
+set $U$ of vertices if it links every two of them. $H$ is connected if $E(H)$ connects $V(H)$.
+We say that $H$ \emph{has no bridges} if for every edge $e=uv$ the vertices $u$ and $v$ are
+linked by $E(H)\setminus\{e\}$ (we do not require $H$ to be connected), and that $H$ is
+\emph{bridgeless} if moreover it is connected. $H$ is \emph{nonseparable} if it is connected
+and, when $n_H\ge3$, $H-z$ is connected for every vertex $z$; two vertices joined by parallel
+edges form a nonseparable multigraph.
+
+A \emph{multiset of edges} of $H$ is a map $F\colon E(H)\to\N$. We write $\abs F=\sum_eF(e)$
+for its size, $\deg_F(v)=\sum_{e\ni v}F(e)$ for the degree of $v$, $\supp F=\{e:F(e)>0\}$ for
+its support, and $F+X$ and $2X$ for pointwise sums. An edge set is identified with its
+indicator. $F$ \emph{lies inside} $W$ if every edge of $\supp F$ has both ends in $W$. An edge
+set $C$ is \emph{even} if $\deg_C(v)$ is even for every vertex $v$; for weights
+$w\colon E(H)\to\mathbb Q$ we write $w(C)=\sum_{e\in C}w_e$ and $w(E)=w(E(H))$.
+
+\begin{definition}[Tours]\label{def:tour}
+A \emph{tour} of a multigraph $H$ is a multiset of edges $F$ of $H$ such that $\deg_F(v)$ is
+even for every vertex $v$ and $\supp F$ connects $V(H)$: a connected Eulerian multigraph on
+$V(H)$ whose edges are copies of edges of $H$. Its size is $\abs F$, which counts copies. We
+write $\tsp(H)$ for the least size of a tour of $H$ (and $\tsp(H)=0$ if $H$ has no tour).
+\end{definition}
+
+The statement of the main theorem uses closed walks instead. For a simple graph $G$ on the
+vertex set $\{0,\dots,n-1\}$, a list $l=(v_0,\dots,v_{k-1})$ of vertices is a \emph{tour in
+the vertex-list sense} if it is nonempty, every vertex of $G$ occurs in it, and consecutive
+entries are adjacent cyclically, $v_{k-1}$ to $v_0$ included. It describes the closed walk
+$v_0v_1\cdots v_{k-1}v_0$, whose length is $k$, the number of entries. Vertices and edges may
+repeat. The statement measures an algorithm against the least length of such a list, and the
+output of the algorithm is such a list, given by the numbers of its vertices. A graph with one
+vertex is excluded from the statement: its only closed walk has length $0$, and the list $(v)$
+would describe a step from $v$ to itself.
+
+\begin{lemma}[Euler~\cite{Eul41}, Hierholzer~\cite{HW1873}]\label{lem:euler}
+Let $H$ be a multigraph with $n_H\ge2$.
+\begin{enumerate}[label=(\roman*)]
+\item\label{it:prelim-euler-walk} If $v_0v_1\cdots v_{k-1}v_0$ is a closed walk of $H$ that visits
+  every vertex, then $H$ has a tour of size $k$.
+\item\label{it:prelim-euler-tour} Conversely, from a tour $F$ of $H$ one computes a closed walk that
+  visits every vertex and traverses every edge $e$ exactly $F(e)$ times, so with $\abs F$
+  steps. The computation makes $2\abs F+1$ iterations of a step that is polynomial in the size
+  of $H$, so it runs in time polynomial in the size of $H$ and in $\abs F$.
+\end{enumerate}
+In particular, for a simple graph $G$ with $n\ge2$ vertices, the least length of a tour in the
+vertex-list sense equals $\tsp(G)$, and the vertex list of the walk computed in
+\ref{it:prelim-euler-tour} from a tour $F$ of $G$ is a tour of $G$ in the vertex-list sense, of
+length $\abs F$.
+\end{lemma}
+
+\begin{proof}
+\ref{it:prelim-euler-walk} For every $j$ choose an edge $e_j$ joining $v_j$ and $v_{j+1}$ (indices
+modulo $k$), and let $F(e)$ be the number of indices $j$ with $e_j=e$. Then $\abs F=k$. Since
+$H$ has no loops, $v_j\ne v_{j+1}$, so every index $j$ with $v_j=v$ contributes exactly two to
+$\deg_F(v)$, through $e_{j-1}$ and $e_j$, and nothing else contributes: $\deg_F(v)$ is twice the
+number of visits of $v$, which is even. The walk links every visited vertex to $v_0$ by edges of
+$\supp F$, and it visits every vertex, so $\supp F$ connects $V(H)$.
+
+\ref{it:prelim-euler-tour} We use Hierholzer's algorithm with a stack. The state consists of the
+remaining multiset $R$ (initially $F$), a stack of vertices (initially the first vertex $s_0$
+of $H$) and an output list (initially empty). A step looks at the top $t$ of the stack. If some
+edge at $t$ has $R(e)>0$, it takes the first such edge in the edge list, lowers $R(e)$ by one
+and pushes the other end of $e$; otherwise it moves $t$ from the stack to the output. Each step
+lowers $2\abs R+(\text{length of the stack})$ by exactly one while the stack is nonempty, and
+a step on an empty stack changes nothing, so after $2\abs F+1$ steps the stack is empty.
+
+Correctness is the classical argument, which the formalization carries out with an explicit
+invariant. Call \emph{anchor} the vertex that was on top of the stack right after the last
+move to the output (initially $s_0$). While the stack is nonempty, the following hold.
+\begin{enumerate}[label=(\alph*)]
+\item The stack, read from the bottom, is a walk from $s_0$; the anchor followed by the moved
+  vertices, the most recent first, is a walk ending at $s_0$; and every removed copy is a step
+  of exactly one of these two walks.
+\item Every degree of $R$ is even except at the anchor and at the top of the stack, which have
+  odd degree when they differ.
+\item No moved vertex has a remaining edge.
+\end{enumerate}
+Initially $R=F$ is even and the anchor is the top, so (a)--(c) hold. A push removes a copy of an
+edge $tw$, appends the step $tw$ to the stack walk, lowers the remaining degrees of $t$ and $w$
+by one and makes $w$ the top, which keeps (a)--(c). If the top $t$ has no remaining edge, its
+remaining degree $0$ is even, so $t$ is the anchor by (b). Moving it to the output keeps (c). If
+a vertex $u$ remains below it, the step $ut$ leaves the stack walk and becomes the first step of
+the walk of (a), whose new first vertex $u$ is the new anchor and the new top; as the old anchor
+was the old top, all degrees of $R$ are even, so (a) and (b) hold again. When the stack becomes
+empty, the vertex moved last is its bottom $s_0$, so the moved vertices, the most recent first,
+form a closed walk from $s_0$ to $s_0$ whose steps are exactly the removed copies, and by (c) no
+moved vertex has a remaining edge. If an edge $e$ of $\supp F$ has a moved end, then $R(e)=0$, so
+all copies of $e$ are steps of this walk and its other end is moved too. As $\supp F$ connects
+$V(H)$, every vertex is moved, and then $R=0$. So the output has $\abs F+1$ entries, with $s_0$
+at both ends, and after dropping the last one it describes a closed walk that visits every
+vertex and traverses each edge $e$ exactly $F(e)$ times. The polynomial bound holds because the
+multiplicities are given in unary (\cref{sec:prelim-time}).
+
+For a simple graph $G$, a vertex list $(v_0,\dots,v_{k-1})$ is a tour in the vertex-list sense
+exactly when $v_0\cdots v_{k-1}v_0$ is a closed walk of $G$ visiting every vertex. By
+\ref{it:prelim-euler-walk} and \ref{it:prelim-euler-tour} the sizes of tours of $G$ are exactly the
+lengths of such walks, so the two minima agree.
+\end{proof}
+
+The final algorithm computes a tour $F$ of $G$ (as a multiset of edges) and outputs the vertex
+list of the walk of \cref{lem:euler}\ref{it:prelim-euler-tour}; by the lemma, its length is $\abs F$
+and $\abs F$ is compared with $\tsp(G)$ of \cref{def:tour}. From now on a tour is always a
+multiset of edges.
+
+\begin{lemma}\label{lem:prelim-two}
+Let $H$ be a multigraph and $F$ a multiset of edges, and let $F'(e)$ be $0$, $1$ or $2$
+according as $F(e)$ is zero, odd, or even and positive. Then $F'$ has the same support as $F$,
+$\deg_{F'}(v)\equiv\deg_F(v)\pmod 2$ for every $v$, and $\abs{F'}\le\abs F$. In particular, if
+$F$ is a tour then so is $F'$, and if $H$ has a tour then some tour of size $\tsp(H)$ has all
+multiplicities in $\{0,1,2\}$.
+\end{lemma}
+
+\begin{proof}
+$F'(e)\le F(e)$, $F'(e)>0$ iff $F(e)>0$, and $F(e)-F'(e)$ is even for every edge.
+\end{proof}
+
+\begin{lemma}\label{lem:prelim-tspbounds}
+If $H$ is connected and $n_H\ge2$, then $n_H\le\tsp(H)\le2(n_H-1)$.
+\end{lemma}
+
+\begin{proof}
+Two copies of each edge of a spanning tree form a tour of size $2(n_H-1)$. In a tour $F$ every
+vertex is linked by $\supp F$ to another vertex, so it has an edge of $\supp F$, hence even
+positive degree, so $2\abs F=\sum_v\deg_F(v)\ge2n_H$.
+\end{proof}
+
+\subsection{Partial solutions and their price}\label{sec:prelim-price}
+
+The algorithm builds tours from intermediate objects that may be disconnected and may have odd
+vertices. Connecting components costs two edges per component, and this is built into the
+following measure.
+
+\begin{definition}[Partial solutions and price]\label{def:price}
+A \emph{partial solution} of a multigraph $H$ is a multiset of edges $F$ of $H$. Its \emph{odd
+set} $\odd(F)$ is the set of vertices of odd degree in $F$, $c(F)$ is the number of components
+of the spanning subgraph $(V(H),\supp F)$, isolated vertices included, and its \emph{price} is
+\[
+  \price(F)=\abs F+2\bigl(c(F)-1\bigr).
+\]
+$F$ is \emph{connected} if $\supp F$ connects $V(H)$, that is, if $c(F)\le1$.
+\end{definition}
+
+A tour is a connected partial solution with $\odd(F)=\emptyset$, and its price is its size.
+
+\begin{lemma}\label{lem:prelim-price}
+Let $H$ be a multigraph with at least one vertex and $F$, $X$ partial solutions.
+\begin{enumerate}[label=(\roman*)]
+\item\label{it:prelim-price-size} $\abs F\le\price(F)$, with equality if and only if $F$ is
+  connected.
+\item\label{it:prelim-price-add} $\price(F+X)\le\price(F)+\abs X$.
+\item\label{it:prelim-price-odd} $\odd(F+X)=\odd(F)\mathbin{\triangle}\odd(X)$; in particular
+  $\odd(F+2X)=\odd(F)$. The set $\odd(F)$ has even size.
+\item\label{it:prelim-price-low} $\price(F)\ge n_H-1$, and $\price(0)=2(n_H-1)$.
+\item\label{it:prelim-price-connect} \emph{(Connecting at price.)} If $H$ is connected, one computes
+  in polynomial time a set $D$ of $c(F)-1$ edges, each joining two different components of
+  $\supp F$, such that $F'=F+2D$ is connected. Then $\abs{F'}=\price(F)$,
+  $\odd(F')=\odd(F)$, $F'=F$ if $F$ is connected, and $F'$ has multiplicity $2$ on $D$ and
+  agrees with $F$ elsewhere; so if all multiplicities of $F$ are at most $2$, so are those of
+  $F'$.
+\item\label{it:prelim-price-tsp} If $H$ is connected and $\odd(F)=\emptyset$, then
+  $\tsp(H)\le\price(F)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\ref{it:prelim-price-size} holds because $c(F)\ge1$. \ref{it:prelim-price-add}: adding edges does
+not increase the number of components, so
+$\price(F+X)=\abs F+\abs X+2(c(F+X)-1)\le\price(F)+\abs X$. \ref{it:prelim-price-odd}: degrees
+are additive, so parities add modulo two; the sum of all degrees is $2\abs F$, so the number of
+odd vertices is even. \ref{it:prelim-price-low}: starting from no edges ($n_H$ components) and
+adding the edges of $\supp F$ one by one, each edge merges at most two components, so
+$n_H\le c(F)+\abs{\supp F}\le c(F)+\abs F$, whence
+$\price(F)\ge n_H+c(F)-2\ge n_H-1$; with no edges $c(0)=n_H$.
+
+\ref{it:prelim-price-connect}: label the components of $\supp F$, then scan all edges of $H$ in
+order and select an edge whenever its ends carry different labels, merging the two classes
+(Kruskal's greedy on the quotient of $H$ by the components of $\supp F$). Since $H$ is
+connected, the scan ends with one class, and each selection lowers the number of classes by one,
+so $D$ has $c(F)-1$ edges. A selected edge joins two different classes, so it is not in
+$\supp F$. Adding $2D$ changes degrees by even numbers and merges all components, which gives
+the claims. \ref{it:prelim-price-tsp} follows from \ref{it:prelim-price-connect}: $F'$ is a tour of
+size $\price(F)$.
+\end{proof}
+
+Exact costs of small subproblems are measured by the following quantity.
+
+\begin{definition}[Exact cost]\label{def:prelim-cw}
+For $W\subseteq V(H)$ and $X\subseteq V(H)$, let $c_W(X)$ be the least size of a multiset of
+edges that lies inside $W$, connects $W$, and whose odd vertices in $W$ are exactly those of $X$
+(that is, its odd set is $X\cap W$); we set $c_W(X)=0$ if there is no such multiset.
+\end{definition}
+
+For $W=V(H)$ and $X=\emptyset$ these multisets are the tours of $H$, so
+$c_{V(H)}(\emptyset)=\tsp(H)$. By \cref{lem:prelim-two} the minimum, when it exists, is
+attained with multiplicities in $\{0,1,2\}$.
+
+\subsection{Input, output and polynomial time}\label{sec:prelim-time}
+
+\paragraph{The statement.} The input for a graph $G$ on the vertices $0,\dots,n-1$ is the pair
+$(n,a)$, with $n$ in binary and $a$ the list of the $n(n-1)/2$ adjacency bits, one for each pair
+$i<j$ in lexicographic order. Pairs, lists, numbers and bits are encoded as bit strings by
+self-delimiting frames, so the encoded length $N$ of the input is $\Theta(n^2)$ for $n\ge2$.
+The output is a list of natural numbers, each in binary. An algorithm $A$ \emph{runs in
+polynomial time} if for some constants $c$ and $d$ a deterministic multitape Turing machine with
+finitely many states computes $A(x)$ from the encoding of $x$ within $c(N+2)^d$ steps and
+$c(N+2)^d$ work-tape cells, on every input $x$. The machines are those of CSLib; every algorithm
+of the formalization is certified with the polynomial-time framework of cslib-frontier, whose
+notion (polynomially bounded time and space) implies this one.
+The main theorem asks for one such algorithm whose output, on the input of every connected
+simple graph $G$ with $n\ge2$, is a tour of $G$ in the vertex-list sense of length at most
+$(4/3-\eps)\tsp(G)$.
+
+\paragraph{Internal data.} Inside the algorithm a multigraph is a list of vertex numbers
+without repetitions and a list of edges, each a pair of distinct listed vertices; parallel
+edges are repeated pairs, and edges are referred to by their positions in the list. Vertex
+numbers need not be consecutive, so deleting vertices or adding fresh ones needs no
+renumbering. A partial solution is a list of multiplicities aligned with the edge list. Vertex
+numbers, edge indices, multiplicities and counts are written in unary; weights and costs are
+rationals written in binary. Unary numbers cost nothing as long as they stay polynomial in the
+input size, and the algorithm keeps them so: multiplicities are normalized to $\{0,1,2\}$ where
+needed (\cref{lem:prelim-two,lem:prelim-price}), and the size of every intermediate object is
+bounded by an explicit invariant.
+
+\paragraph{How running times are proved.} Every algorithm is written as a composition of list
+operations and of loops with an explicit, polynomially bounded number of iterations, each
+iteration polynomial, with the state bounded by an invariant. Recursions over trees of
+subproblems are run by a generic evaluator with an explicit stack, whose number of steps is at
+most twice the number of nodes of the tree. In the sections that follow, running-time
+paragraphs state what an algorithm computes and why it is polynomial at this level.
+
+\paragraph{Safeguards.} The statement requires polynomial time on every input, including pairs
+$(n,a)$ that encode no graph and intermediate instances that violate an algorithm's
+preconditions. The formalization makes every algorithm total and polynomial on every input. The
+decoder takes $\min(n,\abs a+2)$ vertices, which is $n$ on the input of a graph, and reads the
+edges from the bits; so the decoded graph has polynomial size on every input. Algorithms that
+rely on a precondition check their result at run time and fall back to a safe answer when the
+check fails (the join algorithm of \cref{thm:join} is an example), enumerations carry their
+caps inside
+(\cref{lem:prelim-exact}), and numbers that could grow are clamped to bounds that are never
+reached on valid runs (the duals of Edmonds' algorithm below). We mention such safeguards
+briefly where they occur.
+
+\subsection{Weighted perfect matching}\label{sec:prelim-matching}
+
+Let $K$ be a multigraph with costs $c\colon E(K)\to\N$. A \emph{dual solution} is a finite
+family $\pi$ of pairs $(S,\pi_S)$, where $S\subseteq V(K)$ has odd size and $\pi_S\in\mathbb Q$,
+with $\pi_S\ge0$ whenever $\abs S\ge3$ (a set may occur several times; its values add up).
+Singletons carry vertex potentials of any sign. The \emph{load} of an edge $e$ is
+$\sum_{S:\,e\in\delta(S)}\pi_S$, and $\pi$ is \emph{feasible} if the load of every edge is at most
+its cost. A perfect matching $M$ is \emph{certified} by $\pi$ if $\pi$ is feasible and
+$c(M)=\sum_S\pi_S$.
+
+\begin{lemma}[Weak duality]\label{lem:prelim-weakdual}
+Let $\pi$ be a feasible dual solution for $(K,c)$.
+\begin{enumerate}[label=(\roman*)]
+\item\label{it:prelim-wd-pm} $\sum_S\pi_S\le c(N)$ for every perfect matching $N$ of $K$; hence a
+  certified perfect matching has least cost.
+\item\label{it:prelim-wd-third} If $K$ is cubic and $\abs{\delta(S)}\ge3$ for every odd set $S$ with
+  $\abs S\ge3$, then $3\sum_S\pi_S\le c(E(K))$; hence a certified perfect matching $M$ has
+  $3c(M)\le c(E(K))$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\ref{it:prelim-wd-pm} Summing the loads over $N$, $c(N)\ge\sum_S\pi_S\abs{N\cap\delta(S)}$. A
+perfect matching meets $\delta(\{v\})$ exactly once, and meets $\delta(S)$ at least once when
+$\abs S$ is odd, since $S$ cannot be matched within itself. As $\pi_S\ge0$ when $\abs S\ge3$,
+the sum is at least $\sum_S\pi_S$. \ref{it:prelim-wd-third} Summing the loads over all edges,
+$c(E(K))\ge\sum_S\pi_S\abs{\delta(S)}$, and $\abs{\delta(\{v\})}=3$ while
+$\abs{\delta(S)}\ge3$ and $\pi_S\ge0$ for larger $S$. This is weak duality against the
+fractional perfect matching with value $1/3$ on every edge.
+\end{proof}
+
+\begin{theorem}[Edmonds~\cite{Edm65a,Edm65b}]\label{thm:prelim-edmonds}
+There is an algorithm that, on a multigraph $K$ with costs $c\colon E(K)\to\N$ written in
+binary, runs in time polynomial in the size of $K$ and the bit length of $c$, and, whenever $K$
+has a perfect matching, outputs a perfect matching of $K$ that is certified by some feasible
+dual solution.
+\end{theorem}
+
+The dual solution is not part of the output; it is used only in proofs, through
+\cref{lem:prelim-weakdual}. The formalization implements the weighted blossom algorithm in the
+version of Schrijver's notes~\cite[Section~5.3]{Sch17} and proves both halves of the theorem;
+we do not reproduce the proof. The algorithm keeps a nested family of blossoms, a dual solution
+supported on it, a matching of tight edges in the shrunk graph and an alternating forest; each
+iteration changes the duals and then performs one of the events grow, augment, shrink or expand.
+Correctness is an invariant (feasibility of the duals, tightness of the matching and of the
+blossom circuits, the forest structure) together with a potential argument showing that
+$(2n_K+1)(n_K+1)$ iterations suffice; the final expansion yields a perfect matching of tight edges
+that meets the cut of every blossom exactly once, so that the dual solution certifies it.
+Costs are doubled internally to keep the duals integral. For the running time, the number of
+iterations does not depend on the costs, and the duals are clamped to an interval $[-K_0,K_0]$
+whose bound has polynomially many bits; the clamp never acts on the states that the algorithm
+actually reaches.
+
+\subsection{Minimum joins with signed weights and fixed bits}\label{sec:prelim-join}
+
+For a multigraph $H$ and a set $X$ of vertices, an \emph{$X$-join} is an edge set $J\subseteq
+E(H)$ with $\odd(J)=X\cap V(H)$ (these are classically called $T$-joins). A \emph{join query}
+consists of $H$, a set $X$, rational weights $w\colon E(H)\to\mathbb Q$ of any sign, and a list
+of \emph{fixed bits}, pairs $(e,b)$ of an edge and a value $b\in\{0,1\}$. A \emph{feasible
+join} for the query is an $X$-join $J$ with $[e\in J]=b$ for every fixed bit $(e,b)$.
+
+\begin{theorem}\label{thm:join}
+There is a polynomial-time algorithm that, given a join query, either returns a feasible join of
+least weight, or reports correctly that no feasible join exists.
+\end{theorem}
+
+The weights are rationals in binary, and the running time is polynomial in the encoded length of
+the query. We prove the theorem by the classical reduction of minimum joins to minimum-cost
+perfect matching~\cite{EJ73}, in two steps.
+
+\begin{lemma}[Signs and fixed bits]\label{lem:prelim-signs}
+For a join query, call an edge \emph{fixed} if some fixed bit mentions it, and \emph{free}
+otherwise. Let $B$ be the edge set containing a fixed edge iff some fixed bit gives it the value
+$1$, and a free edge $e$ iff $w_e<0$. Let $X'$ be the set of vertices $v$ with
+$[v\in X]\ne\deg_B(v)\bmod2$, and let $H_0$ be the spanning subgraph of the free edges. Then for
+every feasible join $J$, the set $J\mathbin{\triangle}B$ is an $X'$-join of $H_0$ and
+\begin{equation}\label{eq:prelim-signs}
+  w(J)=w(B)+\sum_{e\in J\triangle B}\abs{w_e}.
+\end{equation}
+Conversely, if some feasible join exists, then for every $X'$-join $K$ of $H_0$ the set
+$K\mathbin{\triangle}B$ is a feasible join, of weight $w(B)+\sum_{e\in K}\abs{w_e}$.
+\end{lemma}
+
+\begin{proof}
+A feasible join agrees with $B$ on fixed edges, so $K=J\mathbin{\triangle}B$ consists of free
+edges. Degrees of a symmetric difference add modulo two, so $\odd(K)=\odd(J)\mathbin\triangle
+\odd(B)=X'$. On a free edge with $w_e<0$ we have $e\in B$, and $e\in J$ iff $e\notin K$, so
+$w_e[e\in J]=w_e+\abs{w_e}[e\in K]$; on a free edge with $w_e\ge0$, $e\notin B$ and
+$w_e[e\in J]=\abs{w_e}[e\in K]$; on fixed edges $J$ agrees with $B$. Summing gives
+\eqref{eq:prelim-signs}. For the converse, the fixed bits are consistent (a feasible join
+satisfies them all), so $B$ agrees with every fixed bit; $K\mathbin{\triangle}B$ agrees with
+$B$ on fixed edges, and the same computations apply.
+\end{proof}
+
+\begin{lemma}[The gadget]\label{lem:prelim-gadget}
+Let $H_0$ be a multigraph, $X'$ a set of vertices and $c\colon E(H_0)\to\N$. Build $\hat H$ as
+follows. Every edge $e=uv$ of $H_0$ gives two \emph{ports}, one at $u$ and one at $v$, joined by
+the \emph{port edge} of $e$, of cost $c_e$. At every vertex $v$ add a dummy vertex when
+$\deg_{H_0}(v)+[v\in X']$ is odd. The \emph{items} at $v$ are its ports and its dummy; join every
+two items at $v$ by an edge of cost $0$. Then a perfect matching $M$ of $\hat H$ restricts on
+the port edges to an $X'$-join of $H_0$ of the same cost, and every $X'$-join of $H_0$ is the
+restriction of a perfect matching of the same cost.
+\end{lemma}
+
+\begin{proof}
+The number of items at $v$ is $\deg_{H_0}(v)$ plus one if there is a dummy, so it has the
+parity of $[v\in X']$. In $M$ every item at $v$ is matched either along a port edge (ports
+only) or along an edge between two items at $v$; the latter come in pairs. The ports at $v$
+matched along port edges correspond to the edges of the restriction at $v$, one port per edge as
+$H_0$ has no loops, so the restriction has degree $\equiv[v\in X']$ at $v$. Conversely, given an
+$X'$-join $K$, take the port edges of $K$; at every $v$ the items not covered are even in number
+($\#\text{items}-\deg_K(v)\equiv0$), and we pair them by edges between items at $v$. Edges
+between items cost $0$, so costs agree.
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:join}]
+The algorithm computes $B$, $H_0$ and $X'$ of \cref{lem:prelim-signs}; scales the weights
+$\abs{w_e}$ of the free edges to natural numbers by multiplying them by the product of all
+denominators (computed in binary, so of polynomial bit length); builds the gadget $\hat H$ of
+\cref{lem:prelim-gadget} with these costs; runs the algorithm of \cref{thm:prelim-edmonds} on
+it; restricts its output to the port edges, obtaining an edge set $K$ of $H_0$; and forms the
+candidate $J=K\mathbin{\triangle}B$. Finally it checks at run time whether $J$ is a feasible
+join, and returns $J$ if so, and ``no feasible join'' otherwise.
+
+If no feasible join exists, the check fails, and the answer is correct. If a feasible join
+exists, then by \cref{lem:prelim-signs} $H_0$ has an $X'$-join, so by \cref{lem:prelim-gadget}
+$\hat H$ has a perfect matching, and the output of Edmonds' algorithm is a certified perfect
+matching, of least cost by \cref{lem:prelim-weakdual}\ref{it:prelim-wd-pm}. Since every $X'$-join is
+the restriction of a perfect matching of the same cost, $K$ is an $X'$-join of least cost
+$\sum_{e\in K}\abs{w_e}$ (up to the common scaling factor), and by \cref{lem:prelim-signs}
+$J$ is a feasible join of least weight. In particular the check passes.
+
+The gadget has $O(\abs{E(H)}+\abs{V(H)})$ vertices and $O(\abs{E(H)}^2+\abs{V(H)})$ edges, and
+the scaled costs have polynomial bit length, so the algorithm runs in polynomial time. The
+run-time check is what makes the answer ``no feasible join'' correct without a separate
+feasibility criterion, and it also handles inconsistent fixed bits.
+\end{proof}
+
+\subsection{The two-thirds theorem}\label{sec:prelim-twothirds}
+
+\begin{theorem}[The $2/3$ theorem in min form]\label{thm:twothirds}
+Let $H$ be a multigraph without bridges, $w\colon E(H)\to\mathbb Q$ weights of any sign, and $D$
+a set of vertices of degree three in $H$. Call an edge set $C$ \emph{admissible} if it is even
+and $\deg_C(v)=2$ for every $v\in D$.
+\begin{enumerate}[label=(\alph*)]
+\item\label{it:prelim-tt-min} Some admissible $C$ has $3w(C)\le2w(E)$.
+\item\label{it:prelim-tt-fix} For every edge $f$ there are admissible sets $C_0\not\ni f$ and
+  $C_1\ni f$ with $w(C_0)+2w(C_1)\le2w(E)$.
+\end{enumerate}
+\end{theorem}
+
+Since \ref{it:prelim-tt-min} holds for every $w$, it is equivalent, by the separation theorem, to
+saying that the vector with all entries $2/3$ lies in the convex hull of the indicator vectors
+of admissible sets; likewise \ref{it:prelim-tt-fix} says that this vector is $\frac13y_0+\frac23y_1$
+with $y_0$ and $y_1$ in the convex hulls of the admissible sets avoiding and containing $f$. We
+only use the min form. The proof goes through
+the cubic case, which rests on Edmonds' certificate; no polyhedral theorem is used.
+
+Let $K$ be a cubic multigraph. Its \emph{truncation} $K^\Delta$ has as vertices the ports of $K$
+(one for each end of each edge, as in \cref{lem:prelim-gadget}); its edges are the port edges,
+one for each edge of $K$, and, for every vertex $v$, a triangle on the three ports at $v$.
+
+\begin{lemma}[Truncation]\label{lem:prelim-trunc}
+Let $K$ be a cubic multigraph.
+\begin{enumerate}[label=(\roman*)]
+\item\label{it:prelim-trunc-pm} $K^\Delta$ is a cubic multigraph. The port edges of a perfect
+  matching of $K^\Delta$ form a $V(K)$-join of $K$, and the port edges of all edges of $K$ form a
+  perfect matching of $K^\Delta$.
+\item\label{it:prelim-trunc-cut} If $K$ has no bridges, then $\abs{\delta(S)}\ge3$ for every set $S$
+  of an odd number of vertices of $K^\Delta$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\ref{it:prelim-trunc-pm} Every port lies on one port edge and two triangle edges. In a perfect
+matching, the number of ports of $v$ covered by port edges is $3$ minus twice the number of triangle
+edges used, so it is $1$ or $3$, which is odd.
+
+\ref{it:prelim-trunc-cut} Summing degrees over $S$ gives $3\abs S=2\abs{E(S)}+\abs{\delta(S)}$, so
+$\abs{\delta(S)}$ is odd. Suppose $\delta(S)=\{g\}$. A triangle with vertices on both sides of
+$S$ would contribute two edges to $\delta(S)$, so every triangle lies on one side, and $g$ is
+the port edge of an edge $e=uv$ of $K$. Color a vertex of $K$ by the side of its triangle. Then
+$e$ is the only edge of $K$ whose ends have different colors, so $u$ and $v$ are not linked in
+$K-e$, and $e$ is a bridge.
+\end{proof}
+
+\begin{lemma}[The cubic case]\label{lem:prelim-cubic}
+Let $K$ be a cubic multigraph without bridges and $f\colon E(K)\to\mathbb Q$. Then some
+$V(K)$-join $J$ has $f(E)\le3f(J)$. Consequently $C=E(K)\setminus J$ is an even edge set, with
+degree $0$ or $2$ at every vertex, and $3f(C)\le2f(E)$.
+\end{lemma}
+
+\begin{proof}
+Choose an integer $d>0$ such that $F=df$ is integral, and let $W_0=\sum_e\abs{F_e}$. Give the port
+edge of $e$ the cost $W_0-F_e\ge0$ and the triangle edges cost $0$. By
+\cref{lem:prelim-trunc}\ref{it:prelim-trunc-pm} the truncation has a perfect matching, so
+\cref{thm:prelim-edmonds} provides a perfect matching $M$ of $K^\Delta$ certified by a feasible
+dual solution. (Only the existence of a certified perfect matching is used here.) By
+\cref{lem:prelim-trunc} and \cref{lem:prelim-weakdual}\ref{it:prelim-wd-third}, $3c(M)\le
+c(E(K^\Delta))$. Let $J$ be the $V(K)$-join formed by the port edges of $M$. Then
+\[
+  3\bigl(W_0\abs J-F(J)\bigr)\le W_0\abs{E(K)}-F(E).
+\]
+Every vertex has degree at least one in $J$, so $2\abs J\ge\abs{V(K)}$, while
+$2\abs{E(K)}=3\abs{V(K)}$; hence $\abs{E(K)}\le3\abs J$ and $W_0\abs{E(K)}\le3W_0\abs J$. So
+$F(E)\le3F(J)$, and dividing by $d$ gives $f(E)\le3f(J)$. Every degree of $J$ is $1$ or $3$, so
+every degree of $C$ is $2$ or $0$, and $3f(C)=3f(E)-3f(J)\le2f(E)$.
+\end{proof}
+
+Let $H$ be a multigraph without bridges. Then no vertex has degree one, since its edge would be
+a bridge. The \emph{inflation} $H^\circ$ of $H$ has as vertices the ports of $H$. Its edges are
+the \emph{original edges}, the port edges of the edges of $H$, and the \emph{cycle edges}: for
+every vertex $v$ with ports $p_1<\dots<p_d$ ($d=\deg_H(v)$), the cycle $p_1p_2\cdots p_dp_1$,
+which for $d=2$ consists of two parallel edges $p_1p_2$ (isolated vertices give nothing).
+
+\begin{lemma}[Inflation]\label{lem:prelim-inflate}
+Let $H$ be a multigraph without bridges. Then $H^\circ$ is a cubic multigraph without bridges.
+If $C^\circ$ is an even edge set of $H^\circ$, the set $C$ of edges of $H$ whose original edges
+lie in $C^\circ$ is an even edge set of $H$.
+\end{lemma}
+
+\begin{proof}
+Each port lies on one original edge and on two edges of the cycle of its vertex, which has
+length $d\ge2$; there are no loops. An original edge of $e=uv$ is not a bridge: $u$ and $v$ are
+linked in $H-e$, and a path from $u$ to $v$ in $H-e$ lifts to a walk in $H^\circ$ minus that
+original edge, which follows the original edges of the edges of the path and moves between
+ports of a vertex along its cycle. A cycle edge is not a bridge because the cycle minus one edge
+still connects the ports of its vertex. For the last claim, $\deg_C(v)$ is the number of
+original edges of $C^\circ$ at the ports of $v$, which has the parity of
+$\sum_p\deg_{C^\circ}(p)$ over the ports $p$ of $v$, because each cycle edge of $v$ in $C^\circ$
+is counted twice in that sum; this sum is even.
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:twothirds}]
+\emph{Case $D=\emptyset$ of \ref{it:prelim-tt-min}.} Give the original edges of $H^\circ$ the
+weights of their edges and the cycle edges weight $0$. \Cref{lem:prelim-inflate,lem:prelim-cubic}
+give an even set $C^\circ$ of $H^\circ$ with $3w(C^\circ)\le2w(E(H^\circ))$, and its
+restriction $C$ is even in $H$ with $w(C)=w(C^\circ)$ and $w(E(H))=w(E(H^\circ))$.
+
+\emph{General $D$.} Let $A=\sum_e\abs{w_e}$, $M_0=A+1$, let $n_D(e)$ be the number of ends of
+$e$ in $D$, and apply the previous case to $w'=w-M_0n_D$. It gives an even $C$ with
+$3w'(C)\le2w'(E)$. For $v\in D$, $\deg_C(v)$ is even and at most three, so $0$ or $2$. Writing
+$\Sigma=\sum_{v\in D}\deg_C(v)=\sum_{e\in C}n_D(e)$ and using $\sum_en_D(e)=3\abs D$, the
+inequality reads
+\[
+  3w(C)-2w(E)\le3M_0\bigl(\Sigma-2\abs D\bigr).
+\]
+The left side is at least $-5A$. If some $v\in D$ had $\deg_C(v)=0$, then $\Sigma\le2\abs D-2$
+and the right side would be at most $-6M_0<-5A$. So $\Sigma=2\abs D$, $C$ is admissible, and
+$3w(C)\le2w(E)$.
+
+\ref{it:prelim-tt-fix} Applying \ref{it:prelim-tt-min} to the weight $-1$ on $f$ and $0$ elsewhere
+gives an admissible set with $3w(C)\le-2$, which contains $f$; the weight $+1$ gives one with
+$3w(C)\le2$, which avoids $f$. So for $b\in\{0,1\}$ the admissible sets with $[f\in C]=b$
+form a nonempty finite family; let $C_b$ have least weight in it, and $m_b=w(C_b)$. Apply
+\ref{it:prelim-tt-min} to $w''=w+(m_0-m_1)\one_f$. Every admissible set $C$ has $w''(C)\ge m_0$: if
+$f\notin C$ then $w''(C)=w(C)\ge m_0$, and if $f\in C$ then $w''(C)=w(C)+m_0-m_1\ge m_0$. Hence
+$3m_0\le2w''(E)=2w(E)+2m_0-2m_1$, that is, $m_0+2m_1\le2w(E)$.
+\end{proof}
+
+The minimum in \cref{thm:twothirds} can be computed with \cref{thm:join}, with the degree
+condition enforced by the same large coefficient.
+
+\begin{corollary}\label{cor:prelim-mineven}
+Given a multigraph $H$, weights $w\colon E(H)\to\mathbb Q$, a set $D$ of vertices of degree at
+most three, and fixed bits, one computes in polynomial time an even edge set that agrees with
+the fixed bits, has degree two at every vertex of $D$, and has least weight among such sets, or
+reports correctly that there is none. If $H$ has no bridges and the vertices of $D$ have degree
+three, then without fixed bits the result $C$ has $3w(C)\le2w(E)$, and with a single fixed bit
+on an edge $f$ the results $C_0$ (bit $0$) and $C_1$ (bit $1$) exist and satisfy
+$w(C_0)+2w(C_1)\le2w(E)$.
+\end{corollary}
+
+\begin{proof}
+Let $A$, $M_0$ and $n_D$ be as in the proof of \cref{thm:twothirds} and ask \cref{thm:join}
+for an $\emptyset$-join (an even set) agreeing with the fixed bits, of least weight under
+$w-M_0n_D$. If there is none, there is no admissible set either. Otherwise let $C$ be the
+answer. Even sets have degree $0$ or $2$ on $D$. An admissible $C^*$ has weight at most
+$A-2M_0\abs D$, while an even set with degree $0$ somewhere on $D$ has weight at least
+$-A-2M_0\abs D+2M_0$, which is larger. So if an admissible set agreeing with the bits exists,
+$C$ is admissible, and, as all admissible sets lose the same $2M_0\abs D$, it has least $w$
+among them; and if $C$ is not admissible, none exists. The bounds of the second sentence follow
+from \cref{thm:twothirds}, since a least-weight set weighs at most any admissible set with the
+same bit.
+\end{proof}
+
+\subsection{Disjoint paths}\label{sec:prelim-paths}
+
+For vertex sets $A$ and $B$ of a multigraph $H$, an \emph{$A$--$B$ path} is a path whose first
+vertex is in $A$ and whose last vertex is in $B$ (a single vertex of $A\cap B$ is one). A set
+$Y$ of vertices \emph{separates} $A$ from $B$ if every $A$--$B$ path contains a vertex of $Y$.
+
+\begin{theorem}[Menger~\cite{Men27}]\label{thm:paths}
+Let $H$ be a multigraph and $A,B\subseteq V(H)$.
+\begin{enumerate}[label=(\roman*)]
+\item\label{it:prelim-paths-menger} $H$ has $k$ pairwise vertex-disjoint $A$--$B$ paths if and only
+  if every set separating $A$ from $B$ has at least $k$ vertices.
+\item\label{it:prelim-paths-alg} For every fixed $k$ there is a polynomial-time algorithm that,
+  given $H$, $A$ and $B$, returns $k$ pairwise vertex-disjoint $A$--$B$ paths, or reports correctly
+  that some set of fewer than $k$ vertices separates $A$ from $B$.
+\end{enumerate}
+\end{theorem}
+
+Part \ref{it:prelim-paths-menger} is Menger's theorem in its set-to-set
+form~\cite[Section~3.3]{Die17} (parallel edges play no role); the formalization takes it from
+cslib-frontier and transfers it to multigraphs. Part \ref{it:prelim-paths-alg} is used for constant
+$k$ only, and the formalization proves it by a self-reduction on a separator test, without flows.
+
+\begin{proof}[Proof of \ref{it:prelim-paths-alg}]
+We work in the simple graph underlying $H$. Say that a subgraph $H'$ (on all vertices) is
+\emph{good} if no set of fewer than $k$ vertices separates $A$ from $B$ in $H'$; this is tested
+by trying all at most $(n_H+1)^{k-1}$ such sets $Y$ and searching, for each, whether $B$ is
+reachable from $A$ in $H'-Y$. If $H$ is not good, answer that a small separator exists.
+Otherwise delete the edges of $H$ one at a time, keeping each deletion only if the graph stays
+good. Goodness is inherited by supergraphs, so in the final graph $H'$ every edge is
+\emph{critical}: deleting it makes the graph not good.
+
+By \ref{it:prelim-paths-menger}, $H'$ has $k$ disjoint $A$--$B$ paths $Q_1,\dots,Q_k$. For every
+edge $xy$ of $H'$ and every $i$, $x\in Q_i$ iff $y\in Q_i$: otherwise no $Q_j$ uses $xy$ (an edge of
+$Q_j$ has both ends on $Q_j$), so the $Q_j$ survive the deletion of $xy$ and the graph stays good
+by the easy direction of \ref{it:prelim-paths-menger}, contradicting criticality. So no edge of $H'$
+leaves $V(Q_i)$. Now the algorithm grows, from every $a\in A$ that reaches $B$, a path greedily:
+while the current end is not in $B$, extend it by the first neighbor off the path from which $B$
+is reachable avoiding the path (such a neighbor exists by induction, and at most $n_H$ steps are
+made). It keeps a grown path if it meets no earlier kept path, and returns the first $k$ kept
+paths. Each $Q_i$ contains the path grown from its first vertex, since that path cannot leave
+$V(Q_i)$. Either that path is kept, or it meets an earlier kept path, which then meets $V(Q_i)$
+and so lies in it. Thus every $Q_i$ contains a kept path, and distinct $Q_i$ contain distinct
+ones, so at least $k$ paths are kept; they are pairwise disjoint $A$--$B$ paths by construction.
+The running time is $n_H^{O(k)}$ times a polynomial, which is polynomial for fixed $k$.
+\end{proof}
+
+\subsection{Blocks, breadth-first search and shortest paths}\label{sec:prelim-blocks}
+
+\begin{lemma}[Rooted blocks]\label{lem:prelim-blocks}
+Let $H$ be a connected multigraph and $r\in V(H)$. One computes in polynomial time a list
+$(a_1,V_1,E_1),\dots,(a_q,V_q,E_q)$ of \emph{blocks}, each with an \emph{attachment} vertex
+$a_i$, such that:
+\begin{enumerate}[label=(\roman*)]
+\item\label{it:prelim-blk-nonsep} $\abs{V_i}\ge2$, $a_i\in V_i$, every edge of $E_i$ has both ends
+  in $V_i$, and the multigraph $(V_i,E_i)$ is nonseparable;
+\item\label{it:prelim-blk-edges} $E_1,\dots,E_q$ partition $E(H)$;
+\item\label{it:prelim-blk-verts} every vertex other than $r$ lies in $V_i\setminus\{a_i\}$ for
+  exactly one $i$, and $r$ for none;
+\item\label{it:prelim-blk-sep} $a_i$ separates $V_i\setminus\{a_i\}$ from $r$: every path from a
+  vertex of $V_i\setminus\{a_i\}$ to $r$ passes through $a_i$;
+\item\label{it:prelim-blk-order} if $a_j\in V_i$ and $a_j\ne a_i$, then $j<i$ (blocks hanging below
+  a block come before it).
+\end{enumerate}
+\end{lemma}
+
+In the usual terminology the $(V_i,E_i)$ are the blocks of $H$, which form the block-cut
+tree~\cite[Section~3.1]{Die17}, each attached at its vertex closest to $r$ and listed children
+first; only \ref{it:prelim-blk-nonsep}--\ref{it:prelim-blk-order} are used below. The
+formalization computes the blocks from reachability alone, as follows.
+
+\begin{proof}
+For vertices $x\ne v$, say that $x$ \emph{dominates} $v$ if every $v$--$r$ path passes through
+$x$, that is, if $v$ and $r$ are not linked in $H-x$. No vertex dominates $r$, and $r$ dominates
+every other vertex. We use four facts.
+\begin{enumerate}[label=(D\arabic*)]
+\item\label{it:prelim-dom-anti} \emph{No two vertices dominate each other.} If $x$ dominates $v$,
+  then some $r$--$v$ path passes through $x$, and its part from $r$ to $x$ avoids $v$, so $v$
+  does not dominate $x$.
+\item\label{it:prelim-dom-trans} \emph{Transitivity.} If $x$ dominates $y$ and $y$ dominates $v$,
+  then $x$ dominates $v$: $x\ne v$ by \ref{it:prelim-dom-anti}, every $v$--$r$ path passes
+  through $y$, and its part from $y$ to $r$ passes through $x$.
+\item\label{it:prelim-dom-chain} \emph{Chain.} If $x\ne y$ both dominate $v$, then one of them
+  dominates the other. Let $x$ come before $y$ on a $v$--$r$ path $P$. An $x$--$r$ path avoiding
+  $y$ would complete the part of $P$ before $x$ to a $v$--$r$ walk avoiding $y$; so $y$
+  dominates $x$.
+\item\label{it:prelim-dom-edge} \emph{Edges.} If $xy$ is an edge, $z$ dominates $x$ and
+  $z\ne y$, then $z$ dominates $y$: a $y$--$r$ path avoiding $z$, preceded by the edge $xy$,
+  would be an $x$--$r$ walk avoiding $z$.
+\end{enumerate}
+By \ref{it:prelim-dom-anti}--\ref{it:prelim-dom-chain}, the dominators of a vertex $v\ne r$ form
+a nonempty finite set (it contains $r$) on which domination is a strict total order. So $v$ has
+a unique \emph{immediate dominator} $a(v)$, a dominator of $v$ that is dominated by every other
+dominator of $v$. Two vertices $u,v\ne r$ are \emph{equivalent} if $a(u)=a(v)$ and $u$ and $v$
+are linked in $H-a(v)$; this is an equivalence relation on $V(H)\setminus\{r\}$ (note
+$v\ne a(v)$), and its classes are the \emph{classes}. A class $C$ whose vertices have the
+immediate dominator $a$ yields the block $V=\{a\}\cup C$ with attachment $a$ and the edges with
+both ends in $V$. The blocks are listed by decreasing number of dominators of their attachments.
+We fix a class $C$ with attachment $a$ and its block $B=\{a\}\cup C$, and prove two claims.
+
+\emph{Claim 1: if $w\in C$ and $wy$ is an edge with $y\notin B$, then $w$ dominates $y$.}
+Suppose not. As $y\ne a$ and $a$ dominates $w$, $a$ dominates $y$ by \ref{it:prelim-dom-edge};
+in particular $y\ne r$. Then $y$ does not dominate $w$: otherwise $y$, a dominator of $w$ other
+than $a=a(w)$, would dominate $a$, contradicting \ref{it:prelim-dom-anti}. By
+\ref{it:prelim-dom-edge}, applied to $wy$ in both directions, $w$ and $y$ have the same
+dominators, so $a(y)=a$; and $w$, $y$ are linked in $H-a$ by the edge $wy$. So $y\in C$, a
+contradiction.
+
+\emph{Claim 2: no vertex $c\in C$ dominates a vertex $u\in B$.} For $u=a$ this is
+\ref{it:prelim-dom-anti}, as $a$ dominates $c$. If $u\in C$ and $c$ dominated $u$, then $c\ne a$
+would dominate $a=a(u)$, again contradicting \ref{it:prelim-dom-anti}.
+
+\emph{Properties \ref{it:prelim-blk-verts}--\ref{it:prelim-blk-order}.} The classes partition
+$V(H)\setminus\{r\}$, and $V\setminus\{a\}=C$; this is \ref{it:prelim-blk-verts}. The
+attachment $a$ dominates every vertex of $C$, which is \ref{it:prelim-blk-sep}. If $a_j\in V_i$
+and $a_j\ne a_i$, then $a_i$ dominates $a_j$, so by \ref{it:prelim-dom-trans} the dominators of
+$a_j$ include $a_i$ and all dominators of $a_i$; hence $a_j$ has more dominators than $a_i$, and
+$j<i$ by the order of the list. This is \ref{it:prelim-blk-order}.
+
+\emph{Property \ref{it:prelim-blk-edges}.} Let $xy$ be an edge. If $x$ dominates $y$, then every
+other dominator of $y$ dominates $x$ by \ref{it:prelim-dom-edge}, so $x=a(y)$ and $x,y$ lie in the
+block of the class of $y$; symmetrically if $y$ dominates $x$. Otherwise $x\ne r$, as $r$
+dominates $y$, and by Claim~1 $y$ lies in the block of the class of $x$. So every edge lies in some
+block. Two blocks $\{a\}\cup C$ and $\{a'\}\cup C'$ of different classes share at most one vertex:
+as $C\cap C'=\emptyset$, a common vertex is $a$ or $a'$, and if $a\ne a'$ were both common, then
+$a'\in C$ and $a\in C'$, so $a$ and $a'$ would dominate each other. Hence every edge lies in
+exactly one block.
+
+\emph{Property \ref{it:prelim-blk-nonsep}.} We have $a\in V$, $\abs V\ge2$ and the edges lie
+inside $V$. For a vertex $x$ of $H$ let its \emph{projection} $\pi(x)$ be $x$ if $x\in B$;
+otherwise the vertex of $C$ that dominates $x$ if there is one (it is unique by
+\ref{it:prelim-dom-chain} and Claim~2); otherwise $a$. We claim that for every edge $xy$ of $H$,
+either $\pi(x)=\pi(y)$ or $x,y\in B$. By symmetry let $y\notin B$. If $x\in C$, then $x$
+dominates $y$ by Claim~1, so $\pi(y)=x=\pi(x)$. If $x=a$, then no $c\in C$ dominates $y$, since by
+\ref{it:prelim-dom-edge} it would dominate $a$, contradicting Claim~2; so $\pi(y)=a=\pi(x)$. If
+$x\notin B$, then by \ref{it:prelim-dom-edge} a vertex $c\in C$ dominates $x$ if and only if it
+dominates $y$, so $\pi(x)=\pi(y)$. Consequently, along a walk of $H$ that starts in $B$, the
+projection changes only at steps with both ends in $B$, where it follows the step; so the
+projections form a walk of the block whose vertices are vertices of the given walk. Now let
+$u,w\in B$. A $u$--$w$ walk of $H$ projects to a $u$--$w$ walk of the block, so the block is
+connected. Let $z\in B$ and $u,w\ne z$. Then $u$ and $w$ are linked in $H-z$: if $z=a$, both lie
+in the class $C$ and are linked in $H-a$ by definition; if $z\in C$, then $z$ dominates neither
+of them by Claim~2, so both are linked to $r$ in $H-z$. The projection of a $u$--$w$ walk of $H-z$
+is a $u$--$w$ walk of the block avoiding $z$. So the block is nonseparable.
+
+\emph{Running time.} Each domination test is a reachability search in $H-x$. The immediate
+dominators, the classes, the blocks and their order are obtained by filtering the vertex and
+edge lists with such tests, so the computation is polynomial.
+\end{proof}
+
+\begin{lemma}[Breadth-first search]\label{lem:prelim-bfs}
+For a multigraph $H$ the following are computable in polynomial time.
+\begin{enumerate}[label=(\roman*)]
+\item\label{it:prelim-bfs-path} Given vertices $u$ and $v$: a $u$--$v$ path with the least number of
+  vertices, or the answer that $u$ and $v$ are not linked.
+\item\label{it:prelim-bfs-comp} Given an edge set $Q$: a label for every vertex such that two
+  vertices have the same label if and only if they are linked by $Q$.
+\item\label{it:prelim-bfs-dist} Given a set $S$ of vertices, an edge set $Q$ and numbers $k$ and
+  $M$: the set of vertices reached from $S$ by a walk of at most $k$ edges of $Q$ (the ball of
+  radius $k$), and the distance $\dist_H(u,v)$ (the number of edges of a shortest $u$--$v$ path)
+  truncated at $M$, that is, $\min(\dist_H(u,v),M)$, with the value $M$ if $u$ and $v$ are not
+  linked.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Breadth-first search: the ball of radius $k+1$ is the ball of radius $k$ together with the
+neighbors of its vertices, and $n_H-1$ rounds reach every linked vertex. A shortest path is
+recovered backwards through the layers, and the label of a vertex is the first vertex, in the
+order of the vertex list, of its component.
+\end{proof}
+
+\subsection{Exact solutions of constant-size instances}\label{sec:prelim-exact}
+
+\begin{lemma}[Capped exact solver]\label{lem:prelim-exact}
+For every constant $c_0$ there is an algorithm, polynomial on every input, that, given a
+multigraph $H$, a set $W\subseteq V(H)$ with $\abs{E_H(W)}\le c_0$, and a set $X$, returns a
+multiset of edges that lies inside $W$, connects $W$, has odd set $X\cap W$, has all
+multiplicities at most $2$, and has size $c_W(X)$ (\cref{def:prelim-cw}); or reports correctly
+that no multiset lies inside $W$, connects $W$ and has odd set $X\cap W$. For $W=V(H)$ and
+$X=\emptyset$ it returns a tour of size $\tsp(H)$ for every multigraph with at most $c_0$ edges
+that has a tour.
+\end{lemma}
+
+\begin{proof}
+By \cref{lem:prelim-two}, which keeps the support (hence the property of lying inside $W$ and
+the linkage) and the parities of the degrees, some optimal multiset has multiplicities in
+$\{0,1,2\}$. The algorithm enumerates the $3^{\abs{E_H(W)}}\le3^{c_0}$ vectors in
+$\{0,1,2\}^{E_H(W)}$, keeps those whose support connects $W$ (component labels by Kruskal's
+greedy) and whose odd vertices in $W$ are those of $X$, and returns one of least size. The cap is
+part of the algorithm: if $W$ has more than $c_0$ inside edges it answers ``none'' at once. (The
+formalization lists the vectors among all lists of length at most $c_0$ with entries in
+$\{0,1,2\}$, of which there are at most $4^{c_0}$ on every input.) So the number of candidates
+is bounded by a constant, each is checked in polynomial time, and the algorithm is polynomial on
+every input.
+\end{proof}
+
+\subsection{Bounded local search}\label{sec:prelim-search}
+
+Several subroutines improve a solution by local moves until no move helps. They all use one
+generic procedure. Let $N$ assign to every state $X$ a finite list $N(X)$ of
+\emph{neighbors}, let some states be \emph{good}, and let $\mathrm{wt}$ be an integer weight.
+A \emph{round} moves from $X$ to the first good $Y\in N(X)$ with $\mathrm{wt}(Y)>\mathrm{wt}(X)$,
+and stays at $X$ if there is none. A state $X$ is a \emph{local optimum} if no good neighbor
+is strictly heavier.
+
+\begin{lemma}[Bounded local search]\label{lem:prelim-search}
+Suppose $X_0$ is good and $\mathrm{wt}(Y)\le W_1$ for every good $Y$ (or only for the good $Y$
+satisfying an invariant that $X_0$ satisfies and that improving moves keep). If
+$c>W_1-\mathrm{wt}(X_0)$, then after $c$ rounds from $X_0$ the state is good, at least as heavy as
+$X_0$ (and satisfies the invariant), and is a local optimum. The rounds run in polynomial time
+when $c$ is polynomial, the neighbors are listed in polynomial time and are polynomially many,
+goodness and weights are decided in polynomial time, and the states stay polynomially bounded.
+\end{lemma}
+
+\begin{proof}
+A round either stays at a local optimum, after which every later round stays too, or moves to a
+good state heavier by at least one (which keeps the invariant). If all $c$ rounds moved, the
+final state would be good with weight at least $\mathrm{wt}(X_0)+c>W_1$, which is impossible.
+\end{proof}
+
+The typical neighborhoods are Hamming balls: for an edge set given as a $0/1$ vector of length
+$m$, the vectors that differ from it in at most $K$ positions, at most $(m+1)^K$ of them, which
+is polynomial for constant $K$; the invariant is then the length of the vector.

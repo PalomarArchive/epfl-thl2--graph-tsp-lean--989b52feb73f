@@ -1,0 +1,831 @@
+\section{Paths through six-cycles}\label{sec:six}
+
+This section proves the six-cycle theorem, the last ingredient of the reduced solver. Let $G$
+be a simple connected graph with $n$ vertices, almost all of which lie on $N$ vertex-disjoint
+six-cycles, and suppose that $\tsp(G)$ is close to $n$. Keeping every six-cycle and joining it
+to the rest by a doubled edge costs eight edges per cycle, about $\frac43n$ in total. To do
+better we thread paths through many six-cycles at a time. On such a path a cycle is entered and
+left at two ports; it can be traversed between them in at most six steps unless the ports are
+opposite, and together with the edge to the next cycle this costs seven instead of eight. A
+path lemma, proved with a lazy random walk, shows that the graph of the cycles either contains
+long paths with many such good turns, or splits into small groups with few edges between them.
+In the second case an optimal tour shows that small groups of cycles can be visited cheaply, and
+a greedy search finds such cheap replacements.
+
+A \emph{family of vertex-disjoint six-cycles} of a graph $G$ is a list $\mathcal C=(C_1,\dots,
+C_N)$ of lists $C_i=(c_i(0),\dots,c_i(5))$ of vertices of $G$ such that
+$c_i(a)c_i(a+1)\in E(G)$ for all $i$ and $a$ (positions are taken modulo $6$) and the $6N$
+vertices $c_i(a)$ are distinct. The cycles need not be induced.
+
+\begin{theorem}[Graphs almost covered by six-cycles]\label{thm:six}
+There are rational numbers $t_0>0$ and $\sigma>0$, an integer $n_0$ and a polynomial-time
+algorithm $\mathrm{Six}$ with the following properties. The input of $\mathrm{Six}$ is a simple
+connected graph $G$ with $n\ge2$ vertices together with a list $\mathcal C$ of lists of
+vertices, and its output is a tour of $G$. If $n>n_0$, $\mathcal C$ is a family of $N$
+vertex-disjoint six-cycles of $G$, $6N\ge(1-t_0)n$ and $\tsp(G)\le(1+t_0)n$, then the output
+has at most $(\frac43-\sigma)n$ edges.
+\end{theorem}
+
+The proof is completed in \cref{sec:six-proof}. Besides the path lemma it uses the repair
+theorem, \cref{thm:repair}, in the following form: for every rational $0<q<1/10$ there are an
+integer $C_q\ge1$ and a polynomial-time algorithm $R_q$ that maps every multiset $U$ of edges
+of a simple connected graph $G$ with $n\ge2$ vertices to a tour $R_q(U)$ of $G$ with
+\begin{equation}\label{eq:six-repair}
+  |R_q(U)|\le\price(U)+(\tsp(G)-n)+35qn+10C_q|\odd(U)|.
+\end{equation}
+Here $\price(U)=|U|+2(c(U)-1)$ is the price of \cref{def:price}.
+
+\subsection{Labeled graphs and the path lemma}\label{sec:six-labeled}
+
+\begin{definition}[Labeled graphs and good turns]\label{def:six-labeled}
+A \emph{labeled graph} is a simple graph $Q$ on a finite set $V$ together with a map
+$\ell\colon V\times V\to\Z/6\Z$; we read $\ell(y,x)$ as the label at $y$ of the edge $yx$, and
+only its values on adjacent pairs matter. A \emph{path} of $Q$ is a nonempty sequence
+$p=(p_0,\dots,p_r)$ of distinct vertices with $p_{i-1}p_i\in E(Q)$ for $1\le i\le r$; it has
+$r+1$ vertices. For $0<i<r$ the \emph{turn} of $p$ at $p_i$ is \emph{good} if
+$\ell(p_i,p_{i-1})-\ell(p_i,p_{i+1})\ne3$ in $\Z/6\Z$, and $\gtn(p)$ denotes the number of good
+turns of $p$. For $S\subseteq V$ let $\partial S$ be the number of edges of $Q$ with exactly one
+end in $S$. For an integer $K\ge1$ and a real $d\ge0$, the graph $Q$ is
+\emph{$(K,d)$-expanding} if $\partial S>d|S|$ for every nonempty $S\subseteq V$ with
+$|S|\le K$.
+\end{definition}
+
+The only property of the labels that we use is the following. If $a,b,c\in\Z/6\Z$ satisfy
+$a-b=3$ and $a-c=3$, then $b-c=0\ne3$. So among the three turns $x\to y\to x'$,
+$x\to y\to x''$ and $x'\to y\to x''$ through a vertex $y$, at least one is good.
+
+\begin{lemma}[Path lemma]\label{lem:pathlemma}
+Let $D\ge1$ be an integer and $0<d\le D$. There are $\gamma>0$ and an integer $L_0$ such that,
+for every integer $L\ge L_0$ and $K=2\cdot10^4(L+1)^4$, every labeled graph on a nonempty set
+that has maximum degree at most $D$ and is $(K,d)$-expanding has a path with at most $L+1$
+vertices and at least $\gamma L$ good turns. One can take $\gamma=1/(64J)$ and $L_0=32J$ for
+any integer $J\ge2$ with
+\begin{equation}\label{eq:six-J}
+  \sum_{j\ge J}(2j+1)^4\rho^j\le\frac1{25},\qquad\text{where }
+  \rho=\Bigl(1-\frac{d^2}{4D^2}\Bigr)^{1/2}.
+\end{equation}
+\end{lemma}
+
+Such a $J$ exists: $0\le\rho<1$ because $0<d\le D$, so the series converges. The
+proof occupies \cref{sec:six-decay,sec:six-comb,sec:six-fork,sec:six-surgery}, and the lemma is
+proved at the end of \cref{sec:six-surgery}. We map a comb, a long path with short arms, into
+$Q$ by a lazy random walk. Expansion makes the walk forget its position quickly, so for each
+fork of the comb, with probability at least $19/20$, parts of the comb that are far apart have
+distinct images. At such a fork the three arms leave a small ball through three distinct exits;
+a tree inside the ball joins them, and one of the three turns at its median is good. By the
+symmetry of the three arms the turn between the two arms along the main path is good with
+probability at least $1/3$. Averaging gives one comb map with good turns at a quarter of its
+forks, and rerouting its main walk through the trees and erasing loops gives the path.
+Probabilities are only a manner of speaking here: every statement below is about finite sums
+with nonnegative weights that sum to one.
+
+\subsection{Return probabilities}\label{sec:six-decay}
+
+Throughout \cref{sec:six-decay,sec:six-comb,sec:six-fork,sec:six-surgery} we fix an integer
+$D\ge1$ and a labeled graph $(V,Q,\ell)$ with $V\ne\emptyset$ and maximum degree at most $D$.
+We write $x\sim y$ for adjacency in $Q$, $\deg(x)$ for the degree, and $A$ for the set of
+ordered pairs $(x,y)$ with $x\sim y$; every edge gives two pairs in $A$.
+
+The \emph{walk matrix} $P\in\R^{V\times V}$ is $P=I-\frac1{2D}L_Q$, where $L_Q$ is the
+Laplacian of $Q$:
+\[
+  P(x,y)=\tfrac1{2D}\ \text{if }x\sim y,\qquad P(x,x)=1-\tfrac{\deg(x)}{2D},\qquad
+  P(x,y)=0\ \text{otherwise}.
+\]
+Since $\deg(x)\le D$, $P$ is symmetric with nonnegative entries, every row and every column
+sums to one, and $P(x,y)\ne0$ only if $x=y$ or $x\sim y$. The powers $P^j$ are again symmetric
+and nonnegative with rows summing to one. For $f\colon V\to\R$ let
+$\|f\|^2=\sum_xf(x)^2$, let $E(f)=\sum_{(x,y)\in A}(f(x)-f(y))^2$, and let $\supp f$ be the set
+of $x$ with $f(x)\ne0$.
+
+\begin{lemma}\label{lem:six-energy}
+\begin{enumerate}[label=(\alph*)]
+\item For every $f\colon V\to\R$, $\|Pf\|^2\le\|f\|^2-E(f)/(4D)$.
+\item \emph{(Coarea by peeling.)} Let $K\ge1$ and $d\ge0$, and suppose that $\partial S\ge d|S|$
+  for every nonempty $S\subseteq V$ with $|S|\le K$. Then
+  $2d\sum_xh(x)\le\sum_{(x,y)\in A}|h(x)-h(y)|$ for every $h\ge0$ with $|\supp h|\le K$.
+\item Under the hypothesis of (b), $d^2\|g\|^2\le D\,E(g)$ for every $g\ge0$ with
+  $|\supp g|\le K$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Write $(L_Qf)(x)=\sum_{y\sim x}(f(x)-f(y))$, so that $Pf=f-\frac1{2D}L_Qf$ and
+\[
+  \|Pf\|^2=\|f\|^2-\frac1D\sum_xf(x)(L_Qf)(x)+\frac1{4D^2}\|L_Qf\|^2.
+\]
+The middle sum is $\sum_{(x,y)\in A}f(x)(f(x)-f(y))$; averaging it with the same sum after the
+swap $(x,y)\mapsto(y,x)$ of $A$ shows that it equals $E(f)/2$. By Cauchy--Schwarz,
+$(L_Qf)(x)^2\le\deg(x)\sum_{y\sim x}(f(x)-f(y))^2$, so $\|L_Qf\|^2\le D\,E(f)$. Hence
+$\|Pf\|^2\le\|f\|^2-E(f)/(2D)+E(f)/(4D)$.
+
+(b) Induction on $|\supp h|$; the case $h=0$ is trivial. Otherwise let $S=\supp h$, let
+$c>0$ be the least value of $h$ on $S$, and let $h'=h-c$ on $S$ and $h'=0$ outside $S$. Then
+$h'\ge0$, the support of $h'$ misses a minimizer of $h$, and $\sum h=\sum h'+c|S|$. For
+$(x,y)\in A$ one checks in the four cases of membership of $x,y$ in $S$ that
+$|h(x)-h(y)|=|h'(x)-h'(y)|+c\,([x\in S,y\notin S]+[y\in S,x\notin S])$. Summing over $A$ and
+using the induction hypothesis,
+\[
+  \sum_{A}|h(x)-h(y)|=\sum_A|h'(x)-h'(y)|+2c\,\partial S\ge2d\sum h'+2cd|S|=2d\sum h.
+\]
+
+(c) Apply (b) to $h=g^2$, which has the same support. Since $g\ge0$,
+$|g(x)^2-g(y)^2|=|g(x)-g(y)|(g(x)+g(y))$, and Cauchy--Schwarz over $A$ gives
+\[
+  2d\|g\|^2\le E(g)^{1/2}\Bigl(\sum_A(g(x)+g(y))^2\Bigr)^{1/2}.
+\]
+Moreover $\sum_A(g(x)+g(y))^2\le2\sum_A(g(x)^2+g(y)^2)=4\sum_x\deg(x)g(x)^2\le4D\|g\|^2$.
+Squaring, $4d^2\|g\|^4\le4D\,E(g)\|g\|^2$, which gives the claim (trivially if $g=0$).
+\end{proof}
+
+\begin{lemma}[Return bound]\label{lem:six-decay}
+Let $K\ge1$ and $0\le d\le D$, suppose that $Q$ is $(K,d)$-expanding, and let
+$\theta=1-d^2/(4D^2)$ and $\rho=\theta^{1/2}$.
+\begin{enumerate}[label=(\alph*)]
+\item For every $f\ge0$ with $\sum_xf(x)=1$, $\|Pf\|^2\le\theta\|f\|^2+2(1-\theta)/K$.
+\item For all $j\ge0$ and $x\in V$, $P^j(x,x)\le\rho^j+\sqrt{2/K}$. In particular
+  $|V|^{-1}\sum_uP^j(u,u)\le\rho^j+\sqrt{2/K}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Let $g=\max(f-1/K,0)$. Every $x\in\supp g$ has $f(x)>1/K$, so $|\supp g|\le K$. For every
+$x$ we have $g(x)^2\ge f(x)^2-\frac2Kf(x)$: if $f(x)\le1/K$ then $f(x)^2\le\frac2Kf(x)$, and
+otherwise $g(x)^2=f(x)^2-\frac2Kf(x)+\frac1{K^2}$. Summing, $\|g\|^2\ge\|f\|^2-2/K$. The map
+$t\mapsto\max(t-1/K,0)$ is $1$-Lipschitz, so $E(g)\le E(f)$. By
+\cref{lem:six-energy},
+\[
+  \|Pf\|^2\le\|f\|^2-\frac{E(g)}{4D}\le\|f\|^2-\frac{d^2}{4D^2}\|g\|^2
+  \le\|f\|^2-(1-\theta)\Bigl(\|f\|^2-\frac2K\Bigr).
+\]
+(b) Let $f_j=P^j(x,\cdot)$. By symmetry $f_{j+1}=Pf_j$, each $f_j$ is nonnegative with sum
+one, and $\|f_0\|^2=1$. By (a) and induction, $\|f_j\|^2\le\theta^j+2/K$, because
+$\theta(\theta^j+2/K)+2(1-\theta)/K=\theta^{j+1}+2/K$. A single entry is at most the Euclidean
+norm, so $P^j(x,x)=f_j(x)\le\|f_j\|\le(\theta^j+2/K)^{1/2}\le\rho^j+\sqrt{2/K}$.
+\end{proof}
+
+\subsection{Weighted combs and spiders}\label{sec:six-comb}
+
+In this subsection $P$ may be any symmetric nonnegative matrix whose rows sum to one; we use
+only the walk matrix.
+
+\begin{definition}[Combs and comb maps]\label{def:six-comb}
+Let $J\ge1$ and $m\ge0$ be integers and $M=4J(m+1)$. The \emph{comb} $\Lambda=\Lambda_{J,m}$
+is the tree with \emph{main vertices} $\langle p\rangle$, $0\le p\le M$, forming a path in this
+order, and for each $k\in\{0,\dots,m-1\}$ an \emph{arm} $\langle k,1\rangle,\dots,\langle
+k,2J\rangle$ forming a path attached by $\langle k,1\rangle$ to the \emph{fork}
+$\langle f_k\rangle$, where $f_k=4J(k+1)$. We also write $\langle k,0\rangle=\langle
+f_k\rangle$. A comb vertex $a$ has an attachment position $\mathrm{pos}(a)$ and a depth
+$\mathrm{dep}(a)$: $(p,0)$ for $\langle p\rangle$ and $(f_k,s)$ for $\langle k,s\rangle$; the
+two determine $a$. The tree distance is $\dist(a,b)=|\mathrm{dep}(a)-\mathrm{dep}(b)|$ if
+$\mathrm{pos}(a)=\mathrm{pos}(b)$, and $\mathrm{dep}(a)+\mathrm{dep}(b)+|\mathrm{pos}(a)-
+\mathrm{pos}(b)|$ otherwise. The comb has $|\Lambda|=M+1+2Jm$ vertices, and
+$4J\le f_k\le M-4J$.
+
+A \emph{comb map} is a map $\varphi\colon\Lambda\to V$, and its weight is
+\[
+  \omega(\varphi)=|V|^{-1}\prod_{ab\in E(\Lambda)}P(\varphi(a),\varphi(b)),
+\]
+which does not depend on the orientation of the edges since $P$ is symmetric. Its \emph{main
+walk} is $(w_0,\dots,w_M)$ with $w_p=\varphi\langle p\rangle$.
+\end{definition}
+
+\begin{definition}[Spiders]\label{def:six-spider}
+A \emph{spider} $\psi=(r;\psi_0,\psi_1,\psi_2)$ consists of a root $r\in V$ and three legs
+$\psi_i\colon\{0,\dots,2J\}\to V$ with $\psi_i(0)=r$. Its weight is
+$\omega_{\mathrm{sp}}(\psi)=|V|^{-1}\prod_{i=0}^2\prod_{s<2J}P(\psi_i(s),\psi_i(s+1))$. The
+\emph{spider of $\varphi$ at fork $k$} is $\psi^k(\varphi)$ with root $\varphi\langle
+f_k\rangle$ and legs $\psi_0(s)=\varphi\langle f_k-s\rangle$, $\psi_1(s)=\varphi\langle
+f_k+s\rangle$ and $\psi_2(s)=\varphi\langle k,s\rangle$. For a permutation $\pi$ of
+$\{0,1,2\}$ let $\psi\circ\pi=(r;\psi_{\pi(0)},\psi_{\pi(1)},\psi_{\pi(2)})$.
+\end{definition}
+
+The comb vertex at time $s$ of leg $i$ of the spider at fork $k$ is $\langle f_k-s\rangle$,
+$\langle f_k+s\rangle$ or $\langle k,s\rangle$. Because $2J\le f_k\le M-2J$, two such vertices,
+at times $s$ and $s'$ of legs $i$ and $i'$, are at comb distance $|s-s'|$ if $i=i'$ and $s+s'$
+otherwise, and the first is at distance $s$ from the fork.
+
+\begin{lemma}[Marginals]\label{lem:six-comb}
+\begin{enumerate}[label=(\alph*)]
+\item $\omega\ge0$ and $\sum_\varphi\omega(\varphi)=1$.
+\item For comb vertices $a,b$ and functions $g,h\colon V\to\R$,
+  \[
+    \sum_\varphi\omega(\varphi)\,g(\varphi(a))\,h(\varphi(b))
+    =|V|^{-1}\sum_{u,w\in V}g(u)\,P^{\dist(a,b)}(u,w)\,h(w).
+  \]
+  In particular $\sum_\varphi\omega(\varphi)[\varphi(a)=\varphi(b)]=|V|^{-1}\sum_u
+  P^{\dist(a,b)}(u,u)$.
+\item For every fork $k$ and every $F$ defined on spiders,
+  $\sum_\varphi\omega(\varphi)F(\psi^k(\varphi))=\sum_\psi\omega_{\mathrm{sp}}(\psi)F(\psi)$.
+\item $\omega_{\mathrm{sp}}(\psi\circ\pi)=\omega_{\mathrm{sp}}(\psi)$ for every spider $\psi$
+  and permutation $\pi$.
+\item If $P$ is the walk matrix and $\omega(\varphi)\ne0$, then $\varphi(a)=\varphi(b)$ or
+  $\varphi(a)\sim\varphi(b)$ for every edge $ab$ of $\Lambda$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For a subtree $\Lambda'$ of $\Lambda$ define $\omega_{\Lambda'}$ on maps $\Lambda'\to V$ by the
+same formula. If $z\notin\Lambda'$ is a leaf of a subtree $\Lambda''\supseteq\Lambda'$ with
+neighbor $z'$, then summing $\omega_{\Lambda''}$ over the value at $z$ removes the factor
+$P(\varphi(z'),\varphi(z))$, because the rows of $P$ sum to one. A tree that strictly
+contains a subtree $\Lambda'$ has a leaf outside $\Lambda'$ (take a vertex farthest from
+$\Lambda'$), so summing $\omega$ over the values outside $\Lambda'$ leaves $\omega_{\Lambda'}$.
+For (a) take $\Lambda'$ a single vertex: $\sum_{x\in V}|V|^{-1}=1$. For (b) take $\Lambda'$ the
+path $a=v_0,\dots,v_\ell=b$ of $\Lambda$, $\ell=\dist(a,b)$; summing
+$|V|^{-1}g(\varphi(v_0))\prod_iP(\varphi(v_{i-1}),\varphi(v_i))h(\varphi(v_\ell))$ over the
+inner vertices gives the matrix power. For (c) take $\Lambda'$ the subtree formed by the main
+vertices $\langle p\rangle$ with $|p-f_k|\le2J$ and the arm at $k$; its weight is
+$\omega_{\mathrm{sp}}$ of the spider at $k$. Part (d) is a permutation of the factors, and (e)
+holds because every factor is nonzero.
+\end{proof}
+
+\subsection{Separation and the turn at a fork}\label{sec:six-fork}
+
+\begin{definition}[Separation]\label{def:six-sep}
+Let $J\ge1$. A comb map $\varphi$ is \emph{separated at} a comb vertex $v$ if
+$\varphi(a)\ne\varphi(b)$ for all comb vertices $a,b$ with $\dist(a,b)\ge J$ and
+$\dist(a,v)\le\dist(a,b)$. A spider $\psi$ is \emph{locally separated} if
+$\psi_i(s)\ne\psi_{i'}(s')$ whenever $s,s'\le2J$, $\delta\ge J$ and $s\le\delta$, where
+$\delta=|s-s'|$ if $i=i'$ and $\delta=s+s'$ otherwise. A spider is \emph{lazy} if
+$\psi_i(s+1)=\psi_i(s)$ or $\psi_i(s+1)\sim\psi_i(s)$ for all $i$ and $s<2J$.
+\end{definition}
+
+By the distance formulas after \cref{def:six-spider}, if $\varphi$ is separated at
+$\langle f_k\rangle$ then $\psi^k(\varphi)$ is locally separated. By \cref{lem:six-comb}(e), if
+$\omega(\varphi)\ne0$ then the main walk of $\varphi$ is lazy (consecutive entries are equal or
+adjacent) and so is every spider of $\varphi$.
+
+\begin{lemma}[Separation fails rarely]\label{lem:six-sep}
+Let $P$ be the walk matrix, let $K\ge1$ and $0\le d\le D$, let $Q$ be $(K,d)$-expanding, and let
+$\rho$ be as in \cref{lem:six-decay}. Let $J\ge1$ and $m\ge0$ satisfy
+$\sum_{j\ge J}(2j+1)^4\rho^j\le1/25$ and $K\ge2\cdot10^4|\Lambda_{J,m}|^4$. Then for every comb
+vertex $v$, $\sum_\varphi\omega(\varphi)\,[\varphi\text{ is not separated at }v]\le1/20$.
+\end{lemma}
+
+\begin{proof}
+Let $\Pi$ be the set of pairs $(a,b)$ of comb vertices with $\dist(a,b)\ge J$ and
+$\dist(a,v)\le\dist(a,b)$. Then $[\varphi\text{ not separated at }v]\le\sum_{(a,b)\in\Pi}
+[\varphi(a)=\varphi(b)]$. Multiplying by $\omega(\varphi)$, summing, and using
+\cref{lem:six-comb}(b) and \cref{lem:six-decay}(b), the left side is at most
+$\sum_{(a,b)\in\Pi}(\rho^{\dist(a,b)}+\sqrt{2/K})$.
+
+Since $2/K\le10^{-4}|\Lambda|^{-4}$, the second terms add up to at most
+$|\Lambda|^2\sqrt{2/K}\le1/100$. For the first terms, a ball of radius $j$ in the comb has at
+most $(2j+1)^2$ vertices: if $\dist(a,b)\le j$ then $|\mathrm{pos}(b)-\mathrm{pos}(a)|\le j$,
+and $\mathrm{dep}(b)$ lies in $[\mathrm{dep}(a)-j,\mathrm{dep}(a)+j]$ if the positions agree and
+in $[0,j]$ otherwise, and $b$ is determined by its position and depth. Hence at most
+$(2j+1)^4$ pairs $(a,b)$ have $\dist(a,v)\le j$ and $\dist(a,b)=j$, and the first terms add up
+to at most $\sum_{j\ge J}(2j+1)^4\rho^j\le1/25$. In total we get $1/25+1/100=1/20$.
+\end{proof}
+
+\paragraph{The construction at a spider.} Fix $J\ge1$ and a choice function $\mathrm{pick}$
+that selects an element of every nonempty subset of $V$. For every spider
+$\psi=(r;\psi_0,\psi_1,\psi_2)$ define the following.
+\begin{itemize}
+\item $X=X(\psi)=\{\psi_i(s):i\in\{0,1,2\},\ 0\le s\le J\}$, the vertices visited in the first
+  $J$ steps; $|X|\le3J+1$. For $u\in X$ let $\tau(u)$ be the least $s\le J$ with $u=\psi_i(s)$
+  for some $i$; only $r$ has $\tau=0$.
+\item The parent $\mathrm{par}(u)$ of $u\in X$ is $\mathrm{pick}\{v\in X:\tau(v)<\tau(u),
+  v\sim u\}$ if this set is nonempty, and $r$ otherwise. A vertex $a$ is an \emph{ancestor} of
+  $u$ if $\mathrm{par}^n(u)=a$ for some $n\ge0$.
+\item $\lambda_i=\max\{s\le2J:\psi_i(s)\in X\}\ge J$ is the last visit of leg $i$ to $X$; let
+  $x_i=\psi_i(\lambda_i)$, and let $z_i=\psi_i(\lambda_i+1)$ if $\lambda_i<2J$ and $z_i=r$
+  otherwise.
+\item The \emph{median} $\mu$ is $\mathrm{pick}$ of the set of vertices of largest $\tau$ among
+  the vertices of $X$ that are ancestors of $x_i$ and of $x_{i'}$ for some $i\ne i'$ (and
+  $\mu=r$ if there are none).
+\item The \emph{first vertex} $y_i$ from $\mu$ towards $x_i$ is $z_i$ if $\mu=x_i$; it is
+  $\mathrm{par}^{n-1}(x_i)$ if $\mu\ne x_i$ and $n$ is least with $\mathrm{par}^n(x_i)=\mu$;
+  and it is $\mathrm{par}(\mu)$ if $\mu$ is not an ancestor of $x_i$.
+\item The turn of $\psi$ between legs $i$ and $i'$ is \emph{good} if
+  $\ell(\mu,y_i)-\ell(\mu,y_{i'})\ne3$.
+\end{itemize}
+The set $X$, the function $\tau$, the parents, the ancestor relation and the median depend on
+$\psi$ only through $X$, $\tau$ and the triple $(x_0,x_1,x_2)$ up to permutation. Hence for every
+permutation $\pi$ the spider $\psi\circ\pi$ has the same median, its first vertices are
+$y_{\pi(0)},y_{\pi(1)},y_{\pi(2)}$, and its turn between legs $i,i'$ is good if and only if the
+turn of $\psi$ between legs $\pi(i),\pi(i')$ is good. By the remark after
+\cref{def:six-labeled}, for every spider at least one of its turns between legs $0,1$, legs
+$0,2$ and legs $1,2$ is good.
+
+\begin{lemma}[The tree at a spider]\label{lem:six-tree}
+Let $\psi$ be a lazy spider.
+\begin{enumerate}[label=(\alph*)]
+\item For $u\in X\setminus\{r\}$, $\mathrm{par}(u)\in X$, $\tau(\mathrm{par}(u))<\tau(u)$ and
+  $\mathrm{par}(u)\sim u$. So the parents form a tree on $X$ with root $r$ whose edges are
+  edges of $Q$, the \emph{first-visit tree}. Let $\pi_\psi$ be its path from $x_0$ to $x_1$,
+  up to their lowest common ancestor and down; it is a path of $Q$ with vertices in $X$ and at
+  most $3J+1$ vertices.
+\item The sequence $(z_0,\pi_\psi,z_1)$ contains $y_0,\mu,y_1$ as three consecutive entries.
+\item If $\psi$ is also locally separated, then for each $i$, $J\le\lambda_i<2J$, $z_i\notin X$
+  and $x_i\sim z_i$; and $x_0,x_1,x_2$ are distinct.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Let $u\in X\setminus\{r\}$, $t=\tau(u)>0$ and $u=\psi_i(t)$. Then $v=\psi_i(t-1)\in X$
+has $\tau(v)\le t-1$, and $v\ne u$ by the minimality of $t$, so $v\sim u$ by laziness. Thus the
+set defining $\mathrm{par}(u)$ is nonempty, and the properties follow. Since $\tau$ decreases
+strictly along parents, the ancestors of $u$ form a chain ending at $r$.
+
+(b) The root is an ancestor of every vertex of $X$, so the set defining $\mu$ is nonempty and
+$\mu$ is an ancestor of at least one of $x_0,x_1$. Let $c$ be the lowest common ancestor of
+$x_0$ and $x_1$; it is a candidate for $\mu$, so $\tau(c)\le\tau(\mu)$. If $\mu$ is an ancestor
+of both $x_0$ and $x_1$, then $\mu$ is an ancestor of $c$, and $\tau(\mu)\ge\tau(c)$ forces
+$\mu=c$. On $\pi_\psi$ the neighbors of $c$ are its children towards $x_0$ and $x_1$, or the
+ends $z_0$, $z_1$ of the extended sequence when $c=x_0$ or $c=x_1$; these are $y_0$ and $y_1$.
+If $\mu$ is an ancestor of $x_0$ but not of $x_1$, then $\mu$ and $c$ are both ancestors of
+$x_0$, hence comparable, and $\tau(\mu)\ge\tau(c)$ with $\mu\ne c$ makes $\mu$ a proper
+descendant of $c$. So $\mu$ lies on the ascending part of $\pi_\psi$; its predecessor in
+$(z_0,\pi_\psi,z_1)$ is $z_0$ if $\mu=x_0$ and its child towards $x_0$ otherwise, which is
+$y_0$, and its successor is $\mathrm{par}(\mu)=y_1$. The remaining case is symmetric.
+
+(c) If $\psi_i(2J)=\psi_{i'}(s')$ with $s'\le J$, then the times $s'$ on leg $i'$ and $2J$ on
+leg $i$ have $\delta\ge J$ and $s'\le\delta$, against local separation; so $\psi_i(2J)\notin X$
+and $\lambda_i<2J$. By the maximality of $\lambda_i$, $z_i\notin X$, so $z_i\ne x_i$ and
+$x_i\sim z_i$ by laziness. For $i\ne i'$ the times $\lambda_i,\lambda_{i'}\in[J,2J)$ on
+different legs have $\delta=\lambda_i+\lambda_{i'}\ge J$ and $\lambda_i\le\delta$, so
+$x_i\ne x_{i'}$.
+\end{proof}
+
+\begin{lemma}[Good separated forks]\label{lem:six-fork}
+Under the hypotheses of \cref{lem:six-sep}, for every fork $k$,
+\[
+  \sum_\varphi\omega(\varphi)\,[\varphi\text{ is separated at }\langle f_k\rangle\text{ and the
+  turn of }\psi^k(\varphi)\text{ between legs }0,1\text{ is good}]\ge\frac14.
+\]
+Consequently there is a comb map $\varphi$ with $\omega(\varphi)>0$ that is separated, with a
+good turn between legs $0$ and $1$ of its spider, at at least $m/4$ forks.
+\end{lemma}
+
+\begin{proof}
+For a pair $\{i,i'\}$ let $\Sigma_{ii'}$ be the spider weight of the spiders whose turn between
+legs $i,i'$ is good. Since $\psi\mapsto\psi\circ\pi$ is a bijection of the spiders that preserves
+the weight (\cref{lem:six-comb}(d)) and permutes the good turns as described above, the three
+sums $\Sigma_{01},\Sigma_{02},\Sigma_{12}$ are equal. Every spider has a good turn among the
+three pairs, and the spider weights sum to one by \cref{lem:six-comb}(a,c), so
+$3\Sigma_{01}\ge1$. By \cref{lem:six-comb}(c) the comb weight of the maps whose spider at $k$
+has a good turn between legs $0,1$ is $\Sigma_{01}\ge1/3$. By \cref{lem:six-sep} the maps not
+separated at $\langle f_k\rangle$ have total weight at most $1/20$, and $1/3-1/20\ge1/4$.
+
+Summing over the $m$ forks, $\sum_\varphi\omega(\varphi)\,c(\varphi)\ge m/4$, where $c(\varphi)$
+counts the good separated forks of $\varphi$. Since the weights are nonnegative and sum to one,
+some $\varphi$ with $\omega(\varphi)>0$ has $c(\varphi)\ge m/4$: this is existence by
+averaging.
+\end{proof}
+
+\subsection{Rerouting and loop erasure}\label{sec:six-surgery}
+
+\paragraph{Loop erasure.} The \emph{loop erasure} $\LE(w)$ of a finite sequence $w$ of vertices
+is computed by reading $w$ from left to right and maintaining a sequence $\sigma$, initially
+empty: when the next entry $v$ already occurs in $\sigma$, $\sigma$ is cut back to end at that
+occurrence; otherwise $v$ is appended to $\sigma$.
+
+\begin{lemma}[Loop erasure]\label{lem:six-erase}
+\begin{enumerate}[label=(\alph*)]
+\item $\LE(w)$ has distinct entries, all of them entries of $w$, and $|\LE(w)|\le|w|$; if $w$
+  is nonempty, $\LE(w)$ has the same first and the same last entry as $w$.
+\item If consecutive entries of $w$ are equal or adjacent in $Q$, then $\LE(w)$ is a path of
+  $Q$ (or empty).
+\item If $B,C,A$ are sequences no two of which have a common vertex, and the entries of $C$ are
+  distinct, then $\LE(BCA)=\LE(B)\,C\,\LE(A)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Both operations keep $\sigma$ without repetition and make the entry just read its last
+entry; neither changes the first entry of a nonempty $\sigma$. (b) Inductively $\sigma$ is a
+path ending at the entry $u$ read last. If the next entry $v$ occurs in $\sigma$, the cut is a
+prefix of a path; otherwise $v\ne u$, so $u\sim v$ and appending keeps a path. (c) After $B$ the
+state is $\LE(B)$, whose entries lie in $B$. The entries of $C$ are new when read, so they are
+appended. While reading $A$, the state has the form $\LE(B)\,C\,\sigma'$ with $\sigma'$ the
+state of the erasure of the part of $A$ read so far: an entry of $A$ never occurs in
+$\LE(B)\,C$, so every cut happens inside $\sigma'$.
+\end{proof}
+
+\paragraph{The rerouted walk.} Let $J\ge1$, $m\ge0$, and let $\varphi$ be a comb map with
+$\omega(\varphi)>0$ for the walk matrix. Let $\mathcal F$ be a set of forks at which $\varphi$
+is separated. For $k<m$ write $X^k$, $\lambda^k_i$, $x^k_i$, $z^k_i$, $\mu^k$, $y^k_i$ and
+$\pi^k=\pi_{\psi^k}$ for the objects of the spider $\psi^k=\psi^k(\varphi)$. For $k\in\mathcal F$
+the spider is lazy and locally separated, so by \cref{lem:six-tree}(c) the \emph{window}
+$[f_k-\lambda^k_0,\,f_k+\lambda^k_1]$ lies in $(f_k-2J,f_k+2J)$ and has at least $2J+1$
+positions. On the main walk, $w_{f_k-s}=\psi^k_0(s)$ and $w_{f_k+s}=\psi^k_1(s)$, so
+$w_{f_k-\lambda_0^k}=x_0^k$, $w_{f_k+\lambda_1^k}=x_1^k$, $w_{f_k-\lambda_0^k-1}=z_0^k$ and
+$w_{f_k+\lambda_1^k+1}=z_1^k$. The windows are disjoint since $f_{k+1}-f_k=4J$. The
+\emph{rerouted walk} $W^*$ is obtained from the main walk $(w_0,\dots,w_M)$ by replacing, for
+every $k\in\mathcal F$, the entries in the window of $k$ by the tree path $\pi^k$.
+
+Two observations about images of comb vertices are used repeatedly. By the definition of $X^k$
+and the distance formulas, \emph{(W1)} every vertex of $X^k$ is $\varphi(a)$ for a comb vertex
+$a$ with $\dist(a,\langle f_k\rangle)=s\le J$ and $|\mathrm{pos}(a)-f_k|\le s$. Let $\varphi$ be
+separated at $\langle f_k\rangle$. \emph{(W2)} If $a$ is as in (W1) and
+$|\mathrm{pos}(b)-f_k|>2J$, then $\dist(a,b)\ge2J+1-s\ge\max(J,s)$, so $\varphi(a)\ne\varphi(b)$.
+\emph{(W3)} If $\mathrm{pos}(a)<f_k<\mathrm{pos}(b)$ and $\mathrm{pos}(b)-\mathrm{pos}(a)\ge J$,
+then $\dist(a,b)\ge J$ and $\dist(a,\langle f_k\rangle)=\mathrm{dep}(a)+f_k-\mathrm{pos}(a)\le
+\dist(a,b)$, so $\varphi(a)\ne\varphi(b)$.
+
+\begin{lemma}[Rerouting]\label{lem:six-surgery}
+\begin{enumerate}[label=(\alph*)]
+\item Consecutive entries of $W^*$ are equal or adjacent in $Q$, the first entry of $W^*$ is
+  $w_0$, and $|W^*|\le M+1+Jm$.
+\item For every $k\in\mathcal F$, $W^*=B\,\pi^k A$ where $B$ ends with $z^k_0$, $A$ begins with
+  $z^k_1$, and no two of $B$, $\pi^k$, $A$ have a common vertex.
+\item For distinct $j,k\in\mathcal F$, $X^j\cap X^k=\emptyset$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) The main walk is lazy, the tree paths are paths of $Q$, and at the junctions
+$z_0^k\sim x_0^k$ and $x_1^k\sim z_1^k$ by \cref{lem:six-tree}(c). Between two windows, and
+before the first and after the last, at least one entry of the main walk remains, and $w_0$
+is not in a window. Each window has at least $2J+1$ entries and is replaced by at most
+$|X^k|\le3J+1$ entries, so each replacement adds at most $J$ entries.
+
+(b) The entries of $B$ are entries $w_p$ with $p<f_k-\lambda^k_0$ and vertices of $X^j$ for
+$j\in\mathcal F$ with $j<k$; those of $A$ are entries $w_p$ with $p>f_k+\lambda^k_1$ and
+vertices of $X^j$ for $j\in\mathcal F$ with $j>k$; the last entry of $B$ is
+$w_{f_k-\lambda_0^k-1}=z_0^k$ and the first entry of $A$ is $z_1^k$. The entries of $\pi^k$ are
+distinct and lie in $X^k$. We show $B\cap X^k=\emptyset$; the argument for $A$ is symmetric.
+If $f_k-2J\le p<f_k-\lambda^k_0$, then $w_p=\psi^k_0(f_k-p)$ with $\lambda^k_0<f_k-p\le2J$, which
+is not in $X^k$ by the maximality of $\lambda^k_0$. If $p<f_k-2J$, apply (W2) with
+$b=\langle p\rangle$. A vertex of $X^j$ with $j<k$ is $\varphi(b)$ with $|\mathrm{pos}(b)-f_j|
+\le J$ by (W1), so $\mathrm{pos}(b)\le f_k-3J$, and (W2) applies again. Finally, every entry of
+$B$ is the image of a comb vertex with position at most $f_k-J-1$ (as $\lambda^k_0\ge J$), and
+every entry of $A$ that of a comb vertex with position at least $f_k+J+1$, so $A\cap
+B=\emptyset$ by (W3).
+
+(c) A vertex of $X^j$ is $\varphi(b)$ with $|\mathrm{pos}(b)-f_j|\le J$, so
+$|\mathrm{pos}(b)-f_k|\ge3J$, and (W2) at $k$ shows that it is not in $X^k$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{lem:pathlemma}]
+Let $J$ satisfy \eqref{eq:six-J}, $\gamma=1/(64J)$ and $L_0=32J$. Let $L\ge L_0$,
+$K=2\cdot10^4(L+1)^4$, and let $(V,Q,\ell)$ be as in the lemma, with walk matrix $P$. Put
+$q=\lfloor L/(8J)\rfloor\ge4$, $m=q-1$ and consider the comb $\Lambda=\Lambda_{J,m}$, with
+$M=4Jq$. From $8Jq\le L<8J(q+1)$ we get
+\[
+  |\Lambda|=4Jq+1+2J(q-1)\le L+1,\qquad 4Jq+3Jm\le L,\qquad
+  \frac m4=\frac{q-1}4\ge\frac{L}{64J},
+\]
+the last because $L<8J(q+1)\le16J(q-1)$ for $q\ge3$. So $K\ge2\cdot10^4|\Lambda|^4$, and
+\cref{lem:six-fork} applies (with $0<d\le D$, so that the hypotheses of \cref{lem:six-sep}
+hold). It gives $\varphi$ with $\omega(\varphi)>0$ and a set $\mathcal F$ of at least $m/4$
+forks at which $\varphi$ is separated and the turn of $\psi^k(\varphi)$ between legs $0,1$ is
+good. Let $W^*$ be the rerouted walk and $p^*=\LE(W^*)$.
+
+By \cref{lem:six-erase}(a,b) and \cref{lem:six-surgery}(a), $p^*$ is a path of $Q$ (nonempty,
+since it starts with $w_0$) with at most $M+1+Jm\le L+1$ vertices. Let $k\in\mathcal F$ and
+$W^*=B\,\pi^kA$ as in \cref{lem:six-surgery}(b). By \cref{lem:six-erase}(c),
+$p^*=\LE(B)\,\pi^k\LE(A)$, and by \cref{lem:six-erase}(a), $\LE(B)$ ends with $z_0^k$ and
+$\LE(A)$ begins with $z_1^k$. So $(z_0^k,\pi^k,z_1^k)$ is a block of consecutive entries of
+$p^*$, and by \cref{lem:six-tree}(b) so is $(y_0^k,\mu^k,y_1^k)$. The turn of $p^*$ at
+$\mu^k$ is therefore the good turn of the spider at $k$. The vertices $\mu^k\in X^k$ are
+distinct for distinct $k\in\mathcal F$ by \cref{lem:six-surgery}(c), and they occupy distinct
+positions of $p^*$. Hence $\gtn(p^*)\ge|\mathcal F|\ge m/4\ge\gamma L$.
+\end{proof}
+
+\subsection{The partition corollary}\label{sec:six-partition}
+
+\begin{corollary}[Paths or a partition]\label{cor:six-partition}
+Let $D\ge0$ be an integer and $d>0$. There are $\gamma>0$ and an integer $L_0$ such that for
+every integer $L\ge L_0$ there is an integer $K$ with the following property. Let $(V,Q,\ell)$
+be a labeled graph and $W\subseteq V$ a set in which every vertex has at most $D$ neighbors in
+$W$. Then
+\begin{enumerate}[label=(\roman*)]
+\item\label{it:six-cor-path} $Q$ has a path with all vertices in $W$, at most $L+1$ vertices
+  and at least $\gamma L$ good turns, or
+\item\label{it:six-cor-part} there is a map $\mathrm{part}\colon W\to\N$ whose classes have at
+  most $K$ elements each, such that at most $2d|W|$ ordered pairs $(x,y)\in W\times W$ with
+  $x\sim y$ have $\mathrm{part}(x)\ne\mathrm{part}(y)$.
+\end{enumerate}
+The constants $\gamma$ and $L_0$ depend only on $D$ and $d$, and $K$ only on $L$.
+\end{corollary}
+
+\begin{proof}
+Let $D'=\max(D,1)$ and $d'=\min(d,1)\le D'$, let $\gamma$ and $L_0$ be given by
+\cref{lem:pathlemma} for $D'$ and $d'$, and for $L\ge L_0$ let $K=2\cdot10^4(L+1)^4$. We prove
+the dichotomy for every $W'\subseteq W$ in place of $W$, with $2d'|W'|$ crossing pairs, by
+induction on $|W'|$. For $W'=\emptyset$ take any map. Otherwise consider the induced labeled
+graph $Q[W']$; its maximum degree is at most $D'$. If it is $(K,d')$-expanding, the path lemma
+gives a path of $Q[W']$, which is a path of $Q$ inside $W$ with the same good turns. If not,
+some nonempty $S\subseteq W'$ with $|S|\le K$ has at most $d'|S|$ edges to $W'\setminus S$. By
+induction, $W'\setminus S$ gives a path, and we are done, or a map on $W'\setminus S$ with
+at most $2d'|W'\setminus S|$ crossing pairs; make $S$ a new class. The new crossing pairs have
+one end in $S$ and the other in $W'\setminus S$, and there are at most $2d'|S|$ of them. In
+total there are at most $2d'|W'|\le2d|W'|$.
+\end{proof}
+
+\subsection{Walks, ports and the two searches}\label{sec:six-alg}
+
+From now on $G$ is a simple connected graph with $n\ge2$ vertices and $T=\tsp(G)$. A
+\emph{walk} of $G$ is a nonempty sequence $w=(w_0,\dots,w_r)$ of vertices with
+$w_{i-1}w_i\in E(G)$; it has $|w|=r+1$ entries and $r$ steps, and it is \emph{open} if
+$w_0\ne w_r$. For a list $\mathcal W$ of walks let $U(\mathcal W)$ be the multiset of the steps
+of all its walks, and let its \emph{charge} be $\chi(\mathcal W)=\sum_{w\in\mathcal
+W}(|w|+1)$.
+
+\begin{lemma}[Walks as solutions]\label{lem:six-walks}
+If every vertex of $G$ lies on a walk of $\mathcal W$, then $\price(U(\mathcal W))\le
+\chi(\mathcal W)$, and $|\odd(U(\mathcal W))|$ is at most twice the number of open walks of
+$\mathcal W$.
+\end{lemma}
+
+\begin{proof}
+$U(\mathcal W)$ has $\sum_w(|w|-1)$ edges. The steps of a walk connect its entries and every
+vertex lies on a walk, so $c(U(\mathcal W))\le|\mathcal W|$ and $\price(U(\mathcal W))\le
+\sum_w(|w|-1)+2|\mathcal W|-2\le\chi(\mathcal W)$. A walk adds two to the degree of a vertex
+for each inner occurrence and one for each end; the two ends of a closed walk coincide.
+So a vertex of odd degree is an end of an open walk.
+\end{proof}
+
+Let $\mathcal C=(C_1,\dots,C_N)$ be a family of vertex-disjoint six-cycles of $G$. The closed
+walk $(c_i(0),\dots,c_i(5),c_i(0))$ of $C_i$ has charge $8$, and a vertex outside the cycles,
+as a walk with one entry, has charge $2$. The list of all of these has charge
+$8N+2(n-6N)=2n-4N$; when $6N\approx n$ this is about $\frac43n$, and it is the amount the two
+searches below must beat.
+
+\paragraph{Port walks.} For $k\in\{0,\dots,5\}$ the \emph{port walk} $\varpi_k$ is the following
+sequence of positions of a six-cycle:
+\[
+\begin{array}{lll}
+  \varpi_0=(0,1,2,3,4,5,0),&\varpi_1=(0,5,4,3,2,1),&\varpi_2=(0,1,0,5,4,3,2),\\
+  \varpi_3=(0,1,2,1,0,5,4,3),&\varpi_4=(0,5,0,1,2,3,4),&\varpi_5=(0,1,2,3,4,5).
+\end{array}
+\]
+By inspection, $\varpi_k$ starts at $0$, ends at $k$, contains every position, moves between
+cyclically adjacent positions, and has $7,6,7,8,7,6$ entries for $k=0,\dots,5$; so it has at
+most $7$ entries unless $k=3$, and exactly $6$ for $k=1$. For a six-cycle $C$ and ports
+$a,b\in\{0,\dots,5\}$, the \emph{piece} of $C$ from $a$ to $b$ is the sequence of the vertices
+$c(a+i)$ for the entries $i$ of $\varpi_{(b-a)\bmod 6}$; it is a walk of $G$ from $c(a)$ to $c(b)$
+through all six vertices of $C$.
+
+\paragraph{The graph of the cycles.} For $i\ne j$, if some edge of $G$ joins $C_i$ and $C_j$,
+the \emph{representative edge} between them is given by a pair of positions: for $i<j$ the
+lexicographically least pair $(a,b)$ with $c_i(a)c_j(b)\in E(G)$, and for $i>j$ the reversed
+pair of the representative edge between $C_j$ and $C_i$, so that both cycles read the same edge.
+Let $\Gamma$ be the graph on $\{1,\dots,N\}$ in which $i\sim j$ if such an edge exists, and let
+$\ell(i,j)\in\Z/6\Z$ be the position on $C_i$ of the representative edge to $C_j$ ($0$ if there is
+none). This makes $(\Gamma,\ell)$ a labeled graph. The turn of a path of $\Gamma$ at $C_j$ from
+$C_i$ to $C_k$ is good exactly when its entry port $\ell(j,i)$ and exit port $\ell(j,k)$ are not
+opposite on $C_j$.
+
+\paragraph{Path walks.} Let $p=(p_0,\dots,p_{s-1})$ be a path of $\Gamma$ with $s\ge2$. Its entry
+ports are $a_k=\ell(p_k,p_{k-1})$ for $k\ge1$ and its exit ports $b_k=\ell(p_k,p_{k+1})$ for
+$k\le s-2$; at the two ends put $a_0=b_0-1$ and $b_{s-1}=a_{s-1}+1$ (modulo $6$). The
+\emph{path walk} $w_p$ is the concatenation of the pieces of $C_{p_k}$ from $a_k$ to $b_k$,
+$k=0,\dots,s-1$.
+
+\begin{lemma}[Path walks]\label{lem:six-pathwalk}
+Let $p$ be a path of $\Gamma$ with $s\ge2$ cycles. Then $w_p$ is a walk of $G$ through all
+vertices of $C_{p_0},\dots,C_{p_{s-1}}$, and $|w_p|+4+\gtn(p)\le8s$; in particular
+$\chi(w_p)\le8s-\gtn(p)$.
+\end{lemma}
+
+\begin{proof}
+Each piece is a walk through its cycle. The last entry $c_{p_k}(b_k)$ of a piece and the first
+entry $c_{p_{k+1}}(a_{k+1})$ of the next are the two ends of the representative edge between
+$C_{p_k}$ and $C_{p_{k+1}}$, hence adjacent. The two end pieces have $(b-a)\bmod6=1$ and $6$
+entries each. An inner piece has at most $8$ entries, and at most $7$ when the turn at $p_k$
+is good, since then $(b_k-a_k)\bmod6\ne3$. Hence $|w_p|\le12+8(s-2)-\gtn(p)$.
+\end{proof}
+
+\paragraph{The algorithm.} The algorithm has parameters: integers $L$, $K$, $g_0\ge1$ and
+$\kappa\ge1$, and two polynomial-time algorithms $R_0$, $R_1$ that turn multisets of edges into
+tours. On input $(G,\mathcal C)$ it does the following.
+\begin{enumerate}[label=(\arabic*)]
+\item \emph{Validation.} If $\mathcal C$ is not a family of vertex-disjoint six-cycles of $G$,
+  replace it by the empty family. Let $N=|\mathcal C|$, and call the vertices on no cycle
+  \emph{outside} vertices.
+\item\label{it:six-alg-paths} \emph{Path search.} Start with all indices \emph{alive} and no
+  selected path. In each round, take the first list, in a fixed order, of at most $L+1$ alive
+  indices that is a path of $\Gamma$ with at least $g_0$ good turns; if there is one, select it
+  and make its indices not alive, and otherwise stop. Let $\mathcal W_A$ consist of the path
+  walks of the selected paths, the closed walks of the alive cycles and the outside vertices.
+\item\label{it:six-alg-repl} \emph{Replacement search.} A \emph{candidate} is a pair
+  $(S,\mathcal U)$ of a list $S$ of at most $K$ indices and a list $\mathcal U$ of at most $K$
+  lists of at most $6K$ vertices of $V(S)=\bigcup_{i\in S}V(C_i)$. Given a set $\mathrm{Cov}$
+  of \emph{covered} indices, the candidate is \emph{allowed} if $S$ is nonempty without
+  repetition, every list in $\mathcal U$ is a walk of $G$, every vertex of $V(S)$ lies on one
+  of them, $\kappa|\mathcal U|\le|S|$, and
+  \begin{equation}\label{eq:six-allowed}
+    |S|+\chi(\mathcal U)\le8\,|S\setminus\mathrm{Cov}|.
+  \end{equation}
+  Start with $\mathrm{Cov}=\emptyset$. In each round, take the first allowed candidate in a
+  fixed order; if there is one, accept it and add the indices of $S$ to $\mathrm{Cov}$, and
+  otherwise stop. Let $\mathcal W_B$ consist of the walks of all accepted candidates, the
+  closed walks of the cycles not in $\mathrm{Cov}$ and the outside vertices.
+\item Compute $R_1(U(\mathcal W_A))$ and $R_0(U(\mathcal W_B))$ and output the one with fewer
+  edges, the first one on a tie.
+\end{enumerate}
+
+\paragraph{Running time.} For fixed parameters each step is polynomial. Validation is a direct
+check, and $\Gamma$ with its labels needs $36N^2$ adjacency tests. Every round of the path
+search removes at least one alive index, so there are at most $N$ rounds, each examining at
+most $(N+1)^{L+1}$ lists. An allowed candidate has $|S\setminus\mathrm{Cov}|\ge1$ by
+\eqref{eq:six-allowed}, so the replacement search has at most $N$ rounds; each recomputes and
+scans the candidates, of which there are at most $(N+1)^K$ choices of $S$ times a number of
+choices of $\mathcal U$ that depends on $K$ only, since $|V(S)|\le6K$. In the formalization both
+loops run with fuel $N+1$, which suffices by these counts. Finally $R_0$ and $R_1$ run in
+polynomial time. A path walk has at most $8(L+1)$ entries and a walk of a candidate at most
+$6K$, so all intermediate objects have polynomial size.
+
+\begin{lemma}[The two searches]\label{lem:six-search}
+Let $\mathcal C$ be a family of $N$ vertex-disjoint six-cycles of $G$, so that validation keeps
+it, and let $g_0\ge1$ and $\kappa\ge1$.
+\begin{enumerate}[label=(\alph*)]
+\item\label{it:six-search-a} At the end of the path search, no list of at most $L+1$ alive
+  indices is a path of $\Gamma$ with at least $g_0$ good turns.
+\item\label{it:six-search-b} Let $\mathcal P$ be the set of selected paths, $\Theta=\sum_{p\in
+  \mathcal P}\gtn(p)$ and $\mathrm{sel}=\sum_{p\in\mathcal P}|p|$, and let $N_{\mathrm{al}}$ be the
+  number of alive indices. Then $\mathrm{sel}+N_{\mathrm{al}}=N$,
+  \begin{gather*}
+    \price(U(\mathcal W_A))+\Theta+4N\le2n,\qquad|\odd(U(\mathcal W_A))|\le2|\mathcal P|,\\
+    g_0|\mathcal P|\le\Theta,\qquad g_0\,\mathrm{sel}\le(L+1)\Theta.
+  \end{gather*}
+\item\label{it:six-search-c} At the end of the replacement search no candidate is allowed.
+\item\label{it:six-search-d} Let $s=\sum|S|$ over the accepted candidates $(S,\mathcal U)$.
+  Then
+  \[
+    \price(U(\mathcal W_B))+s+4N\le2n,\qquad\kappa\,|\odd(U(\mathcal W_B))|\le2s,\qquad
+    |\mathrm{Cov}|\le s.
+  \]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) and (c) hold because the searches stop only when nothing is found, and the counts in the
+running-time paragraph show that they do stop within their fuel.
+
+(b) The selected paths and the alive indices partition $\{1,\dots,N\}$. A selected path $p$ has
+at most $L+1$ cycles and $\gtn(p)\ge g_0\ge1$, so it has at least three cycles, and
+$\chi(w_p)\le8|p|-\gtn(p)$ by \cref{lem:six-pathwalk}. The walks of $\mathcal W_A$ pass through
+every vertex, and by \cref{lem:six-walks}
+\[
+  \price(U(\mathcal W_A))\le\chi(\mathcal W_A)\le8\,\mathrm{sel}-\Theta+8N_{\mathrm{al}}+2(n-6N)
+  =2n-4N-\Theta.
+\]
+Only the path walks can be open. The last two inequalities hold path by path, as
+$g_0\le\gtn(p)$ and $|p|\le L+1$.
+
+(d) When $(S,\mathcal U)$ is accepted, \eqref{eq:six-allowed} holds for the covered set at that
+time, and the numbers $|S\setminus\mathrm{Cov}|$ add up to the final $|\mathrm{Cov}|$. Hence
+$\sum\chi(\mathcal U)\le8|\mathrm{Cov}|-s$, and $|\mathrm{Cov}|\le s$. The walks of $\mathcal W_B$
+pass through every vertex: the accepted walks cover $V(S)$, and the closed walks cover the
+other cycles. By \cref{lem:six-walks},
+\[
+  \price(U(\mathcal W_B))\le8|\mathrm{Cov}|-s+8(N-|\mathrm{Cov}|)+2(n-6N)=2n-4N-s.
+\]
+Only accepted walks can be open, and an accepted candidate has at most $|S|/\kappa$ walks, so
+$|\odd(U(\mathcal W_B))|\le2s/\kappa$.
+\end{proof}
+
+\paragraph{Few selected paths.} The next lemma is the heart of the analysis. It shows that when
+the path search selects few cycles, an optimal tour gives many cheap replacements, so the
+replacement search covers many cycles.
+
+\begin{lemma}[Few paths]\label{lem:six-few}
+Let $\mathcal C$ be a family of $N$ vertex-disjoint six-cycles of $G$, let $\kappa\ge1$,
+$\gamma>0$, $d\ge0$, $g_0=\lceil\gamma L\rceil$, and suppose that the conclusion of
+\cref{cor:six-partition} holds for $D=12$ and these $\gamma,d,L,K$. Let $N_{\mathrm{al}}$ be the
+number of alive indices after the path search and $\mathrm{Cov}$ the covered set after the
+replacement search. Then there is an integer $w$ with $6w\le T$,
+\[
+  N_{\mathrm{al}}\le w+(T-n)\qquad\text{and}\qquad
+  w\le8|\mathrm{Cov}|+\kappa\bigl(1+(T-6w)+12dw\bigr).
+\]
+\end{lemma}
+
+\begin{proof}
+By \cref{lem:euler} there is a closed walk $o=(o_0,\dots,o_{T-1})$ of $G$ (with $o_{T-1}o_0\in
+E(G)$) that visits every vertex. Every vertex occurs at least once in $o$, so the excess
+$\sum_v(\#\text{occurrences of }v-1)$ equals $T-n$. Call a cycle $C_i$ \emph{single} if each of
+its six vertices occurs exactly once in $o$. A cycle that is not single contains a vertex that
+contributes at least one to the excess, and the cycles are disjoint, so at most $T-n$ cycles
+are not single. Let $\mathcal S$ be the set of alive single cycles and $w=|\mathcal S|$; then
+$N_{\mathrm{al}}\le w+(T-n)$. The vertices of the cycles in $\mathcal S$ occur exactly $6w$ times in
+$o$; in particular $6w\le T$.
+
+We use only the $T-1$ \emph{steps} $(o_r,o_{r+1})$, $0\le r<T-1$, of $o$. Let $Q$ be the graph
+on $\{1,\dots,N\}$ in which $i\ne j$ are adjacent if some step has one end in $C_i$ and the
+other in $C_j$. Every step is an edge of $G$, so $Q$ is a subgraph of $\Gamma$; we label it by
+the labels $\ell$ of $\Gamma$. A single cycle has at most $12$ neighbors in $Q$: each of its
+six occurrences is the first entry of at most one step and the second entry of at most one step.
+So the hypothesis of \cref{cor:six-partition} with $D=12$ holds for $W=\mathcal S$. Its first
+alternative is impossible: a path of $Q$ inside $\mathcal S$ with at most $L+1$ vertices and at
+least $\gamma L$ good turns is a path of $\Gamma$ of alive cycles whose number of good turns, an
+integer at least $\gamma L$, is at least $g_0$; this contradicts
+\cref{lem:six-search}\ref{it:six-search-a}. So there is a map $\mathrm{part}$ on $\mathcal S$
+with classes of at most $K$ cycles and a set $F$ of at most $2dw$ ordered pairs $(i,j)$ of
+$Q$-adjacent cycles in different classes.
+
+Let $S$ be a class. A \emph{run} of $S$ is a maximal block of consecutive entries of $o$ (in
+the linear order $o_0,\dots,o_{T-1}$) that lie in $V(S)$. Each run is a walk of $G$ with
+vertices in $V(S)$, and every vertex of $V(S)$ occurs in exactly one run, once; so the runs of
+$S$ have $6|S|$ entries in total. Let $\mathrm{runs}(S)$ be their number. We claim
+\begin{equation}\label{eq:six-part}
+  |S|\le\kappa\,\mathrm{runs}(S)+8|S\cap\mathrm{Cov}|.
+\end{equation}
+Otherwise let $\mathcal U$ be the list of runs of $S$. Since $\kappa\ge1$, we have
+$\mathrm{runs}(S)+8|S\cap\mathrm{Cov}|<|S|\le K$, so $\mathcal U$ has at most $K$ walks of at most
+$6|S|\le6K$ entries from $V(S)$, covering $V(S)$, and $\kappa|\mathcal U|\le|S|$. Moreover
+$\chi(\mathcal U)=6|S|+\mathrm{runs}(S)$, so
+$|S|+\chi(\mathcal U)=7|S|+\mathrm{runs}(S)\le8|S|-8|S\cap\mathrm{Cov}|=8|S\setminus\mathrm{Cov}|$.
+Thus $(S,\mathcal U)$, with $S$ listed in any order, is an allowed candidate at the end of the
+replacement search, contradicting \cref{lem:six-search}\ref{it:six-search-c}.
+
+Now we count runs. A run of $S$ begins at $o_0$ or right after a step $(o_r,o_{r+1})$ that
+\emph{enters} $S$, that is, $o_r\notin V(S)$ and $o_{r+1}\in V(S)$. The entry $o_0$ lies in at
+most one class, and a step enters at most one class. Let a step enter $S$. If $o_r$ is on no
+cycle of $\mathcal S$, it is one of the $T-6w$ entries of $o$ outside $V(\mathcal S)$. Otherwise
+$o_r\in C_i$ and $o_{r+1}\in C_j$ with $i,j\in\mathcal S$ in different classes, and $(i,j)\in
+F$ because the step makes $i$ and $j$ adjacent in $Q$; for each $(i,j)\in F$ at most six steps
+have their first entry in the single cycle $C_i$. Hence
+\[
+  \sum_S\mathrm{runs}(S)\le1+(T-6w)+6|F|\le1+(T-6w)+12dw.
+\]
+Every cycle of $\mathrm{Cov}$ lies in at most one class, so $\sum_S|S\cap\mathrm{Cov}|\le
+|\mathrm{Cov}|$. Summing \eqref{eq:six-part} over the classes gives the second inequality.
+\end{proof}
+
+\subsection{Proof of the six-cycle theorem}\label{sec:six-proof}
+
+\paragraph{The constants.} They are chosen in the following order, before any input is seen.
+\begin{enumerate}[label=(\arabic*)]
+\item \Cref{thm:repair} at $q_0=10^{-6}$ gives $C_0\ge1$ and the algorithm $R_0$. Let
+  $\kappa=40C_0$ and $d=1/(10^4\kappa)$, so that $\kappa d=10^{-4}$ and $d\le10^{-4}$.
+\item \Cref{cor:six-partition} at $D=12$ and $d$ gives $\gamma>0$ and $L_0$.
+\item Choose a rational $q_1$ with $0<q_1<\min(\gamma d/10^4,1/10)$; \cref{thm:repair} at $q_1$
+  gives $C_1\ge1$ and the algorithm $R_1$.
+\item Let $L=L_0+\lceil40C_1/\gamma\rceil+1$, let $K$ be given by \cref{cor:six-partition} for
+  this $L$, and let $g_0=\lceil\gamma L\rceil$. Then $L\ge1$ and $g_0\ge\gamma L\ge40C_1\ge40$.
+\item Choose rationals $t_0$ and $\sigma$ with $0<t_0<\min(\gamma d/1000,d/10)$ and
+  $0<\sigma<\min(1/1000,\gamma d/56)$, and let $n_0=700\kappa$.
+\end{enumerate}
+The algorithm $\mathrm{Six}$ is the algorithm of \cref{sec:six-alg} with the parameters $L$,
+$K$, $g_0$ and $\kappa$ and the repair algorithms $R_0$ and $R_1$. It runs in polynomial time,
+and its output is a tour because $R_0$ and $R_1$ always return tours.
+
+\begin{proof}[Proof of \cref{thm:six}]
+Let $n>n_0$, let $\mathcal C$ be a family of $N$ vertex-disjoint six-cycles with
+$6N\ge(1-t_0)n$, and let $T\le(1+t_0)n$. Validation keeps $\mathcal C$, and the output has at
+most $\min(|R_1(U(\mathcal W_A))|,|R_0(U(\mathcal W_B))|)$ edges. We use $T-n\le t_0n$,
+$t_0\le d/10\le10^{-5}$, and $n\le6N+t_0n$, so $n\le7N$. Let $N_{\mathrm{al}}$ be the number of
+alive indices.
+
+\emph{Many paths: $N_{\mathrm{al}}\le(1-d)N$.} Then $\mathrm{sel}=N-N_{\mathrm{al}}\ge dN$. With the
+notation of \cref{lem:six-search}\ref{it:six-search-b} and $40C_1\le g_0$,
+$10C_1|\odd(U(\mathcal W_A))|\le20C_1|\mathcal P|\le\frac12g_0|\mathcal P|\le\frac12\Theta$.
+By \eqref{eq:six-repair} for $R_1$,
+\[
+  |R_1(U(\mathcal W_A))|\le2n-4N-\tfrac12\Theta+t_0n+35q_1n.
+\]
+Since $g_0\ge\gamma L$ and $L+1\le2L$, we have $\gamma L\,dN\le g_0\,\mathrm{sel}\le(L+1)\Theta
+\le2L\Theta$, so $\Theta\ge\gamma dN/2$. Using $6N\ge(1-t_0)n$,
+\[
+  |R_1(U(\mathcal W_A))|\le2n-\Bigl(4+\frac{\gamma d}4\Bigr)N+t_0n+35q_1n
+  \le\frac43n-\frac{\gamma d}{24}(1-t_0)n+\frac53t_0n+35q_1n.
+\]
+By the choice of $t_0$, $q_1$ and $\sigma$,
+$\frac53t_0+35q_1+\sigma\le\gamma d\bigl(\frac1{600}+\frac7{2000}+\frac1{56}\bigr)<
+\frac{3\gamma d}{80}\le\frac{\gamma d}{24}(1-t_0)$, so the output has at most
+$(\frac43-\sigma)n$ edges.
+
+\emph{Few paths: $N_{\mathrm{al}}>(1-d)N$.} Let $N_{\mathrm{cov}}=|\mathrm{Cov}|$; we first show
+that $N\le50N_{\mathrm{cov}}$. \Cref{lem:six-few} applies, since $g_0=\lceil\gamma L\rceil$,
+$\kappa\ge1$, and \cref{cor:six-partition} holds for $D=12$, $d$, $\gamma$, $L$ and $K$; let $w$
+be as there and $x=T-6w\ge0$. Suppose that $N>50N_{\mathrm{cov}}$. From $N_{\mathrm{al}}>(1-d)N$ and
+$N_{\mathrm{al}}\le w+(T-n)$,
+\[
+  w>(1-d)N-t_0n\ge(1-10^{-4}-7\cdot10^{-5})N>0.999N,
+\]
+and therefore $x=T-6w<7T-6n-6(1-d)N\le(n+7t_0n)-6(1-d)N\le8t_0n+6dN$, using
+$n\le6N+t_0n$. With $\kappa d=10^{-4}$, $\kappa t_0\le\kappa d/10=10^{-5}$ and
+$\kappa<n/700$, the second inequality of \cref{lem:six-few} gives
+\begin{align*}
+  (1-12\cdot10^{-4})\,w&\le8N_{\mathrm{cov}}+\kappa+\kappa x\\
+  &<8N_{\mathrm{cov}}+\frac n{700}+8\cdot10^{-5}n+6\cdot10^{-4}N<0.16N+0.012N,
+\end{align*}
+using $N_{\mathrm{cov}}<N/50$ and $n\le7N$. This contradicts $w>0.999N$. Hence
+$N\le50N_{\mathrm{cov}}$.
+
+Now let $s$ be as in \cref{lem:six-search}\ref{it:six-search-d}, so $s\ge N_{\mathrm{cov}}\ge N/50$.
+Since $\kappa=40C_0$, $10C_0|\odd(U(\mathcal W_B))|\le\frac{10C_0}{\kappa}2s=\frac s2$. By
+\eqref{eq:six-repair} for $R_0$,
+\[
+  |R_0(U(\mathcal W_B))|\le2n-4N-\frac s2+t_0n+35\cdot10^{-6}n
+  \le2n-\frac{401}{100}N+t_0n+35\cdot10^{-6}n.
+\]
+With $6N\ge(1-t_0)n$ this is at most
+$\bigl(\frac{799}{600}+\frac{1001}{600}t_0+35\cdot10^{-6}\bigr)n
+\le\bigl(\frac43-\frac1{600}+2\cdot10^{-5}+35\cdot10^{-6}\bigr)n\le(\frac43-\frac1{1000})n
+\le(\frac43-\sigma)n$.
+\end{proof}
+
+\paragraph{Remarks.} The algorithm makes no case distinction; it outputs the shorter of the two
+repaired solutions, and only the analysis distinguishes many from few selected paths. The
+replacement search may accept overlapping candidates; \eqref{eq:six-allowed} charges only the
+newly covered cycles, which is why the price bound of \cref{lem:six-search}\ref{it:six-search-d}
+holds without disjointness. Finally, the path lemma enters the algorithm only through the
+constants $\gamma$, $L$ and $K$: the comb maps, spiders and partitions are used in the analysis
+alone.

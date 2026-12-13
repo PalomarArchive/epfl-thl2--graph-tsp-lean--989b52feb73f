@@ -1,0 +1,764 @@
+\section{The two covers}\label{sec:cov}
+
+The rounding theorem (\cref{thm:rounding}) starts from a cover of $G$: a partition of $V(G)$
+into units, each traversed by a closed walk, some of whose steps may be artificial. This section
+constructs the two covers that the algorithm rounds. The \emph{walk cover}
+(\cref{prop:walkcover}) comes from a triangle-free $2$-matching of large weight in the metric
+closure of $G$, and its total length exceeds $\tsp(G)$ by at most $\zeta n$. The \emph{cycle
+cover} (\cref{lem:cyclecover}) comes from a $2$-matching of $G$ without triangles and squares
+that has few paths when $\tsp(G)$ is close to $n$ (\cref{prop:sqfree}). Both $2$-matchings are
+found by local search with changes of bounded size. Local search gives polynomial-time
+approximation schemes for the maximum weight triangle-free $2$-matching~\cite{BGKN26} and for
+the maximum square-free $2$-matching~\cite{NT26}. We need additive guarantees with explicit
+radii, in the form ``if the current solution is far from optimal, then an improving change of
+bounded size exists'', and we prove them in full (\cref{prop:cov-tf2m,prop:cov-sqlocal}).
+
+Throughout, $G$ is a simple connected graph with $n$ vertices, $T=\tsp(G)$, and $\dist(u,v)$ is
+the distance in $G$. For sets $X,Y$ we write $X\triangle Y$ for the symmetric difference.
+
+\subsection{Units, covers and artificial edges}\label{sec:cov-units}
+
+\begin{definition}[Units and covers]\label{def:cov-cover}
+A \emph{unit} $U$ is a closed walk given by its positions $x_0,\dots,x_{k-1}$, where $k=k(U)\ge1$
+is its \emph{length}; step $i$ goes from $x_i$ to $x_{i+1}$, indices modulo $k$. Every step is
+labeled \emph{real} or \emph{artificial}, and the unit is labeled \emph{exceptional} or not. We
+write $V(U)=\{x_0,\dots,x_{k-1}\}$, $n_v=\abs{V(U)}$ for the number of its actual vertices and
+$d=k-n_v$ for its number of repeated visits. A step with $x_i=x_{i+1}$ is a \emph{loop}.
+
+A \emph{cover of $G$ with $h$ defects} is a list of units with the following properties.
+\begin{enumerate}[label=(U\arabic*),ref=(U\arabic*),leftmargin=*]
+\item\label{it:cov-u1} Every unit has length $k\ge4$.
+\item\label{it:cov-u2} Every real step joins two adjacent vertices of $G$.
+\item\label{it:cov-u3} The sets $V(U)$ partition $V(G)$.
+\item\label{it:cov-u4} Every $V(U)$ induces a connected subgraph of $G$.
+\item\label{it:cov-u5} A nonexceptional unit has no artificial step.
+\item\label{it:cov-u6} A unit with $n_v\le3$ is exceptional and has length exactly $4$.
+\item\label{it:cov-u7} A unit with $n_v\ge4$ has length $k\le2n_v$.
+\item\label{it:cov-u8} There are at most $h$ exceptional units and at most $4h$ artificial steps.
+\end{enumerate}
+Its \emph{total length} is $L=\sum_Uk(U)$. The cover is in the \emph{walk case} if every
+nonexceptional unit has $n_v\ge4$, and in the \emph{cycle case} if every nonexceptional unit is a
+cycle of $G$ of length at least five, that is, its positions are distinct and $k\ge5$. A
+\emph{pentagon} is a nonexceptional unit of length five. The \emph{artificial edges} of the cover
+are its artificial steps that are not loops, one edge $x_ix_{i+1}$ for each such step, and the
+\emph{host graph} is $G$ with the artificial edges added as new edges.
+\end{definition}
+
+In our constructions a step is artificial exactly when its two ends are not adjacent in $G$; in
+particular every loop is artificial.
+
+\begin{lemma}[Bookkeeping]\label{lem:cov-basic}
+For every cover of $G$:
+\begin{enumerate}[label=(\roman*)]
+\item every unit has $k\le4n_v$, and every nonexceptional unit has $n_v\ge4$ and $d\le n_v$; in
+  particular every cover is in the walk case;
+\item $\sum_Un_v=n$, $\sum_Ud=L-n$ and $n\le L$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+A unit with $n_v\le3$ is exceptional and has $k=4\le4n_v$ by \ref{it:cov-u6} (and $n_v\ge1$). A
+unit with $n_v\ge4$ has $k\le2n_v$ by \ref{it:cov-u7}, so $d\le n_v$. This gives (i), and (ii)
+follows from \ref{it:cov-u3} and $d=k-n_v\ge0$.
+\end{proof}
+
+So the walk case is no restriction. We keep the name because the rounding theorem
+(\cref{thm:rounding}) has one version for each case, and the cycle case is a genuine restriction.
+
+The rounding works in the host graph and must finally remove the artificial edges.
+
+\begin{lemma}[Removing artificial edges]\label{lem:cov-dropart}
+Let $A$ be a list of $a$ pairs of distinct vertices of $G$, and let $G^+$ be $G$ with the pairs
+of $A$ added as new edges. From a multiset $m$ of edges of $G^+$ whose support connects $V(G)$ one
+computes in polynomial time a multiset $m'$ of edges of $G$ whose support connects $V(G)$, with
+\[
+  \abs{m'}\le\abs m+2a\qquad\text{and}\qquad\abs{\odd(m')}\le\abs{\odd(m)}+2a .
+\]
+For the artificial edges of a cover with $h$ defects, $a\le4h$.
+\end{lemma}
+
+\begin{proof}
+Let $m_0$ be the restriction of $m$ to $E(G)$: all copies of the added edges are deleted. The
+support of $m$ is connected, and deleting the at most $a$ added edges from it increases the
+number of components by at most $a$, so $c(m_0)\le1+a$. Degrees change only at the ends of the
+added edges, so $\abs{\odd(m_0)}\le\abs{\odd(m)}+2a$. Let $m'$ be $m_0$ connected at price in
+$G$ (\cref{lem:prelim-price}\ref{it:prelim-price-connect}), which adds two copies of each of
+$c(m_0)-1$ edges of $G$. Since $G$ is connected, the support of $m'$ connects $V(G)$, the doubled
+edges do not change parities, and $\abs{m'}=\price(m_0)=\abs{m_0}+2(c(m_0)-1)\le\abs m+2a$. The
+last claim is \ref{it:cov-u8}.
+\end{proof}
+
+\subsection{Bounded local search}\label{sec:cov-search}
+
+Both $2$-matchings are found by the bounded local search of \cref{lem:prelim-search}, with
+Hamming balls as neighborhoods. The states are $0/1$ vectors indexed by a fixed list of $m$ items
+(pairs of vertices, or edges of $G$), that is, sets of items, and the neighbors of $X$ are the at
+most $(m+1)^K$ sets $Y$ with $\abs{X\triangle Y}\le K$, for a constant radius $K$. A round moves
+to the first neighbor that passes a test (the good states) and has larger integer weight. If the
+start passes the test, the weights of the good states lie in $\{0,\dots,W\}$, and the number of
+rounds exceeds $W$, then the result passes the test and is \emph{$K$-locally optimal}: no good
+$Y$ with $\abs{X\triangle Y}\le K$ is heavier. The analysis of each search therefore consists in
+showing that a good state far from optimal admits an improving change of size at most $K$.
+
+\subsection{Weighted triangle-free 2-matchings}\label{sec:cov-weighted}
+
+Let $V$ be a set of $n$ vertices. In this subsection an \emph{edge} is an unordered pair of
+distinct vertices of $V$, a \emph{$2$-matching on $V$} is a set of edges in which every vertex
+lies in at most two edges, and it is \emph{triangle-free} if it contains no three edges
+$ab,bc,ca$. A $2$-matching on $V$ has at most $n$ edges. Let $w$ assign to every edge an integer
+weight $w(e)\in\{0,\dots,M\}$, and let $w(X)=\sum_{e\in X}w(e)$.
+
+\begin{proposition}[A bounded improving move]\label{prop:cov-tf2m}
+Let $s\ge1$, and let $F$ and $O$ be triangle-free $2$-matchings on $V$. There are pairwise
+disjoint sets $B_1,\dots,B_r\subseteq F\triangle O$ of at most $3s$ edges each such that every
+$F\triangle B_i$ is a triangle-free $2$-matching and
+\begin{equation}\label{eq:cov-moves}
+  s\bigl(w(O)-w(F)\bigr)\le s\sum_{i=1}^r\bigl(w(F\triangle B_i)-w(F)\bigr)+8Mn .
+\end{equation}
+In particular, if $w(O)>w(F)+8Mn/s$, then some triangle-free $2$-matching $Y$ on $V$ with
+$\abs{F\triangle Y}\le3s$ has $w(Y)>w(F)$. Hence if $F$ is $3s$-locally optimal, then
+$w(O)\le w(F)+8Mn/s$ for every triangle-free $2$-matching $O$ on $V$.
+\end{proposition}
+
+The two last sentences follow from~\eqref{eq:cov-moves}: if no move improves $F$, every summand
+is at most zero, and $Y=F\triangle B_i$ has $\abs{F\triangle Y}=\abs{B_i}\le3s$. The rest of this
+subsection proves~\eqref{eq:cov-moves}. Fix $F$ and $O$. The edges of $F\cap O$ are
+\emph{common}, those of $F\setminus O$ are \emph{red} and those of $O\setminus F$ are
+\emph{blue}. For a set $B$ of edges, its \emph{gain} is
+$g(B)=w(F\triangle B)-w(F)=w(B\setminus F)-w(B\cap F)$; gains of disjoint sets add up, and
+$g(F\triangle O)=w(O)-w(F)$.
+
+The difficulty is that a switch of a part of $F\triangle O$ can create triangles that use edges
+of both $F$ and $O$. We first replace $F\triangle O$ by a system of \emph{objects}, some of which
+stand for several edges, with constraints between them, until no triangle constraint is left.
+
+\paragraph{Objects and states.} An \emph{object} is an edge or a \emph{loop}, which is a pair
+$(y,\kappa)$ of a vertex $y$ and a color $\kappa\in\{\text{red},\text{blue}\}$. An edge object is
+blue if it lies in $O$ and red otherwise; a loop has its own color; $\bar\kappa$ is the other
+color. Every object has two \emph{ends}: an edge has one end at each of its vertices, a loop has
+both ends at its vertex. For a set $Q$ of objects, $\deg_Q(v)$ is the number of ends at $v$ of
+objects of $Q$, so a loop at $v$ counts twice. A \emph{state} consists of a set $\mathcal C$ of
+\emph{common} objects, a set $\mathcal K$ of \emph{colored} objects, a \emph{bundle}
+$\mathrm{bun}(o)\subseteq F\triangle O$ for every $o\in\mathcal K$, a set $\mathcal P$ of
+\emph{pairs}, each a set of two ends, and a set $\mathcal L$ of \emph{listed triangles}, each a
+set of three vertices. A \emph{configuration} is a set $\sigma\subseteq\mathcal K$ of switched
+objects; its \emph{present set} and its \emph{lift} are
+\[
+  \mathrm{pres}(\sigma)=\mathcal C\cup\{o\in\mathcal K\text{ blue}:o\in\sigma\}
+    \cup\{o\in\mathcal K\text{ red}:o\notin\sigma\},
+  \qquad\mathrm{lift}(\sigma)=F\triangle\bigcup_{o\in\sigma}\mathrm{bun}(o).
+\]
+A set $Q$ of objects is \emph{admissible} if $\deg_Q(v)\le2$ for every $v$, no listed triangle
+has all three of its edges in $Q$, and no pair has both of its objects in $Q$. The \emph{side} of
+a color $\kappa$ is $\mathrm{side}(\kappa)=\mathcal C\cup\{o\in\mathcal K:o\text{ has color
+}\kappa\}$; thus $\mathrm{side}(\text{red})=\mathrm{pres}(\emptyset)$ and
+$\mathrm{side}(\text{blue})=\mathrm{pres}(\mathcal K)$. The \emph{invariant} of a state is:
+\begin{enumerate}[label=(I\arabic*),ref=(I\arabic*),leftmargin=*]
+\item\label{it:cov-i1} for every configuration $\sigma$ with $\mathrm{pres}(\sigma)$ admissible,
+  $\mathrm{lift}(\sigma)$ is a triangle-free $2$-matching on $V$;
+\item\label{it:cov-i2} both sides are admissible;
+\item\label{it:cov-i3} $\mathcal C\cap\mathcal K=\emptyset$;
+\item\label{it:cov-i4} every pair consists of two ends at one vertex of two objects of
+  $\mathcal K$ of different colors, and every end lies in at most one pair;
+\item\label{it:cov-i5} the three edges of a listed triangle are objects of
+  $\mathcal C\cup\mathcal K$ and belong to no pair;
+\item\label{it:cov-i6} $\mathrm{bun}(e)=\{e\}$ for every edge $e\in\mathcal K$; every
+  $o\in\mathcal K$ has $\abs{\mathrm{bun}(o)}\le3$ and $g(\mathrm{bun}(o))\le2M$; the bundles of
+  distinct objects of $\mathcal K$ are disjoint with union $F\triangle O$; and
+  $\abs{\mathcal K}\le\abs{F\triangle O}$.
+\end{enumerate}
+By \ref{it:cov-i2}, no listed triangle has its three edges in one side; by \ref{it:cov-i3}
+and~\ref{it:cov-i4}, the two objects of a pair never lie in the same side.
+
+\begin{lemma}[Initial state]\label{lem:cov-init}
+The state with $\mathcal C=F\cap O$, $\mathcal K=F\triangle O$, $\mathrm{bun}(e)=\{e\}$,
+$\mathcal P=\emptyset$, and $\mathcal L$ the set of triangles of $F\cup O$ satisfies the
+invariant.
+\end{lemma}
+
+\begin{proof}
+For $\sigma\subseteq\mathcal K$, $\mathrm{pres}(\sigma)$ is the edge set $F\triangle\sigma=
+\mathrm{lift}(\sigma)$: a common edge lies in $F$ and not in $\sigma$, a red edge is present
+exactly when it is not switched, a blue edge exactly when it is. If $\mathrm{pres}(\sigma)$ is
+admissible, $\mathrm{lift}(\sigma)$ has degrees at most two, and a triangle in it would be a
+triangle of $F\cup O$, hence listed; this is~\ref{it:cov-i1}. The sides are $F$ and $O$,
+giving~\ref{it:cov-i2}. Properties \ref{it:cov-i3}--\ref{it:cov-i5} are clear, and
+\ref{it:cov-i6} holds since $g(\{e\})=\pm w(e)$.
+\end{proof}
+
+\begin{lemma}[Adding pairs and dropping triangles]\label{lem:cov-drop}
+Let a state satisfy the invariant, let $\mathcal P'\supseteq\mathcal P$ satisfy~\ref{it:cov-i4},
+and let $\mathcal L'\subseteq\mathcal L$. Suppose that
+(a)~for every $t\in\mathcal L\setminus\mathcal L'$ and every set $Q\supseteq\mathcal C$ of
+objects with all degrees at most two and no pair of $\mathcal P'$ in $Q$, some edge of $t$ is
+not in $Q$; and (b)~no edge of a triangle of $\mathcal L'$ belongs to a pair of $\mathcal P'$.
+Then the state with $\mathcal P'$ and $\mathcal L'$ in place of $\mathcal P$ and $\mathcal L$
+satisfies the invariant.
+\end{lemma}
+
+\begin{proof}
+If $\mathrm{pres}(\sigma)$ is admissible for the new state, it is admissible for the old one:
+degrees are unchanged, $\mathcal P\subseteq\mathcal P'$, the triangles of $\mathcal L'$ are
+excluded, and those of $\mathcal L\setminus\mathcal L'$ by~(a), as
+$\mathrm{pres}(\sigma)\supseteq\mathcal C$. This gives~\ref{it:cov-i1}. The sides keep their
+degrees, avoid $\mathcal L'\subseteq\mathcal L$ and contain no pair, which
+gives~\ref{it:cov-i2}; \ref{it:cov-i5} is~(b), and the rest is unchanged.
+\end{proof}
+
+\begin{lemma}[Reduction]\label{lem:cov-reduce}
+From a state satisfying the invariant with $\mathcal L\ne\emptyset$ one obtains a state
+satisfying the invariant with fewer listed triangles.
+\end{lemma}
+
+\begin{proof}
+We use three rules; the first that applies is used.
+
+\emph{Rule 1: a listed triangle $\{x,y,z\}$ with $xy\in\mathcal C$.} Then $xz,yz\in\mathcal K$
+with different colors: if $xz\in\mathcal C$ or $yz\in\mathcal C$, or if both have color
+$\kappa$, the triangle lies in a side. Add the pair of the ends of $xz$ and $yz$ at $z$, which
+are unpaired by~\ref{it:cov-i5}, and drop the listed triangles containing $\{x,z\}$ or
+$\{y,z\}$. We check \cref{lem:cov-drop}. For~(a), let $Q\supseteq\mathcal C$ have degrees at
+most two and contain no pair. The triangle $\{x,y,z\}$ is not in $Q$ because of the new pair. A
+triangle $\{x,z,u\}$ with $u\ne y$ and all edges in $Q$ would give $Q$ the three edges
+$xy,xz,xu$ at $x$, and similarly for $\{y,z,u\}$. For~(b), the remaining triangles use neither
+$xz$ nor $yz$, and their edges avoid the old pairs by~\ref{it:cov-i5}.
+
+\emph{Rule 2: a listed triangle $\{x,y,z\}$ with $xy,yz\in\mathcal K$ of color $\kappa$,
+$xz\in\mathcal K$ of color $\bar\kappa$, and no listed triangle $\{x,z,u\}$ with $u\ne y$ whose
+edges $xu$ and $zu$ both lie in $\mathrm{side}(\kappa)$.} Let $\ell$ be the loop $(y,\kappa)$.
+The new state has $\mathcal C'=\mathcal C\cup\{xz\}$,
+$\mathcal K'=(\mathcal K\setminus\{xy,yz,xz\})\cup\{\ell\}$,
+$\mathrm{bun}'(\ell)=\{xy,yz,xz\}$ and $\mathrm{bun}'=\mathrm{bun}$ otherwise, the same pairs,
+and $\mathcal L'$ obtained by dropping the listed triangles that contain $\{x,y\}$ or $\{y,z\}$.
+The loop $\ell$ is a new object: in $\mathcal C\cup\mathcal K$ it would lie in
+$\mathrm{side}(\kappa)$ together with $xy$ and $yz$, giving degree four at $y$. By~\ref{it:cov-i5}
+the edges $xy,yz,xz$ belong to no pair. At every vertex, the ends of $xy$ and $yz$ are as many as
+those of $xz$ and $\ell$ (one at $x$, two at $y$, one at $z$).
+
+\ref{it:cov-i1}: let $\sigma'\subseteq\mathcal K'$ have an admissible present set
+$\mathrm{pres}'(\sigma')$ in the new state, and let $\sigma=\sigma'$ if $\ell\notin\sigma'$ and
+$\sigma=(\sigma'\setminus\{\ell\})\cup\{xy,yz,xz\}$ otherwise. Off the four objects $xy,yz,xz,
+\ell$ the two present sets agree. The edge $xz$ is always in $\mathrm{pres}'(\sigma')$. If
+$\ell\in\mathrm{pres}'(\sigma')$, then $xy,yz\in\mathrm{pres}(\sigma)$ and
+$xz\notin\mathrm{pres}(\sigma)$; otherwise $xz\in\mathrm{pres}(\sigma)$ and
+$xy,yz\notin\mathrm{pres}(\sigma)$. So the degrees agree, the pairs (which avoid the four objects)
+are avoided, and a triangle of $\mathcal L'$ present in $\mathrm{pres}(\sigma)$ would be present
+in $\mathrm{pres}'(\sigma')$. A dropped triangle present in $\mathrm{pres}(\sigma)$ would use
+$xy$ or $yz$, so both are present and $xz$ is not; it is not $\{x,y,z\}$, so it has a third edge
+at $y$, a contradiction. Hence $\mathrm{pres}(\sigma)$ is admissible in the old state, and
+$\mathrm{lift}'(\sigma')=\mathrm{lift}(\sigma)$ since $\mathrm{bun}'(\ell)$ is the union of the
+three singleton bundles.
+
+\ref{it:cov-i2}: the new $\mathrm{side}(\bar\kappa)$ is the old one, with $xz$ now common. The
+new $\mathrm{side}(\kappa)$ is the old one with $xy,yz$ replaced by $xz,\ell$, which has the same
+degrees and contains no pair. A triangle of $\mathcal L'$ in it containing $x$ and $z$ is
+$\{x,z,u\}$ with $u\ne y$, and then $xu,zu$ lie in the old $\mathrm{side}(\kappa)$, which the
+hypothesis excludes; any other triangle of $\mathcal L'$ in it lies in the old side.
+
+\ref{it:cov-i3}--\ref{it:cov-i5} are immediate. \ref{it:cov-i6}: the bundles of
+$xy,yz,xz$ are merged into that of $\ell$, and $\abs{\mathcal K'}=\abs{\mathcal K}-2$. If
+$\kappa$ is red, $g(\mathrm{bun}'(\ell))=w(xz)-w(xy)-w(yz)\le M$; if $\kappa$ is blue, it is
+$w(xy)+w(yz)-w(xz)\le2M$.
+
+\emph{Rule 3: neither rule applies.} Take a listed triangle. Its edges are colored, not all of
+one color, so we may name it $\{a,b,c\}$ with $ab,bc$ of color $\kappa$ and $ac$ of color
+$\bar\kappa$. Since rule~2 does not apply to it, there is $d\ne b$ with $\{a,c,d\}$ listed and
+$ad,cd\in\mathrm{side}(\kappa)$; as rule~1 does not apply, $ad,cd$ are colored $\kappa$. So
+$a,b,c,d$ are distinct, the \emph{square} $ab,bc,cd,da$ has color $\kappa$, the diagonal $ac$ has
+color $\bar\kappa$, and $\{a,b,c\}$, $\{a,c,d\}$ are listed. Since $\mathrm{side}(\kappa)$ has
+degree at most two, its only edges at $a$ are $ab,ad$, at $b$ they are $ab,bc$, at $c$ they are
+$bc,cd$, and at $d$ they are $ad,cd$. We derive:
+\begin{enumerate}[label=(\roman*)]
+\item The listed triangles containing $a$ and $c$ are $\{a,b,c\}$ and $\{a,c,d\}$. For a listed
+  $\{a,c,u\}$ with $u\notin\{b,d\}$, the edges $au,cu$ are objects not in
+  $\mathrm{side}(\kappa)$, hence of color $\bar\kappa$, and with $ac$ the triangle lies in
+  $\mathrm{side}(\bar\kappa)$.
+\item If $bd$ is an object, it has color $\bar\kappa$, since it is not in $\mathrm{side}(\kappa)$.
+  As in~(i), the listed triangles containing $b$ and $d$ are among $\{a,b,d\}$ and $\{b,c,d\}$.
+\item A listed triangle containing $a$ and $b$ contains $c$ or $d$. Otherwise it is $\{a,b,u\}$
+  with $u\notin\{c,d\}$, so $au,bu$ are objects not in $\mathrm{side}(\kappa)$, of color
+  $\bar\kappa$, while $ab$ has color $\kappa$. Rule~2 does not apply to it
+  with the roles $(x,y,z)=(a,u,b)$, so there is $w\ne u$ with $\{a,b,w\}$ listed and
+  $aw,bw\in\mathrm{side}(\bar\kappa)$. Then $w\ne c$, because $bc$ has color $\kappa$, and
+  $\mathrm{side}(\bar\kappa)$ has the three edges $ac,au,aw$ at $a$. By the symmetry of the
+  square, a listed triangle containing $c$ and $d$ contains $a$ or $b$.
+\end{enumerate}
+Add the pairs $\{ac@a,ab@a\}$ and $\{ac@c,cd@c\}$, where $e@v$ denotes the end of $e$ at $v$, and
+drop the listed triangles containing $\{a,c\}$. If some listed triangle contains $b$ and $d$,
+also add $\{bd@b,ab@b\}$ and $\{bd@d,cd@d\}$ and drop the triangles containing $\{b,d\}$. The
+new ends are distinct and unpaired by~\ref{it:cov-i5}, and each new pair joins objects of colors
+$\kappa$ and $\bar\kappa$ (by~(ii) for $bd$). We check \cref{lem:cov-drop}. For~(a), by~(i)
+and~(ii) the dropped triangles are among $\{a,b,c\}$, $\{a,c,d\}$, $\{a,b,d\}$, $\{b,c,d\}$, and
+each contains both objects of a new pair: $ab,ac$; $ac,cd$; $ab,bd$; $bd,cd$. For~(b), a
+remaining triangle contains neither $\{a,c\}$ nor $\{b,d\}$, so it does not use $ac$ or $bd$,
+and by~(iii) it uses neither $ab$ nor $cd$.
+
+Each rule drops the triangle it starts from.
+\end{proof}
+
+\begin{lemma}[Final states]\label{lem:cov-final}
+There is a state satisfying the invariant with $\mathcal L=\emptyset$, and a set
+$\mathcal P^*\supseteq\mathcal P$ of pairs satisfying~\ref{it:cov-i4} that is \emph{maximal}:
+no two unpaired ends at one vertex belong to objects of $\mathcal K$ of different colors. For
+every configuration $\sigma$ such that no pair of $\mathcal P^*$ has both objects in
+$\mathrm{pres}(\sigma)$, $\mathrm{lift}(\sigma)$ is a triangle-free $2$-matching on $V$.
+\end{lemma}
+
+\begin{proof}
+Starting from \cref{lem:cov-init}, apply \cref{lem:cov-reduce} until no triangle is listed, and
+take for $\mathcal P^*$ an inclusion-maximal set of pairs that satisfies~\ref{it:cov-i4} and
+contains $\mathcal P$; then no further pair can be added. Let $Q=\mathrm{pres}(\sigma)$ and fix a
+vertex $v$. By maximality there is a color $\kappa$ such that all ends at $v$ of objects of
+$\mathcal K$ of color $\kappa$ are paired. The objects of $Q$ that are not colored $\kappa$ lie in
+$\mathrm{side}(\bar\kappa)$. Each end at $v$ of an object of $Q$ of color $\kappa$ is paired with
+an end at $v$ of an object of color $\bar\kappa$ that is not in $Q$, and distinct ends have
+distinct partners. Hence $\deg_Q(v)\le\deg_{\mathrm{side}(\bar\kappa)}(v)\le2$. So $Q$ is
+admissible: there are no listed triangles and $\mathcal P\subseteq\mathcal P^*$.
+By~\ref{it:cov-i1}, $\mathrm{lift}(\sigma)$ is a triangle-free $2$-matching.
+\end{proof}
+
+\begin{lemma}[Cutting]\label{lem:cov-cut}
+Let $A$ be a finite set and $\Pi$ a finite set of \emph{links}, each joining two elements of $A$,
+such that every element lies in at most two links. For every $s\ge1$ there is a partition of $A$
+into classes of at most $s$ elements such that at most $2\abs A/s$ links join different classes.
+\end{lemma}
+
+\begin{proof}
+By induction on $\abs A$; let $A\ne\emptyset$. Grow a set $S$ from one element: while
+$\abs S<s$ and some link leaves $S$ (joins $S$ to $A\setminus S$), add its other end $o$ to $S$.
+This does not increase the number of links leaving $S$: the chosen link stops leaving, and at
+most one other link at $o$ starts leaving. Initially at most two links leave, so at the end at
+most two links leave $S$, and none does unless $\abs S=s$. Make $S$ a class and recurse on
+$A\setminus S$ with the links inside it. If no link leaves $S$, the bound follows from the
+induction; otherwise $\abs S=s$ and the cut links number at most
+$2+2\abs{A\setminus S}/s=2\abs A/s$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{prop:cov-tf2m}]
+Take the final state and $\mathcal P^*$ of \cref{lem:cov-final}. Each object of $\mathcal K$ lies
+in at most two pairs of $\mathcal P^*$, one per end, and the two objects of a pair are distinct.
+Apply \cref{lem:cov-cut} to $A=\mathcal K$ with the pairs as links, giving classes
+$\mathcal K_1,\dots,\mathcal K_r$. Let $D$ be the set of blue objects of the pairs whose objects
+lie in different classes; $\abs D\le2\abs{\mathcal K}/s\le4n/s$, as $\abs{\mathcal K}\le
+\abs{F\triangle O}\le\abs F+\abs O\le2n$. For each class let $\sigma_i=\mathcal K_i\setminus D$
+and $B_i=\bigcup_{o\in\sigma_i}\mathrm{bun}(o)$, so that $\mathrm{lift}(\sigma_i)=F\triangle B_i$,
+$B_i\subseteq F\triangle O$, the $B_i$ are disjoint, and $\abs{B_i}\le3\abs{\sigma_i}\le3s$.
+
+No pair of $\mathcal P^*$ has both objects in $\mathrm{pres}(\sigma_i)$. Let the pair have the
+red object $r$ and the blue object $b$. If $b$ is present, then $b\in\mathcal K_i\setminus D$;
+if $r$ is present, then $r\notin\sigma_i$, and since $D$ contains only blue objects,
+$r\notin\mathcal K_i$. Then the pair joins different classes, so $b\in D$, a contradiction. By
+\cref{lem:cov-final}, $F\triangle B_i$ is a triangle-free $2$-matching.
+
+By~\ref{it:cov-i6} the bundles partition $F\triangle O$, so
+\begin{align*}
+  w(O)-w(F)&=\sum_{o\in\mathcal K}g(\mathrm{bun}(o))
+   =\sum_i\sum_{o\in\sigma_i}g(\mathrm{bun}(o))+\sum_{o\in D}g(\mathrm{bun}(o))\\
+   &\le\sum_i\bigl(w(F\triangle B_i)-w(F)\bigr)+2M\abs D,
+\end{align*}
+and $s\cdot2M\abs D\le8Mn$ gives~\eqref{eq:cov-moves}.
+\end{proof}
+
+\subsection{The walk cover}\label{sec:cov-walk}
+
+The walk cover uses the \emph{metric closure} of $G$: the complete graph on $V(G)$ in which the
+pair $uv$ has length $\dist(u,v)$. For an integer $M\ge1$ the \emph{closure weight} of a pair is
+\[
+  w_M(uv)=M-\min\{\dist(u,v),M\}\in\{0,\dots,M\}.
+\]
+For a set $X$ of pairs let $L_0(X)=\sum_{uv\in X}\dist(u,v)$ be its length in the closure.
+
+\begin{lemma}[Shortcutting an optimal tour]\label{lem:cov-closure}
+If $n\ge4$, there is a triangle-free $2$-matching $O$ on $V(G)$ with $w_M(O)\ge Mn-T$.
+\end{lemma}
+
+\begin{proof}
+By \cref{lem:euler}\ref{it:prelim-euler-tour}, applied to a tour of size $T$, there is a closed
+walk $y_0y_1\cdots y_{T-1}y_0$ of length $T$ that visits every vertex. Keep the first visit of
+every vertex, and let $\pi_0=y_0,\pi_1,\dots,\pi_{n-1}$ be the kept vertices in the order of
+the walk. The pieces of the walk from $\pi_j$ to $\pi_{j+1}$, and from $\pi_{n-1}$ back to
+$y_0$, are disjoint, so $\sum_j\dist(\pi_j,\pi_{j+1})\le T$, indices modulo $n$. The $n$ pairs
+$\pi_j\pi_{j+1}$ are distinct and form a Hamilton cycle of the closure, which for $n\ge4$
+contains no triangle. Each has weight at least $M-\dist(\pi_j,\pi_{j+1})$.
+\end{proof}
+
+\begin{lemma}[The walk matching]\label{lem:cov-walkmatch}
+Let $n\ge4$ and $M,s\ge1$, and let $X$ be a triangle-free $2$-matching on $V(G)$ with
+$w_M(O)\le w_M(X)+8Mn/s$ for every triangle-free $2$-matching $O$ on $V(G)$. Let $X'$ be the set
+of pairs of $X$ of positive weight and $h=n-\abs{X'}$. Then $X'$ is a triangle-free
+$2$-matching, every pair of $X'$ has distance less than $M$, and
+\[
+  Mh+L_0(X')\le T+8Mn/s .
+\]
+If moreover $0<\zeta\le1$, $M=\lceil4/\zeta\rceil$ and $s=\lceil16M/\zeta\rceil$, then
+$Mh+L_0(X')\le T+\zeta n/2$ and $h\le\zeta n$.
+\end{lemma}
+
+\begin{proof}
+A pair of positive weight has $\dist(u,v)<M$ and weight $M-\dist(u,v)$, so
+$w_M(X)=w_M(X')=M\abs{X'}-L_0(X')$. With $O$ from \cref{lem:cov-closure},
+$Mn-T\le M\abs{X'}-L_0(X')+8Mn/s$, which is the first bound. For the constants,
+$8Mn/s\le\zeta n/2$ since $s\ge16M/\zeta$. Also $T\le2n$ (\cref{lem:prelim-tspbounds}) and
+$L_0(X')\ge0$, so $Mh\le2n+\zeta n/2$, and $M\ge4/\zeta$ gives
+$h\le\zeta n/2+\zeta^2n/8\le\zeta n$.
+\end{proof}
+
+Next we turn a triangle-free $2$-matching $X$ on $V(G)$ into units. For $v\in V(G)$ let
+$\deg_X(v)\in\{0,1,2\}$ be the number of pairs of $X$ at $v$.
+
+\begin{lemma}[Walk units]\label{lem:cov-walkunits}
+Let $X$ be a triangle-free $2$-matching on $V(G)$ and $h=n-\abs X$. The construction below gives,
+in polynomial time, a cover of $G$ in the walk case with $h$ defects and total length
+$L\le L_0(X)+4h$.
+\end{lemma}
+
+\paragraph{Construction.} For every pair $uv\in X$ fix a shortest $u$--$v$ path of $G$ (by
+breadth-first search, \cref{lem:prelim-bfs}), and let $\Gamma$ be the multigraph on $V(G)$
+whose edges are the edges of all these paths, with repetitions; $\abs{E(\Gamma)}=L_0(X)$. For
+each component $C$ of $\Gamma$ (isolated vertices included) build one unit:
+\begin{enumerate}[label=(\alph*)]
+\item List the vertices of $C$ of odd degree in $\Gamma$ in some order and join the first to
+  the second, the third to the fourth, and so on, by new \emph{closure} edges. The result
+  $\Gamma_C^+$, the subgraph of $\Gamma$ induced by $C$ plus the closure edges, is connected with
+  all degrees even; let $W_C$ be an Euler walk of it that traverses every edge once
+  (\cref{lem:euler}). It is needed only when $\abs C\ge4$.
+\item The positions of the unit are: if $\abs C\le3$, the vertices of $C$ followed by copies of
+  the first one up to length four; otherwise $W_C$ if $\abs{W_C}\le2\abs C$; otherwise an Euler
+  walk of a doubled spanning tree of $G[C]$.
+\item A step is artificial exactly when its two ends are not adjacent in $G$. The unit is
+  exceptional exactly when some vertex of $C$ lies in fewer than two pairs of $X$.
+\end{enumerate}
+
+\begin{proof}[Proof of \cref{lem:cov-walkunits}]
+\emph{Parities and components.} A shortest path has distinct vertices, so it contributes two to
+the degree of each inner vertex and one to each end. Hence $\deg_\Gamma(v)\equiv\deg_X(v)$
+modulo two, and the odd vertices of $\Gamma$ are those in exactly one pair. The two ends of a
+pair lie in the same component, so every pair at a vertex of a component $C$ lies inside $C$.
+Let $X_C$ be the set of these pairs. Then $\sum_{v\in C}\deg_X(v)=2\abs{X_C}$, and since
+$\deg_X(v)+[\deg_X(v)=1]\le2$, the number $o_C$ of odd vertices in $C$ satisfies
+$o_C+2\abs{X_C}\le2\abs C$. So there are $o_C/2\le\abs C-\abs{X_C}$ closure edges. Since the
+edges of $\Gamma$ are edges of $G$, $C$ induces a connected subgraph of $G$.
+
+\emph{Nonexceptional components.} If every vertex of $C$ lies in two pairs, then $o_C=0$ and
+$\abs C\ge4$: a vertex $v$ has pair partners $a\ne b$, the vertex $a$ has a partner $c\ne v$, and
+$c\ne b$ because $X$ has no triangle. Then $W_C$ uses only edges of $\Gamma$, and the tree walk
+only edges of $G$, so no step is artificial. If some vertex of $C$ lies in fewer than two pairs,
+then $2\abs{X_C}=\sum_{v\in C}\deg_X(v)<2\abs C$, so $\abs C-\abs{X_C}\ge1$.
+
+\emph{Per unit.} We claim $k\le\abs{E(\Gamma[C])}+4(\abs C-\abs{X_C})$, and that the unit has at
+most $4(\abs C-\abs{X_C})$ artificial steps and none if it is nonexceptional. If $\abs C\le3$ the
+unit is exceptional, so $\abs C-\abs{X_C}\ge1$, and $k=4$, so there are at most four steps. The
+walk $W_C$ has length $\abs{E(\Gamma[C])}+o_C/2$, and only its closure steps can join
+nonadjacent vertices. The tree walk is used only when $\abs{W_C}>2\abs C$; it has length
+$2(\abs C-1)<\abs{W_C}$ and only real steps.
+
+\emph{The properties.} The positions of the unit of $C$ are exactly the vertices of $C$, so
+\ref{it:cov-u3} and~\ref{it:cov-u4} hold, and $k\ge4$ since a walk through at least four vertices
+has length at least four. \ref{it:cov-u2} holds by the labeling, \ref{it:cov-u5} and the walk case
+by the previous paragraphs, \ref{it:cov-u6} because a unit with $\abs C\le3$ is exceptional, and
+\ref{it:cov-u7} by the choice of positions. Summing over the components, $\sum_C\abs C=n$,
+$\sum_C\abs{X_C}=\abs X$ and $\sum_C\abs{E(\Gamma[C])}=L_0(X)$. Hence $L\le L_0(X)+4h$, there
+are at most $4h$ artificial steps, and, as each exceptional unit has $\abs C-\abs{X_C}\ge1$, at
+most $h$ exceptional units.
+\end{proof}
+
+\begin{proposition}[The walk cover]\label{prop:walkcover}
+For every $\zeta>0$ there is a polynomial-time algorithm that, given a simple connected graph $G$
+with $n\ge5$ vertices, outputs a cover of $G$ in the walk case with $h\le\zeta n$ defects and
+total length $L\le\tsp(G)+\zeta n$.
+\end{proposition}
+
+\paragraph{Algorithm.} Let $\zeta'=\min\{\zeta,1\}$, $M=\lceil4/\zeta'\rceil$ and
+$s=\lceil16M/\zeta'\rceil$. Compute the closure weights $w_M$ by breadth-first search truncated
+at depth $M$. Run the local search of \cref{sec:cov-search} on the sets of pairs of distinct
+vertices of $G$, with the test ``is a triangle-free $2$-matching on $V(G)$'', the weight $w_M$,
+radius $3s$, the empty set as start, and $Mn+1$ rounds. Let $X$ be the result, $X'$ its pairs of
+positive weight, and output the cover of $X'$ of \cref{lem:cov-walkunits}.
+
+\begin{proof}[Proof of \cref{prop:walkcover}]
+Every triangle-free $2$-matching has at most $n$ pairs and weight at most $Mn$, so $X$ is a
+triangle-free $2$-matching that is $3s$-locally optimal. By \cref{prop:cov-tf2m},
+$w_M(O)\le w_M(X)+8Mn/s$ for every triangle-free $2$-matching $O$, and \cref{lem:cov-walkmatch}
+with $\zeta'$ gives $Mh+L_0(X')\le T+\zeta'n/2$ and $h\le\zeta'n\le\zeta n$ for
+$h=n-\abs{X'}$. The cover of $X'$ is in the walk case with $h$ defects and
+$L\le L_0(X')+4h\le T+\zeta'n/2-(M-4)h\le T+\zeta n$, as $M\ge4/\zeta'\ge4$.
+
+The constants $M$, $s$ are fixed, so the local search runs $Mn+1$ rounds over Hamming balls of
+radius $3s$ in vectors of length $n(n-1)/2$, each with polynomially many vectors and polynomial
+tests. Breadth-first search, components, Euler walks and spanning trees are polynomial.
+\end{proof}
+
+\subsection{Square-free 2-matchings}\label{sec:cov-sqfree}
+
+A \emph{square-free $2$-matching} of $G$ is a set $X\subseteq E(G)$ with $\deg_X(v)\le2$ for
+every $v$ that contains no triangle and no \emph{square}, that is, no four edges $ab,bc,cd,da$
+on four distinct vertices. In this subsection \emph{feasible} means square-free $2$-matching.
+The components of a feasible $X$ are paths, isolated vertices included, and cycles of length at
+least five, and the number of its paths is $n-\abs X$.
+
+\begin{proposition}[A bounded improving change]\label{prop:cov-sqlocal}
+Let $\lambda>0$ and $R=\lceil2\cdot5^6/\lambda\rceil+1$. If $X$ and $O$ are square-free
+$2$-matchings of a simple graph $G$ with $\abs O>\abs X+\lambda n$, then there is a square-free
+$2$-matching $Y$ with $\abs{X\triangle Y}\le3^R$ and $\abs Y=\abs X+1$. Hence if $X$ is
+$3^R$-locally optimal for the size, then $\abs O\le\abs X+\lambda n$ for every square-free
+$2$-matching $O$.
+\end{proposition}
+
+Fix feasible $X$ and $O$. A vertex $u$ is \emph{deficient} for $X$ if $\deg_X(u)<\deg_O(u)$. There
+are at least $\abs O-\abs X$ deficient vertices, since
+$\sum_v(\deg_O(v)-\deg_X(v))=2(\abs O-\abs X)$ and each positive term is at most two. The
+\emph{potential} is
+\[
+  \Phi(X)=\abs{X\cap O}+\abs{\{v:\deg_{X\cap O}(v)=2\}}\le2n .
+\]
+A pair $uv$ \emph{closes} a set $Z$ of edges if $Z$ contains a path $v,x,u$, or a path
+$v,x,y,u$ with $x\ne u$ and $y\ne v$. If $Z\subseteq X$, $uv\in E(G)$, all degrees of
+$Z\cup\{uv\}$ are at most two and $uv$ does not close $Z$, then $Z\cup\{uv\}$ is feasible: a
+triangle or square in it would contain $uv$, and the rest of it would be such a path in $Z$.
+
+\begin{lemma}[Exchange]\label{lem:cov-exchange}
+Let $u$ be deficient for $X$. Then either $X\cup\{uv\}$ is feasible for some $uv\in O\setminus X$,
+or there are $uv\in O\setminus X$ and $vw\in X$ such that $X'=X\cup\{uv\}\setminus\{vw\}$ is
+feasible and $\Phi(X')>\Phi(X)$.
+\end{lemma}
+
+\begin{proof}
+As $\deg_X(u)<\deg_O(u)\le2$, there is a \emph{candidate} $uv_0\in O\setminus X$, and
+$\deg_X(u)\le1$. If $X'\cap O=(X\cap O)\cup\{uv\}$, then $\Phi(X')>\Phi(X)$: the first term grows
+and no degree in $X\cap O$ drops, while all are at most two. We call this a \emph{gaining
+exchange}; it occurs when $vw\notin O$.
+
+\emph{Case 1: some candidate $uv$ does not close $X$.} If $\deg_X(v)\le1$, then $X\cup\{uv\}$ is
+feasible. Otherwise one of the two edges of $X$ at $v$, say $vw$, is not in $O$, since $uv\in O$
+and $\deg_O(v)\le2$; then $X\cup\{uv\}\setminus\{vw\}$ is feasible and the exchange is gaining.
+
+\emph{Case 2: every candidate closes $X$.} Then $\deg_X(u)=1$; let $p$ be the neighbor of $u$
+in $X$. Every candidate $v$ has a \emph{triangle witness}, $vp\in X$, or a \emph{square witness}
+$x\ne u$ with $vx,xp\in X$ and $v\ne p$. Two exchanges are always feasible:
+\begin{itemize}
+\item if $vp\in X$, then $X\cup\{uv\}\setminus\{vp\}$: a closing path $v,x,u$ would have $x=p$,
+  but $vp$ is gone; a closing path $v,x,p,u$ would give $p$ the three neighbors $u,v,x$ in $X$;
+\item if $x$ is a square witness of $v$, then $X\cup\{uv\}\setminus\{vx\}$: a closing path
+  $v,p,u$ gives $p$ the neighbors $u,x,v$; a closing path $v,x',p,u$ has $x'\ne x$ since $vx$ is
+  gone, and gives $p$ the neighbors $u,x,x'$.
+\end{itemize}
+In both, the degrees stay at most two. If one of them is gaining we are done, so assume that
+$vp\in O$ for every candidate $v$ with a triangle witness, and $vx\in O$ for every square witness
+$x$ of a candidate $v$.
+
+We claim that $up\in O$. Since $\deg_O(u)>1$, $u$ has a second edge $uz\in O$, $z\ne v_0$; if
+$uz\in X$ then $z=p$. Otherwise $z$ is a candidate too. If both $v_0,z$ have triangle witnesses,
+$p$ has the neighbors $u,v_0,z$ in $X$. If $v_0p\in X$ and $z$ has a square witness $x'$, then
+$x'=v_0$, as otherwise $p$ has the neighbors $u,v_0,x'$; then $zv_0,v_0p\in O$ and $v_0$ has the
+neighbors $u,p,z$ in $O$. The case with the roles of $v_0,z$ exchanged is symmetric. If both have
+square witnesses $x,x'$, then $x=x'$ by the degree of $p$, and $x$ has the neighbors $v_0,z,p$ in
+$X$. Each case contradicts a degree bound, so $up\in O$.
+
+If $v_0$ has a triangle witness, then $v_0p\in O$ and $O$ contains the triangle $u,v_0,p$. So
+$v_0$ has a square witness $x$, with $v_0x\in O$. Then $xp\notin O$, as otherwise $O$ contains the
+square $u,p,x,v_0$. Take $X'=X\cup\{uv_0\}\setminus\{v_0x\}$, which is feasible. Now
+$\abs{X'\cap O}=\abs{X\cap O}$. In $X\cap O$, the degree of $u$ rises from one (the edge $up$) to
+two, that of $v_0$ is unchanged, and that of $x$ drops, but it was at most one since
+$xp\in X\setminus O$. So $\Phi(X')=\Phi(X)+1$.
+\end{proof}
+
+For the rest of this subsection fix feasible $F$ and $O$, and let $H=F\cup O$; it has maximum
+degree four, and distances are taken in $H$. A \emph{constraint} is the degree bound at a vertex,
+a triangle of $H$, or a square of $H$. A set $Y\subseteq H$ is feasible exactly when it satisfies
+every constraint: its degrees are at most two and it does not contain all edges of a triangle or
+square of $H$. A set $B$ \emph{avoids} a constraint if no edge of $B$ is at the vertex,
+respectively among the edges of the triangle or square. Two sets $A,B\subseteq H$ are
+\emph{independent} if every constraint is avoided by $A$ or by $B$; then they are disjoint, and a
+set independent of $B$ and of $B'$ is independent of $B\cup B'$.
+
+\begin{lemma}[Independent changes]\label{lem:cov-indep}
+Let $Z,A,B\subseteq H$ with $A,B$ independent.
+\begin{enumerate}[label=(\roman*)]
+\item $Z\triangle A\triangle B$ and $Z$ are both feasible if and only if $Z\triangle A$ and
+  $Z\triangle B$ are.
+\item $\Phi(Z\triangle A\triangle B)+\Phi(Z)=\Phi(Z\triangle A)+\Phi(Z\triangle B)$, and
+  $\abs{Z\triangle A\triangle B}+\abs Z=\abs{Z\triangle A}+\abs{Z\triangle B}$.
+\item If every end of every edge of $A$ is within distance two of a vertex $u$, and every edge
+  of $B$ has an end at distance more than three from $u$, then $A$ and $B$ are independent.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) If $B$ avoids a constraint, then $Z\triangle A\triangle B$ and $Z\triangle A$ agree on it, and
+so do $Z$ and $Z\triangle B$; if $A$ avoids it, $Z\triangle A\triangle B$ agrees with
+$Z\triangle B$ and $Z$ with $Z\triangle A$. Either way the constraint holds for both sets on the
+left if and only if it holds for both on the right.
+(ii) The sizes are additive since $A,B$ are disjoint, and so are the sizes of the intersections
+with $O$. At every vertex one of $A,B$ has no edge, so as in~(i) the degrees in $(\cdot)\cap O$
+of the four sets agree in pairs, and the counts of vertices of degree two add up.
+(iii) An edge of $B$ at an end of an edge of $A$ would have both ends within distance three of
+$u$. A triangle or square of $H$ with an edge in $A$ has every vertex within distance three of
+$u$, since every vertex is an end of that edge or adjacent to one; so none of its edges is in
+$B$.
+\end{proof}
+
+An \emph{exchange at $u$} for a feasible $X\subseteq H$ is a set $E\subseteq H$ of at most two
+edges whose ends are all within distance two of $u$, such that $X\triangle E$ is feasible,
+$\abs{X\triangle E}=\abs X$ and $\Phi(X\triangle E)>\Phi(X)$. The second alternative of
+\cref{lem:cov-exchange} is an exchange $E=\{uv,vw\}$ at $u$. A set $S$ of vertices is
+\emph{separated} if distinct members are at distance more than six.
+
+\begin{lemma}[Rounds]\label{lem:cov-rounds}
+Let $X\subseteq H$ be feasible, $S$ separated, and $E_u$ an exchange at $u$ for $X$, for each
+$u\in S$. Write $E(S')=\bigcup_{u\in S'}E_u$.
+\begin{enumerate}[label=(\roman*)]
+\item Every set $\mathcal D$ of vertices contains a separated $S$ with
+  $\abs{\mathcal D}\le5^6\abs S$.
+\item For every $S'\subseteq S$, $X\triangle E(S')$ is feasible, has size $\abs X$, and
+  $\Phi(X\triangle E(S'))\ge\Phi(X)+\abs{S'}$.
+\item Let $X^\circ=X\triangle E(S)$. If $J'\subseteq H$, $X^\circ\triangle J'$ is feasible and
+  $\abs{X^\circ\triangle J'}=\abs X+1$, then there is $J\subseteq H$ with $\abs J\le3\abs{J'}$
+  such that $X\triangle J$ is feasible and $\abs{X\triangle J}=\abs X+1$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) Take a maximal separated $S\subseteq\mathcal D$. Every vertex of $\mathcal D$ is within
+distance six of some member of $S$, and a ball of radius $r$ in a graph of maximum degree four has
+at most $5^r$ vertices.
+
+For $u\ne u'$ in $S$, $E_u$ and $E_{u'}$ are independent by \cref{lem:cov-indep}(iii): an end of
+an edge of $E_{u'}$ is within distance two of $u'$, so it is at distance more than three from
+$u$.
+
+(ii) By induction on $S'$. Adding $u$ to $S'$, the sets $E(S')$ and $E_u$ are independent, so
+$X\triangle E(S')\triangle E_u$ is feasible by \cref{lem:cov-indep}(i), and its size and
+potential follow from \cref{lem:cov-indep}(ii).
+
+(iii) Let $I$ be the set of $u\in S$ such that some edge of $J'$ has both ends within distance
+three of $u$, and $\bar I=S\setminus I$. By \cref{lem:cov-indep}(iii), $J'$ is independent of
+$E(\bar I)$, and $E(I)$ is independent of $E(\bar I)$. Let $Z=X^\circ\triangle J'$, which is
+feasible. Then $Z\triangle J'=X^\circ$ and $Z\triangle J'\triangle E(\bar I)=X\triangle E(I)$,
+which is feasible by~(ii). By \cref{lem:cov-indep}(i),
+$Z\triangle E(\bar I)=X\triangle J$ is feasible for $J=J'\triangle E(I)\subseteq H$, and by
+\cref{lem:cov-indep}(ii), $\abs{X\triangle J}=\abs{Z}+\abs{X\triangle E(I)}-\abs{X^\circ}=
+\abs X+1$. Assign to each $u\in I$ an edge of $J'$ with both ends within distance three of $u$;
+two members of $I$ with the same edge are within distance six, hence equal. So
+$\abs I\le\abs{J'}$ and $\abs J\le\abs{J'}+2\abs I\le3\abs{J'}$.
+\end{proof}
+
+\begin{lemma}[Improvement]\label{lem:cov-improve}
+For every $j\ge0$ and every feasible $X\subseteq H$ with $\abs X=\abs F$ and
+$2\cdot5^6n<5^6\Phi(X)+j(\abs O-\abs F)$, there is $J\subseteq H$ with $\abs J\le3^j$ such that
+$X\triangle J$ is feasible and $\abs{X\triangle J}=\abs X+1$.
+\end{lemma}
+
+\begin{proof}
+By induction on $j$. For $j=0$ the hypothesis contradicts $\Phi\le2n$. Let $j\ge1$ and let
+$\mathcal D$ be the set of deficient vertices of $X$, with $\abs{\mathcal D}\ge\abs O-\abs F$. If
+$X\cup\{uv\}$ is feasible for some $u\in\mathcal D$ and $uv\in O\setminus X$, take
+$J=\{uv\}$. Otherwise \cref{lem:cov-exchange} gives an exchange $E_u$ at every $u\in\mathcal D$.
+Choose a separated $S\subseteq\mathcal D$ with $\abs{\mathcal D}\le5^6\abs S$
+(\cref{lem:cov-rounds}(i)) and let $X^\circ=X\triangle E(S)$. By \cref{lem:cov-rounds}(ii),
+$X^\circ\subseteq H$ is feasible, $\abs{X^\circ}=\abs F$, and
+\[
+  5^6\Phi(X^\circ)+(j-1)(\abs O-\abs F)\ge5^6\Phi(X)+\abs{\mathcal D}+(j-1)(\abs O-\abs F)
+  \ge5^6\Phi(X)+j(\abs O-\abs F)>2\cdot5^6n .
+\]
+The induction gives $J'$ with $\abs{J'}\le3^{j-1}$ for $X^\circ$, and
+\cref{lem:cov-rounds}(iii) gives $J$ with $\abs J\le3^j$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{prop:cov-sqlocal}]
+Apply \cref{lem:cov-improve} with $F=X$ and $j=R$: as $R\lambda\ge2\cdot5^6$ and
+$\abs O-\abs X>\lambda n$, we have $2\cdot5^6n\le R\lambda n<R(\abs O-\abs X)\le
+5^6\Phi(X)+R(\abs O-\abs X)$. Take $Y=X\triangle J$.
+\end{proof}
+
+\begin{lemma}[The linear forest of an optimal tour]\label{lem:cov-forest}
+If $n\ge5$, $G$ has a square-free $2$-matching with at least $2n-T$ edges.
+\end{lemma}
+
+\begin{proof}
+By \cref{lem:euler}\ref{it:prelim-euler-tour} take a closed walk $y_0\cdots y_{T-1}y_0$ of
+length $T$ visiting every vertex; $T\ge n\ge5$ by \cref{lem:prelim-tspbounds}. Indices are taken
+in $\Z/T$, and the first visit of each vertex is its \emph{position}; there are $n$ positions.
+Let $Y$ consist of the edges $y_iy_{i+1}$ of $G$ for which both $i$ and $i+1$ are positions.
+A vertex with position $i$ lies in at most two edges of $Y$, namely $y_{i-1}y_i$ and
+$y_iy_{i+1}$. Two vertices joined by an edge of $Y$ have positions differing by $\pm1$, so a
+triangle or square of $Y$ would be a closed walk of three or four steps $\pm1$ in $\Z/T$ through
+distinct positions. This is impossible for $T\ge5$: three steps sum to $\pm1$ or $\pm3$, and four
+steps either sum to $\pm2$ or $\pm4$ or contain a step followed by its reverse, which returns to
+a position after two steps. Distinct $i$ give distinct edges, as $T\ge3$. Among the $n$
+positions $i$, those with $i+1$ not a position number at most $T-n$, since $i\mapsto i+1$ is
+injective. Hence $\abs Y\ge n-(T-n)=2n-T$.
+\end{proof}
+
+\begin{proposition}[The square-free $2$-matching]\label{prop:sqfree}
+For every $\zeta>0$ there is a polynomial-time algorithm that, given a simple connected graph $G$
+with $n\ge5$ vertices, outputs a square-free $2$-matching of $G$, as the list of its cycles (each
+of length at least five) and its paths (a single vertex being a path), with at most
+$(\tsp(G)-n)+\zeta n$ paths.
+\end{proposition}
+
+\paragraph{Algorithm.} Let $R=\lceil2\cdot5^6/\zeta\rceil+1$. Run the local search of
+\cref{sec:cov-search} on the subsets of $E(G)$ with the test ``is a square-free $2$-matching'',
+the size as weight, radius $3^R$, the empty set as start, and $\abs{E(G)}+1$ rounds. Output the
+components of the result: each component in which every vertex has degree two is a cycle, read
+off by an Euler walk; each other component is a path, read off by closing it with the pair of its
+ends and opening the Euler walk there.
+
+\begin{proof}[Proof of \cref{prop:sqfree}]
+The result $X$ is feasible and $3^R$-locally optimal for the size, since sizes are at most
+$\abs{E(G)}$. By \cref{prop:cov-sqlocal} with $\lambda=\zeta$ and $O$ from
+\cref{lem:cov-forest}, $\abs X\ge2n-T-\zeta n$. The components of $X$ are cycles of length at
+least five and paths, and the number of paths is $n-\abs X\le(T-n)+\zeta n$. For fixed $\zeta$
+the radius $3^R$ is a constant (an astronomically large one), so each of the $\abs{E(G)}+1$
+rounds examines polynomially many sets; the test checks degrees, triangles and squares by
+enumeration.
+\end{proof}
+
+\subsection{The cycle cover}\label{sec:cov-cycle}
+
+A \emph{$2$-matching of $G$ with long cycles} is a list of cycles of $G$ of length at least five
+and of paths of $G$ (a single vertex being a path), with pairwise disjoint vertex sets covering
+$V(G)$; \cref{prop:sqfree} outputs one. Its \emph{edge set} consists of the edges between
+consecutive vertices of its cycles, cyclically, and of its paths.
+
+\begin{lemma}[The cycle cover]\label{lem:cyclecover}
+Let $\mathcal M$ be a $2$-matching of $G$ with long cycles, with $h$ paths, and let $p$ be the
+number of its cycles of length five. One computes in polynomial time a cover of $G$ in the cycle
+case with $h$ defects, total length $L\le n+3h$ and exactly $p$ pentagons: one nonexceptional
+unit per cycle, the cycle itself, and one exceptional unit per path $P$, whose positions are the
+vertices of $P$ in order, followed by copies of its first vertex up to length four.
+\end{lemma}
+
+\begin{proof}
+Label a step artificial exactly when its ends are not adjacent in $G$. A cycle unit traverses
+edges of $G$ only, so it has no artificial step; its positions are distinct and $k\ge5$. A path
+unit on $m\ge4$ vertices has $k=m$ and at most one artificial step, the closing step from the
+last vertex to the first; a path unit on $m\le3$ vertices has $k=4$ and at most four artificial
+steps. So \ref{it:cov-u1}, \ref{it:cov-u2}, \ref{it:cov-u5}, \ref{it:cov-u8} hold, with exactly
+$h$ exceptional units. Every unit's vertex set is its cycle or path, which is connected in $G$,
+giving \ref{it:cov-u3} and~\ref{it:cov-u4}. A unit with $n_v\le3$ comes from a path and has
+$k=4$, and a unit with $n_v\ge4$ has $k=n_v$, giving \ref{it:cov-u6} and~\ref{it:cov-u7}. A path
+unit has $k=\max\{m,4\}\le m+3$, so $L\le n+3h$. The pentagons are the cycle units of length
+five.
+\end{proof}
+
+The third candidate of the algorithm uses the $2$-matching itself as a solution.
+
+\begin{lemma}[The price of a $2$-matching]\label{lem:cov-price}
+Let $\mathcal M$ be a $2$-matching of $G$ with long cycles, with $q$ cycles and $h$ paths, and
+let $F$ be its edge set, each edge once. Then $\price(F)=n-h+2(q+h-1)$ and
+$\abs{\odd(F)}\le2h$, and $F$ is computed from $\mathcal M$ in polynomial time.
+\end{lemma}
+
+\begin{proof}
+A cycle on $m\ge5$ vertices has $m$ distinct edges and a path on $m$ vertices has $m-1$; the
+cycles and paths are vertex-disjoint, so $\abs F=n-h$. The components of $(V(G),F)$ are the
+$q+h\ge1$ cycles and paths, so $c(F)=q+h$. Every vertex of a cycle and every inner vertex of a
+path has degree two, so the odd vertices are ends of paths, at most two per path.
+\end{proof}
+
+\paragraph{Running time.} For fixed $\zeta$ all constants of this section ($M$, $s$, $R$) are
+fixed, and each algorithm is a fixed sequence of polynomial steps; in particular each local
+search runs a fixed polynomial number of rounds on every input, whether or not the input
+satisfies the hypotheses. The routines are total: the shortest-path routine returns the pair
+itself when no path exists (which cannot happen on connected inputs), and the extraction of a
+path returns the vertex list of a component that is not of the expected form.

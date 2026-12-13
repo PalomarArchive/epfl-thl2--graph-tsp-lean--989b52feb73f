@@ -1,0 +1,578 @@
+\section{Reductions}\label{sec:red}
+
+The algorithm of \cref{sec:final} works on \emph{reduced} graphs: graphs with many vertices, no
+cut vertex, no large set cut off by a small connected set, and no small connected set that is
+cheap to contract. This section shows that the restriction costs only a small error term. We
+define the guarantee that solvers exchange, the box guarantee (\cref{def:red-box}), and prove the
+reduction lemma (\cref{lem:reduce}): a polynomial-time solver with the box guarantee on reduced
+graphs yields one with a slightly weaker box guarantee on all simple connected graphs. The
+reduction solves graphs with at most $3K+10$ vertices exactly, contracts cheap sets, splits along
+connected separators of at most five vertices, and calls the given solver on the graphs where
+none of this applies. These graphs are reduced (\cref{cor:red-stop}); the key property is the
+small-boundary lemma (\cref{lem:smallbdry}): a connected set with at most half of the vertices
+whose boundary lies in a connected set of at most five of its vertices has at most $30$ vertices.
+
+\paragraph{Conventions.} In this section graphs are finite and loopless, and all graphs at which
+the algorithm runs are simple. Let $G$ be a graph. For $W\subseteq V(G)$, $G[W]$ is the induced
+subgraph; $W$ is \emph{connected} if $W\ne\emptyset$ and $G[W]$ is connected, and \emph{proper}
+if $W\ne V(G)$. The \emph{boundary} $\partial W$ is the set of vertices of $W$ with a neighbor
+outside $W$. An edge is \emph{inside} $W$ if both of its ends are in $W$. If $G$ is connected and
+$W$ is nonempty and proper, then $\partial W\ne\emptyset$: a path from $W$ to a vertex outside
+$W$ leaves $W$ along an edge whose end in $W$ lies in $\partial W$.
+
+For a partial solution $F$ of $G$, that is, a multiset of edges of $G$, $\deg_F(v)$ is the number
+of copies at $v$ and $\supp F$ is the set of edges with at least one copy. $F$ \emph{links} $u$
+and $v$ if they lie in one component of $(V(G),\supp F)$. $F$ is \emph{inside} $W$ if every edge
+of $\supp F$ is inside $W$; it \emph{connects} $W$ if it links every two vertices of $W$; and it
+is \emph{connected} if it connects $V(G)$, in which case $c(F)=1$ and $\price(F)=|F|$
+(\cref{def:price}). Sums $F+F'$ add multiplicities, so $\odd(F+F')=\odd(F)\triangle\odd(F')$.
+By the handshake lemma $\lvert\odd(F)\rvert$ is even, and $\odd(F)\subseteq W$ if $F$ is inside
+$W$. A tour (\cref{def:tour}) is a connected partial solution without odd vertices.
+
+\paragraph{Two normalizations.} The \emph{normalization} $\bar F$ of a partial solution $F$
+replaces every odd multiplicity by $1$ and every positive even multiplicity by $2$; by
+\cref{lem:prelim-two} it has the same support and the same odd set as $F$, and $|\bar F|\le|F|$.
+If $G$ is connected, \emph{connecting $F$ at its price} means adding two copies of each edge of
+the set $D$ of \cref{lem:prelim-price}\ref{it:prelim-price-connect}. The result is connected,
+has the same odd set as $F$, and has size $\price(F)$.
+
+\subsection{Prices of a vertex set}\label{sec:red-prices}
+
+Let $W$ be a connected proper set of a connected graph $G$. The copies of edges inside $W$ in a
+tour of $G$ form a partial solution whose odd vertices lie in $\partial W$ and whose components
+all reach $\partial W$. The price $\ell(W)$ below bounds from below what a tour spends inside
+$W$; the price $u(W)$ bounds from above what it costs to complete a solution inside $W$, whatever
+the parities on $\partial W$.
+
+\begin{definition}[Exact costs and prices]\label{def:red-prices}
+Let $W$ be a connected set of a graph $G$.
+\begin{enumerate}[label=(\roman*)]
+\item For $X\subseteq W$ with $|X|$ even, the \emph{exact cost} $c_W(X)$ is the least size of a
+  partial solution inside $W$ that connects $W$ and has odd set $X$ (as in
+  \cref{def:prelim-cw}).
+\item $u(W)=\max\{c_W(X):X\subseteq\partial W,\ |X|\text{ even}\}$.
+\item Suppose $\partial W\ne\emptyset$. A partial solution is \emph{admissible} for $W$ if it is
+  inside $W$, its odd vertices lie in $\partial W$, and it links every vertex of $W$ to a vertex
+  of $\partial W$. Then $\ell(W)$ is the least size of an admissible partial solution.
+\end{enumerate}
+\end{definition}
+
+By \cref{lem:red-prices}\,(a) below, $c_W(X)$ is well defined, and $\ell(W)$ is well defined
+because a partial solution attaining $c_W(\emptyset)$ is admissible
+(\cref{lem:red-prices}\,(c)). The formalization defines the three quantities for arbitrary
+vertex lists, as an infimum or a supremum over $\N$; where the definition above applies, the two
+agree.
+
+\begin{lemma}[Prices]\label{lem:red-prices}
+Let $W$ be a connected set of a graph $G$.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Tree joins.)} For every $X\subseteq W$ with $|X|$ even there is a partial solution
+  inside $W$ that connects $W$, has odd set $X$, and has size at most $2(|W|-1)$. Hence
+  $c_W(X)\le2(|W|-1)$ and $u(W)\le2(|W|-1)$.
+\item \emph{(Multiplicities at most two.)} If a partial solution is inside $W$ and connects $W$,
+  or is admissible for $W$, then so is its normalization, which has the same odd set. Hence
+  $c_W(X)$ and $\ell(W)$ are attained by partial solutions with multiplicities in $\{0,1,2\}$.
+\item Suppose $\partial W\ne\emptyset$. Then $\ell(W)\le c_W(\emptyset)\le u(W)$, and
+  \emph{(forest bound)} $|W|\le\ell(W)+|\partial W|$.
+\item Suppose $\partial W\ne\emptyset$ and $\partial W\subseteq S$ for a connected set
+  $S\subseteq W$. Then $u(W)\le\ell(W)+2(|S|-1)$. In particular, $u(W)\le\ell(W)$ if
+  $\partial W=\{v\}$ for a vertex $v$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Let $Z$ be a spanning tree of $G[W]$. Put an edge $e$ of $Z$ into $J$ if the two components
+of $Z-e$ contain an odd number of vertices of $X$ each (as $|X|$ is even, one of them does if and
+only if the other does). Let $v\in W$. An edge $vy$ of $Z$ is in $J$ if and only if the component
+of $Z-v$ containing $y$ contains an odd number of vertices of $X$, and these components together
+contain $|X|-[v\in X]$ vertices of $X$; so $\deg_J(v)$ is odd if and only if $v\in X$. Take every
+edge of $J$ once and every other edge of $Z$ twice. The result is inside $W$, its support $E(Z)$
+connects $W$, its degrees have the parities of those of $J$, and its size is at most
+$2|E(Z)|=2(|W|-1)$. The bound on $u(W)$ follows since $\partial W\subseteq W$.
+
+(b) Normalization keeps the support, hence being inside $W$ and all linkage, and it keeps the
+odd set. It does not increase the size, so the minima are attained by normalized partial
+solutions.
+
+(c) Let $F$ attain $c_W(\emptyset)$. It has no odd vertex, and since it connects $W$ and
+$\partial W\ne\emptyset$, it links every vertex of $W$ to a vertex of $\partial W$. So $F$ is
+admissible and $\ell(W)\le c_W(\emptyset)$, and $c_W(\emptyset)\le u(W)$ by definition. For the
+forest bound let $F$ be admissible with $|F|=\ell(W)$. The graph $(W,\supp F)$ has $|W|$ vertices
+and at most $|F|$ edges, and each of its components contains a vertex of $\partial W$, so it has
+at most $|\partial W|$ components. A graph with $k$ vertices and $c$ components has at least
+$k-c$ edges. Hence $|W|-|\partial W|\le|F|=\ell(W)$.
+
+(d) Let $F$ be admissible with $|F|=\ell(W)$, and let $X\subseteq\partial W$ with $|X|$ even.
+Let $Y=\odd(F)\triangle X$. Then $Y\subseteq\partial W\subseteq S$, and $|Y|$ is even because
+$\lvert\odd(F)\rvert$ and $|X|$ are. By (a), applied to the connected set $S$, there is a
+partial solution $F_S$ inside $S$ that connects $S$, has odd set $Y$, and has size at most
+$2(|S|-1)$. The sum
+$F+F_S$ is inside $W$ and has odd set $\odd(F)\triangle Y=X$. It connects $W$: every vertex of
+$W$ is linked by $F$ to a vertex of $\partial W\subseteq S$, and $F_S$ connects $S$. Hence
+$c_W(X)\le\ell(W)+2(|S|-1)$; the maximum over $X$ gives the claim. If $\partial W=\{v\}$, take
+$S=\{v\}$.
+\end{proof}
+
+\subsection{Reduced graphs and the reduction lemma}\label{sec:red-lemma}
+
+\begin{definition}[Reduced graphs]\label{def:reduced}
+Let $K\ge30$ be an integer. A graph $G$ with $n$ vertices is \emph{$K$-reduced} if the following
+hold.
+\begin{enumerate}[label=(R\arabic*)]
+\item\label{it:red-simple} $G$ is simple and connected, and $n>3K+10$.
+\item\label{it:red-cut} $G$ has no cut vertex: $G-v$ is connected for every $v\in V(G)$.
+\item\label{it:red-bdry} \emph{(Small boundaries.)} If $W\subseteq V(G)$ is connected,
+  $2|W|\le n$, and $\partial W\subseteq S$ for a connected set $S\subseteq W$ with $|S|\le5$, then
+  $|W|\le30$.
+\item\label{it:red-cheap} \emph{(No cheap set.)} $131\,\ell(W)<100\,u(W)$ for every connected
+  proper set $W$ with $2\le|W|\le30$.
+\end{enumerate}
+\end{definition}
+
+When $K$ is fixed we simply say \emph{reduced}. These four properties are all that the later
+sections use about reduced graphs. Since
+$n>3K+10\ge100$, \ref{it:red-cut} says that $G$ is $2$-connected. The constant $30$ in
+\ref{it:red-bdry} and \ref{it:red-cheap} does not depend on $K$.
+
+A \emph{solver} is a map $\mathcal S$ that assigns to every graph $G$ a partial solution
+$\mathcal S(G)$ of $G$. It runs in polynomial time if it is computable in polynomial time in the
+encoding of \cref{sec:prelim-time}.
+
+\begin{definition}[Box guarantee]\label{def:red-box}
+Let $\alpha,\eta\in\mathbb{Q}$ and let $G$ be a graph with $n$ vertices. A partial solution $F$ of
+$G$ has the \emph{box guarantee} $(\alpha,\eta)$ if
+\[
+  \lvert\odd(F)\rvert\le\eta n\qquad\text{and}\qquad\price(F)\le\alpha\tsp(G)+\eta n.
+\]
+A solver has the box guarantee $(\alpha,\eta)$ on a class of graphs if its output on every graph
+of the class has it.
+\end{definition}
+
+\begin{lemma}[Reduction]\label{lem:reduce}
+For every integer $K\ge30$ there is a map $\RS_K$ from solvers to solvers with the following
+properties.
+\begin{enumerate}[label=(\alph*)]
+\item If $\mathcal S$ runs in polynomial time, then so does $\RS_K(\mathcal S)$.
+\item Let $\alpha,\tau\in\mathbb{Q}$ with $131/100\le\alpha\le2$ and $\tau\ge0$. If $\mathcal S$
+  has the box guarantee $(\alpha,\tau)$ on all $K$-reduced graphs, then $\RS_K(\mathcal S)$ has
+  the box guarantee
+  \[
+    \Bigl(\alpha,\ 2\tau+\frac{64}{K-10}\Bigr)
+  \]
+  on all simple connected graphs with at least two vertices.
+\end{enumerate}
+\end{lemma}
+
+The map $\RS_K$ does not depend on $\alpha$ and $\tau$. Its output on a simple connected graph is
+in fact connected, so its price is its size. The proof is in \cref{sec:red-proof}, after the
+two operations of the reduction, contractions and splits, have been analyzed.
+
+\subsection{Contractions}\label{sec:red-contract}
+
+Vertex sets and edge sets of graphs come in a fixed order (that of the input), and ``first''
+refers to this order.
+
+\begin{definition}[Contraction]\label{def:red-contract}
+Let $G$ be a simple graph, $W\subseteq V(G)$ and $w\in W$. Let $\phi$ map every vertex of $W$ to
+$w$ and fix every other vertex. The \emph{contraction} $G/W$ has vertex set
+$(V(G)\setminus W)\cup\{w\}$. Every edge $ab$ of $G$ that is not inside $W$ gives the pair
+$\phi(a)\phi(b)$, which is not a loop; $G/W$ has one edge for each such pair, and its
+\emph{representative} is the first edge of $G$ that gives the pair.
+\end{definition}
+
+An edge of $G$ with no end in $W$ is its own representative. Several edges of $G$ give the same
+pair $wx$ when $x$ has several neighbors in $W$; only one of them is kept.
+
+\begin{lemma}[Contraction]\label{lem:red-contract}
+Let $G$ be a simple connected graph, let $W\subseteq V(G)$ be connected and proper, let $w\in W$,
+and let $G'=G/W$.
+\begin{enumerate}[label=(\alph*)]
+\item $G'$ is simple and connected and has $|V(G)|-|W|+1\ge2$ vertices.
+\item $\tsp(G')+\ell(W)\le\tsp(G)$.
+\item Let $F'$ be a connected partial solution of $G'$. Let $F_0$ be the partial solution of $G$
+  that gives the representative of every edge of $G'$ the multiplicity of that edge in $F'$, and
+  all other edges multiplicity $0$. Let $X$ be the set of vertices of $\partial W$ of odd degree
+  in $F_0$; let $X'=X$ if $|X|$ is even, and $X'=X\setminus\{x_0\}$ for the first vertex $x_0$ of
+  $X$ otherwise. Let $F_W$ attain $c_W(X')$. Then the \emph{lift} $F=F_0+F_W$ is a connected
+  partial solution of $G$ with
+  \[
+    \lvert\odd(F)\rvert\le\lvert\odd(F')\rvert\qquad\text{and}\qquad|F|\le|F'|+u(W).
+  \]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+We use two facts about degrees. Let $x\notin W$. An edge at $x$ is not inside $W$, and its image
+pair is at $x$; conversely, an image pair at $x$ comes only from edges at $x$, since
+$\phi^{-1}(x)=\{x\}$. Second, the edges of $G$ whose image pair is at $w$ are exactly those with
+one end in $W$ and one outside.
+
+(a) $G'$ has no loops and at most one edge per pair, so it is simple. Its vertex count is clear,
+and it is at least $2$ because $W$ is proper. For every edge $ab$ of $G$, the vertices $\phi(a)$
+and $\phi(b)$ are equal or adjacent in $G'$. So $\phi$ maps paths of $G$ to walks of $G'$, and
+$G'$ is connected because $G$ is and every vertex of $G'$ is its own image.
+
+(b) Let $F$ be a tour of $G$ with $|F|=\tsp(G)$, and write $F=F_{\mathrm{in}}+F_{\mathrm{out}}$,
+where $F_{\mathrm{in}}$ consists of the copies of edges inside $W$.
+
+First, $F_{\mathrm{in}}$ is admissible for $W$ ($\partial W\ne\emptyset$ as $G$ is connected and
+$W$ proper). It is inside $W$. A vertex $v\in W\setminus\partial W$ has all its edges inside $W$,
+so $\deg_{F_{\mathrm{in}}}(v)=\deg_F(v)$ is even; thus the odd vertices lie in $\partial W$. Let
+$v\in W$ and let $C$ be the set of vertices linked to $v$ by $F_{\mathrm{in}}$; then $C\subseteq
+W$. Suppose that $C\cap\partial W=\emptyset$. An edge of $\supp F$ with an end $c\in C$ is inside
+$W$, because $c\notin\partial W$; so it lies in $\supp F_{\mathrm{in}}$, and its other end lies in
+$C$. Hence no edge of $\supp F$ leaves $C$, and since $F$ is connected, $C=V(G)$, contradicting
+that $W$ is proper. So $|F_{\mathrm{in}}|\ge\ell(W)$.
+
+Second, let $F'$ be the partial solution of $G'$ in which every edge has the total multiplicity in
+$F_{\mathrm{out}}$ of the edges of $G$ with its pair. Then $|F'|=|F_{\mathrm{out}}|$. For
+$x\notin W$, every copy of $F$ at $x$ belongs to $F_{\mathrm{out}}$, so
+$\deg_{F'}(x)=\deg_F(x)$ is even by the first fact; then $\deg_{F'}(w)$ is even by the handshake
+lemma. If $F$ links $u$ and $v$, then $F'$ links $\phi(u)$ and $\phi(v)$: along a path in $\supp
+F$, an edge inside $W$ has both ends mapped to $w$, and any other edge is mapped to an edge of
+$\supp F'$. So $F'$ is a tour of $G'$, and
+$\tsp(G')\le|F_{\mathrm{out}}|=\tsp(G)-|F_{\mathrm{in}}|\le\tsp(G)-\ell(W)$.
+
+(c) Since $W$ is connected and $X'$ is an even subset of $\partial W\subseteq W$, the exact cost
+$c_W(X')$ is attained (\cref{lem:red-prices}\,(a)). The edges of $\supp F_0$ are representatives,
+so none of them is inside $W$.
+
+\emph{Size.} $|F_0|=|F'|$ and $|F_W|=c_W(X')\le u(W)$, as $X'\subseteq\partial W$ is even.
+
+\emph{Connectivity.} $F_W$ connects $W$, so $F$ links every vertex $a$ to $\phi(a)$. For an edge
+$xy$ of $\supp F'$ with representative $ab$, where $\phi(a)=x$ and $\phi(b)=y$, the edge $ab$ is
+in $\supp F_0$; so $F$ links $x$ and $y$. Since $F'$ connects $G'$, $F$ links $\phi(u)$ and
+$\phi(v)$ for all $u,v\in V(G)$, and therefore $u$ and $v$.
+
+\emph{Odd vertices.} For $x\notin W$, $\deg_{F_W}(x)=0$, and the copies of $F_0$ at $x$
+correspond to the copies of $F'$ at $x$ by the first fact; so $x$ is odd in $F$ if and only if it
+is odd in $F'$. A vertex $v\in W\setminus\partial W$ has all its edges inside $W$, so
+$\deg_{F_0}(v)=0$, and $\deg_{F_W}(v)$ is even because $v\notin X'$. For $v\in\partial W$,
+$\deg_{F_0}(v)$ is odd if and only if $v\in X$, and $\deg_{F_W}(v)$ is odd if and only if $v\in
+X'$. Hence $\odd(F)\cap W=X\triangle X'$, which is empty if $|X|$ is even and equals $\{x_0\}$
+otherwise. In the latter case $w$ is odd in $F'$: by the second fact, every copy of $F_0$ at a
+vertex of $W$ has exactly one end in $W$ and corresponds to one copy of $F'$ at $w$, so
+\[
+  \deg_{F'}(w)=\sum_{v\in W}\deg_{F_0}(v)\equiv|X|\equiv1\pmod 2.
+\]
+Thus $\lvert\odd(F)\cap W\rvert\le\lvert\odd(F')\cap\{w\}\rvert$, and with the vertices outside $W$,
+$\lvert\odd(F)\rvert\le\lvert\odd(F')\rvert$.
+\end{proof}
+
+\subsection{Splits}\label{sec:red-split}
+
+\begin{definition}[Splits and cheap sets]\label{def:red-split}
+Let $G$ be a graph and $K\ge0$ an integer.
+\begin{enumerate}[label=(\roman*)]
+\item A \emph{split} of $G$ is a triple $(S,A,B)$ of pairwise disjoint sets with union $V(G)$
+  such that $S$ is connected, $A$ and $B$ are nonempty, and no edge joins $A$ and $B$. It is a
+  \emph{$K$-split} if moreover $|S|\le5$, $|A|\ge K$ and $|B|\ge K$.
+\item A \emph{cheap set} (for $K$) is a connected proper set $W$ with $2\le|W|\le K+5$ and
+  $100\,u(W)\le131\,\ell(W)$.
+\end{enumerate}
+\end{definition}
+
+\begin{lemma}[Split]\label{lem:red-split}
+Let $G$ be a simple connected graph and $(S,A,B)$ a split of $G$. Let $G_A=G[A\cup S]$ and
+$G_B=G[B\cup S]$.
+\begin{enumerate}[label=(\alph*)]
+\item $G_A$ and $G_B$ are simple and connected, with $|A|+|S|$ and $|B|+|S|$ vertices.
+\item $\tsp(G_A)+\tsp(G_B)\le\tsp(G)+4(|S|-1)$.
+\item If $F_A$ and $F_B$ are connected partial solutions of $G_A$ and $G_B$, then $F=F_A+F_B$,
+  read as a partial solution of $G$, is connected,
+  $\lvert\odd(F)\rvert\le\lvert\odd(F_A)\rvert+\lvert\odd(F_B)\rvert$, and $|F|=|F_A|+|F_B|$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Induced subgraphs of simple graphs are simple. Let $a\in A$ and $b\in B$, and follow a path
+of $G$ from $a$ to $b$ up to its first vertex outside $A$. That vertex is adjacent to a vertex of
+$A$, so it is not in $B$; it is in $S$. Hence every vertex of $A$ is joined to $S$ in $G_A$, and
+$G_A$ is connected because $S$ is. It has at least two vertices because $A$ and $S$ are nonempty.
+The same holds for $G_B$.
+
+(b) Let $F$ be a tour of $G$ with $|F|=\tsp(G)$. Since no edge joins $A$ and $B$, every edge is
+inside $A\cup S$ or inside $B\cup S$, and an edge inside both is inside $S$. Let $F_1$ consist of
+the copies of edges inside $A\cup S$, and $F_2$ of the copies of edges inside $B\cup S$ but not
+inside $S$; then $F=F_1+F_2$. We show $\tsp(G_A)\le|F_1|+2(|S|-1)$.
+
+An edge at a vertex of $A$ is inside $A\cup S$, so $F_1$ contains every copy of $F$ at a vertex of
+$A$, and $\deg_{F_1}(a)=\deg_F(a)$ is even for $a\in A$. Hence $Y=\odd(F_1)$ is an even subset of
+$S$. Every $a\in A$ is linked to $S$ by $F_1$: let $C$ be the set of vertices linked to $a$ by
+$F_1$, and suppose $C\cap S=\emptyset$. Then $C\subseteq A$, as $F_1$ is inside $A\cup S$. Every
+edge of $\supp F$ with an end in $C$ has this end in $A$, so it lies in $\supp F_1$ and its other
+end lies in $C$. As $F$ is connected, $C=V(G)$, which contradicts $B\ne\emptyset$. By
+\cref{lem:red-prices}\,(a), applied to the connected set $S$, there is a partial solution $F_S$
+inside $S$ that connects $S$, has odd set $Y$, and has size at most $2(|S|-1)$. Then $F_1+F_S$ is
+a partial solution of $G_A$ without odd vertices; it is connected, since every vertex of $A$ is
+linked to $S$ by $F_1$ and $F_S$ connects $S$. So it is a tour of $G_A$, and
+$\tsp(G_A)\le|F_1|+2(|S|-1)$.
+
+The same argument applies to $G_B$ and $F_2$: an edge at a vertex of $B$ is inside $B\cup S$ and
+not inside $S$, so $F_2$ contains every copy of $F$ at a vertex of $B$. Hence
+$\tsp(G_B)\le|F_2|+2(|S|-1)$, and adding the two bounds proves (b).
+
+(c) Fix $s_0\in S$. $F_A$ links every vertex of $A\cup S$ to $s_0$, and $F_B$ links every vertex
+of $B$ to $s_0$; so $F$ is connected. For every $v$, $\deg_F(v)=\deg_{F_A}(v)+\deg_{F_B}(v)$, so
+an odd vertex of $F$ is odd in $F_A$ or in $F_B$. The sizes add.
+\end{proof}
+
+To find splits, the algorithm groups the components of $G-S$ with the following rule. Let
+$C_1,\dots,C_r$ be pairwise disjoint finite sets (the components) and $K\ge1$. The \emph{greedy
+rule} forms a candidate partition $(\mathcal P,\mathcal Q)$ of the components:
+\begin{itemize}
+\item if some $C_i$ has at least $K$ elements, $\mathcal P=\{C_i\}$ for the first such $i$, and
+  $\mathcal Q$ consists of the others;
+\item otherwise $\mathcal P=\{C_1,\dots,C_j\}$ for the least $j$ with $|C_1|+\dots+|C_j|\ge K$
+  ($j=r$ if there is none), and $\mathcal Q=\{C_{j+1},\dots,C_r\}$.
+\end{itemize}
+It \emph{accepts} if both groups have at least $K$ elements in total.
+
+\begin{lemma}[Greedy rule]\label{lem:red-greedy}
+Let $K\ge1$ and let $C_1,\dots,C_r$ be pairwise disjoint finite sets with
+$N=|C_1|+\dots+|C_r|\ge3K-2$. The greedy rule accepts if and only if the components can be
+partitioned into two groups with at least $K$ elements each; when it accepts, its candidate is
+such a partition.
+\end{lemma}
+
+\begin{proof}
+If the rule accepts, its candidate is such a partition. Conversely, suppose that such a partition
+exists. If some component has at least $K$ elements, let $C_i$ be the first one. If the other
+components had fewer than $K$ elements in total, a group not containing $C_i$ would have fewer
+than $K$ elements, and so would the complement of a group containing $C_i$; so no partition would
+exist. Hence the rule accepts. If every component has fewer than $K$ elements, then $N\ge K$
+implies that the prefix $C_1,\dots,C_j$ reaches $K$; its first $j-1$ components have fewer than
+$K$ elements in total and $C_j$ has at most $K-1$, so the prefix has at most $2K-2$ elements and
+the rest has at least $N-(2K-2)\ge K$. The rule accepts.
+\end{proof}
+
+\subsection{Graphs without cheap sets and splits}\label{sec:red-stop}
+
+The recursion stops at graphs with more than $3K+10$ vertices, no cheap set, and no $K$-split.
+We show that they are $K$-reduced.
+
+\begin{lemma}[No cut vertex]\label{lem:red-cut}
+Let $K\ge0$, and let $G$ be a simple connected graph with no cheap set and no $K$-split. Then $G$
+has no cut vertex.
+\end{lemma}
+
+\begin{proof}
+Suppose that $x$ and $y$ lie in different components of $G-v$, and let $C_x$ be the vertex set of
+the component of $x$. We claim that $|C_x|\ge K+5$. Otherwise let $W=C_x\cup\{v\}$. A path of $G$
+from $x$ to $y$ leaves $C_x$ through $v$, so $v$ has a neighbor in $C_x$ and $W$ is connected.
+Also $2\le|W|\le K+5$, $W$ is proper because $y\notin W$, and $\partial W=\{v\}$, since the
+neighbors of a vertex of $C_x$ lie in $C_x\cup\{v\}$ and $\partial W\ne\emptyset$. By
+\cref{lem:red-prices}\,(d), $u(W)\le\ell(W)$, so $100\,u(W)\le131\,\ell(W)$ and $W$ is a cheap
+set, a contradiction. By symmetry the component $C_y$ of $y$ also has at least $K+5$ vertices.
+Now $(\{v\},C_x,V(G)\setminus(C_x\cup\{v\}))$ is a split, as no edge leaves $C_x$ except to
+$v$, and its last part contains $C_y$. It is a $K$-split, a contradiction.
+\end{proof}
+
+\begin{lemma}[Small boundaries]\label{lem:smallbdry}
+Let $K\ge0$, and let $G$ be a simple connected graph with $n>3K+10$ vertices, no cheap set and no
+$K$-split. Let $W\subseteq V(G)$ be connected with $2|W|\le n$, and let $S\subseteq W$ be
+connected with $|S|\le5$ and $\partial W\subseteq S$. Then $|W|\le30$.
+\end{lemma}
+
+\begin{proof}
+Let $A=W\setminus S$ and $B=V(G)\setminus W$. If $A=\emptyset$, then $|W|=|S|\le5$. Otherwise
+$(S,A,B)$ is a split: an edge from $a\in A$ to a vertex outside $W$ would put $a$ in
+$\partial W\subseteq S$. Moreover $|B|=n-|W|\ge n/2>(3K+10)/2\ge K$. As $G$ has no $K$-split,
+$|A|<K$, and so $|W|\le|A|+|S|\le K+4$.
+
+We may assume $|W|\ge2$. Then $W$ is a connected proper set (as $B\ne\emptyset$) with
+$2\le|W|\le K+5$, and it is not cheap, so $131\,\ell(W)<100\,u(W)$. Also $\partial W\ne\emptyset$
+since $G$ is connected. By \cref{lem:red-prices}\,(d), $u(W)\le\ell(W)+2(|S|-1)\le\ell(W)+8$.
+Hence $131\,\ell(W)<100\,\ell(W)+800$, so $31\,\ell(W)<800$ and $\ell(W)\le25$. The forest bound
+(\cref{lem:red-prices}\,(c)) gives $|W|\le\ell(W)+|\partial W|\le25+|S|\le30$.
+\end{proof}
+
+\begin{corollary}[Stopping graphs are reduced]\label{cor:red-stop}
+Let $K\ge30$, and let $G$ be a simple connected graph with more than $3K+10$ vertices, no cheap
+set and no $K$-split. Then $G$ is $K$-reduced.
+\end{corollary}
+
+\begin{proof}
+\ref{it:red-simple} holds by assumption, \ref{it:red-cut} by \cref{lem:red-cut}, and
+\ref{it:red-bdry} by \cref{lem:smallbdry}. For \ref{it:red-cheap}, a connected proper set $W$ with
+$2\le|W|\le30\le K+5$ is not cheap, so $131\,\ell(W)<100\,u(W)$.
+\end{proof}
+
+\subsection{The algorithm and the proof of the reduction lemma}\label{sec:red-proof}
+
+Both searches and the exact leaves use the capped exact solver of \cref{lem:prelim-exact}. For a
+fixed cap $c_0$ it runs in polynomial time on every input. Given a graph $G$, a vertex set $W$
+with at most $c_0$ edges inside $W$, and a set $X\subseteq W$, it returns a partial solution of
+size $c_W(X)$ that is inside $W$, connects $W$ and has odd set $X$, or reports correctly that
+there is none; it answers ``none'' at once if more than $c_0$ edges lie inside $W$.
+
+\begin{lemma}[The two searches]\label{lem:red-search}
+Let $K\ge30$ and let $H$ be a simple connected graph with $m$ vertices.
+\begin{enumerate}[label=(\alph*)]
+\item The \emph{contraction search} goes through the vertex sets $W$ of $H$ with $|W|\le K+5$ and
+  returns the first one that is connected, satisfies $2\le|W|<m$, and passes the test
+  $100\,u(W)\le131\,\ell(W)$, with $\ell(W)$ and $u(W)$ computed by enumeration. It returns a
+  cheap set if $H$ has one, and nothing otherwise.
+\item The \emph{split search} goes through the vertex sets $S$ of $H$ with $|S|\le5$. At the first
+  nonempty connected $S$ at which the greedy rule, applied to the vertex sets of the components of
+  $H-S$, accepts with groups $\mathcal P$ and $\mathcal Q$, it returns
+  $(S,\bigcup\mathcal P,\bigcup\mathcal Q)$, which is a $K$-split. If $m\ge3K+3$ and it returns
+  nothing, then $H$ has no $K$-split.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Let $W$ be connected and proper with $|W|\le K+5$. Since $H$ is simple, at most
+$(K+5)(K+4)/2$ edges lie inside $W$; this is the cap. Since $H$ is connected,
+$\partial W\ne\emptyset$. By \cref{lem:red-prices}\,(b), $\ell(W)$ is the least size of an
+admissible vector in $\{0,1,2\}$ on the edges inside $W$, found by enumeration (admissibility is
+read off from the degrees and the component labels of the support). The value $u(W)$ is the
+largest of the values $c_W(X)$ over the even subsets $X$ of $\partial W$, each computed by the
+exact solver. So the test is exact, and the search returns precisely the first cheap set.
+
+(b) Let $S$ be connected with $|S|\le5$. The components of $H-S$ partition $V(H)\setminus S$, and
+no edge joins two of them. If the greedy rule accepts, $\bigcup\mathcal P$ and $\bigcup\mathcal Q$
+partition $V(H)\setminus S$, each has at least $K\ge1$ vertices, and no edge joins them; so the
+triple is a $K$-split. Conversely, let $(S,A,B)$ be a $K$-split. Each component of $H-S$ is
+connected and no edge joins $A$ and $B$, so each component lies in $A$ or in $B$; this groups
+the components into two groups with $|A|\ge K$ and $|B|\ge K$ vertices. They have
+$m-|S|\ge3K-2$ vertices in total, so by \cref{lem:red-greedy} the greedy rule accepts at $S$.
+Hence the search returns a split (at $S$ or at an earlier set).
+\end{proof}
+
+\paragraph{The algorithm.} Fix $K\ge30$ and a solver $\mathcal S$, and let $N_0=3K+10$. On an
+input graph $G$, the algorithm $\RS_K(\mathcal S)$ first checks that $G$ is simple and connected
+with at least two vertices; if not, it replaces $G$ by a fixed graph with a single edge (the
+output then does not matter). It returns $\Solve(G)$, where $\Solve(H)$, for a simple connected
+graph $H$ with $m\ge2$ vertices, is defined by the following recursion.
+\begin{enumerate}[label=(\arabic*)]
+\item \emph{Exact leaf.} If $m\le N_0$, return a minimum tour of $H$, computed by the exact
+  solver with $W=V(H)$, $X=\emptyset$ and cap $N_0^2$.
+\item \emph{Contraction.} Otherwise, if the contraction search returns a cheap set $W$, let $w$ be
+  its first vertex and $F'=\Solve(H/W)$, and return the lift of $F'$
+  (\cref{lem:red-contract}\,(c)), with $F_W$ computed by the exact solver with cap
+  $(K+5)(K+4)/2$.
+\item \emph{Split.} Otherwise, if the split search returns a $K$-split $(S,A,B)$, let
+  $F_A=\Solve(H[A\cup S])$ and $F_B=\Solve(H[B\cup S])$, and return $F_A+F_B$, read as a partial
+  solution of $H$.
+\item \emph{Reduced leaf.} Otherwise, return $\mathcal S(H)$ connected at its price.
+\end{enumerate}
+Every value is normalized before it is returned. The graphs on which $\Solve(H)$ calls itself
+are the \emph{children} of $H$. In the exact leaf, a partial solution inside $V(H)$ that connects
+$V(H)$ and has no odd vertex is a tour, so the exact solver returns a tour of size
+$c_{V(H)}(\emptyset)=\tsp(H)$; the cap suffices because $H$ has at most $N_0(N_0-1)/2$ edges.
+
+\begin{lemma}[Shape of the recursion]\label{lem:red-tree}
+Let $K\ge30$ and let $H$ be a simple connected graph with $m\ge2$ vertices. The children of $H$
+are simple and connected and have fewer than $m$ vertices, and the squares of their numbers of
+vertices add up to at most $m^2$. Their vertices are vertices of $H$, and they have at most as
+many edges as $H$.
+\end{lemma}
+
+\begin{proof}
+Leaves have no children. A contraction has the single child $H/W$, where $W$ is a cheap set, so
+it is connected and proper with $|W|\ge2$. By \cref{lem:red-contract}\,(a), $H/W$ is simple and
+connected with $m-|W|+1<m$ vertices; its edges correspond to their representatives, which are
+distinct edges of $H$. A split has the children $H[A\cup S]$ and $H[B\cup S]$, which are simple
+and connected by \cref{lem:red-split}\,(a). With $a=|A|$, $b=|B|$ and $s=|S|$ we have $m=a+b+s$,
+$a,b\ge K\ge30$ and $1\le s\le5$. Each child has fewer than $m$ vertices, and
+\[
+  (a+b+s)^2-(a+s)^2-(b+s)^2=2ab-s^2>0,
+\]
+since $s^2\le ab$. Induced subgraphs have at most as many edges as $H$.
+\end{proof}
+
+Let $p(m)=\max\{0,2m-K\}$, and for $\tau\ge0$ let $\beta=\max\{\tau,32/(K-10)\}$. Note that $p$
+is nondecreasing, $p(m)\le2m$, $p(m)\ge m$ for $m\ge K$, and $\beta\le\tau+32/(K-10)$.
+
+\begin{lemma}[Invariant]\label{lem:red-invariant}
+Let $K\ge30$, let $\alpha,\tau\in\mathbb{Q}$ with $131/100\le\alpha\le2$ and $\tau\ge0$, and
+suppose that $\mathcal S$ has the box guarantee $(\alpha,\tau)$ on all $K$-reduced graphs. For
+every simple connected graph $H$ with $m\ge2$ vertices, $F=\Solve(H)$ is a connected partial
+solution of $H$ with
+\[
+  \lvert\odd(F)\rvert\le\tau\,p(m)\qquad\text{and}\qquad|F|\le\alpha\tsp(H)+\beta\,p(m).
+\]
+\end{lemma}
+
+\begin{proof}
+By induction on $m$; by \cref{lem:red-tree} the children are simple connected graphs with fewer
+vertices, so the claim holds for them. Normalization keeps the support and the odd set and does
+not increase the size, so it suffices to prove the bounds before normalization. Write
+$T=\tsp(H)$.
+
+\emph{Exact leaf.} $F$ is a tour with $|F|=T$. As $\alpha\ge1$ and $\beta,p(m)\ge0$, both bounds
+hold.
+
+\emph{Reduced leaf.} Here $m>3K+10$, the contraction search found no cheap set, and the split
+search found no $K$-split, so by \cref{lem:red-search} and \cref{cor:red-stop} $H$ is $K$-reduced.
+So $F_0=\mathcal S(H)$ has $\lvert\odd(F_0)\rvert\le\tau m$ and
+$\price(F_0)\le\alpha T+\tau m$. Connecting at the price
+(\cref{lem:prelim-price}\ref{it:prelim-price-connect}) gives a connected $F$ with
+$\odd(F)=\odd(F_0)$ and $|F|=\price(F_0)$. Since $m\ge K$, $\tau m\le\tau p(m)$ and
+$\tau m\le\beta p(m)$.
+
+\emph{Contraction.} Let $H'=H/W$ with $m'=m-|W|+1\le m$ vertices, and $F'=\Solve(H')$. By
+\cref{lem:red-contract}\,(c) the lift $F$ is connected and, using induction, $p(m')\le p(m)$,
+$100\,u(W)\le131\,\ell(W)\le100\,\alpha\,\ell(W)$ and \cref{lem:red-contract}\,(b),
+\begin{gather*}
+  \lvert\odd(F)\rvert\le\lvert\odd(F')\rvert\le\tau\,p(m')\le\tau\,p(m),\\
+  |F|\le|F'|+u(W)\le\alpha\tsp(H')+\beta\,p(m')+\alpha\,\ell(W)\le\alpha T+\beta\,p(m).
+\end{gather*}
+
+\emph{Split.} Let $a,b,s$ be as in the proof of \cref{lem:red-tree}, and let $T_A,T_B$ be the
+optima of the children and $F_A,F_B$ their values. The numbers $a+s$, $b+s$ and $m$ are at least
+$K/2$, so
+\[
+  p(a+s)+p(b+s)=2(a+b+2s)-2K=p(m)-(K-2s).
+\]
+By \cref{lem:red-split}\,(c) $F$ is connected. Since $K-2s\ge K-10>0$,
+\[
+  \lvert\odd(F)\rvert\le\lvert\odd(F_A)\rvert+\lvert\odd(F_B)\rvert
+  \le\tau\bigl(p(a+s)+p(b+s)\bigr)\le\tau\,p(m).
+\]
+By \cref{lem:red-split}\,(b), $T_A+T_B\le T+4(s-1)$, and
+\[
+  |F|=|F_A|+|F_B|\le\alpha(T_A+T_B)+\beta\bigl(p(m)-(K-2s)\bigr)
+  \le\alpha T+4\alpha(s-1)+\beta\,p(m)-\beta(K-10).
+\]
+Finally $4\alpha(s-1)\le4\cdot2\cdot4=32$ and $\beta(K-10)\ge32$ by the choice of $\beta$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{lem:reduce}]
+(b) Let $G$ be a simple connected graph with $n\ge2$ vertices. Then $\RS_K(\mathcal S)$ returns
+$F=\Solve(G)$, and by \cref{lem:red-invariant} $F$ is connected, so $\price(F)=|F|$, and
+\begin{gather*}
+  \lvert\odd(F)\rvert\le\tau\,p(n)\le2\tau n\le\Bigl(2\tau+\frac{64}{K-10}\Bigr)n,\\
+  \price(F)\le\alpha\tsp(G)+\beta\,p(n)
+  \le\alpha\tsp(G)+\Bigl(\tau+\frac{32}{K-10}\Bigr)2n
+  =\alpha\tsp(G)+\Bigl(2\tau+\frac{64}{K-10}\Bigr)n.
+\end{gather*}
+
+(a) Checking whether the input is simple and connected takes polynomial time. Let $n$ be the
+number of vertices of the graph on which $\Solve$ is started. By
+\cref{lem:red-tree}, every node of the recursion is a simple connected graph, children have
+fewer vertices (so the depth is less than $n$), and with $\mu(H)=|V(H)|^2$ the children of every
+node $H$ have $1\le\mu<\mu(H)$ and total $\mu$ at most $\mu(H)$. If $N(H)$ denotes the number of
+nodes below and including $H$, induction gives
+\[
+  N(H)\le1+\sum_{H'}\mu(H')^2\le1+(\mu(H)-1)\sum_{H'}\mu(H')\le1+(\mu(H)-1)\mu(H)\le\mu(H)^2,
+\]
+the sums over the children $H'$ of $H$. So there are at most $n^4$ nodes. Every node has its
+vertices among those of the input and at most as many edges, so its encoding is polynomial in
+the input. At a node with $m$ vertices, the contraction search examines at most $(m+1)^{K+5}$
+vertex sets $W$. For each it computes $\ell(W)$ by an enumeration as in \cref{lem:prelim-exact},
+with the cap $(K+5)(K+4)/2$, and $u(W)$ by one call of the exact solver with the same cap for
+each of the at most $2^{K+5}$ even subsets of $\partial W$; the number of candidates in these
+enumerations is bounded in terms of $K$ alone, and each candidate is checked in polynomial time.
+The split search examines at most $(m+1)^5$ sets $S$, and for each computes the components of
+$H-S$ (\cref{lem:prelim-bfs}) and applies the greedy rule. Combining the values costs one call
+of the exact solver with the fixed cap $N_0^2$ or $(K+5)(K+4)/2$, one call of $\mathcal S$
+followed by connecting at the price, or a sum of two partial solutions. For fixed $K$ all of
+this is polynomial when $\mathcal S$ is. Because every value is normalized, it has one
+entry in $\{0,1,2\}$ per edge of its node, so the values passed up the recursion stay small; this
+normalization, the caps of the exact solver, and the replacement of invalid inputs by a fixed
+graph are the safeguards that make the running time polynomial on every input. The
+formalization evaluates the recursion with a generic evaluator of bounded trees, given one
+expansion step and one combination step, and the bounds above are its hypotheses.
+\end{proof}

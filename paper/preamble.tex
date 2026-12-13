@@ -1,0 +1,126 @@
+% Preamble for the paper. Input from main.tex.
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage[hypertexnames=false,colorlinks=true,linkcolor=blue!60!black,citecolor=green!40!black,urlcolor=blue!60!black]{hyperref}
+\usepackage[capitalise,nameinlink]{cleveref}
+
+\usepackage{thmtools}
+
+% Long typewriter names: allow some extra stretch rather than overfull lines.
+\setlength{\emergencystretch}{3em}
+
+% Theorem environments (shared numbering within sections). Declared with thmtools so that
+% cleveref names each one correctly despite the shared counter.
+\declaretheorem[numberwithin=section]{theorem}
+\declaretheorem[sibling=theorem]{lemma}
+\declaretheorem[sibling=theorem]{proposition}
+\declaretheorem[sibling=theorem]{corollary}
+\declaretheorem[sibling=theorem,style=definition]{definition}
+\declaretheorem[sibling=theorem,style=remark]{remark}
+% Unnumbered statements (informal versions in the introduction).
+\newtheorem*{theorem*}{Theorem}
+
+% Lean names, in typewriter. The argument is read as a string, so `_`, `^`, `$`, `&` and `~` print
+% as themselves (`#` does not: write \texttt{\#...}). Unlike \detokenize, the string is rescanned
+% with the UTF-8 bytes active, so the Unicode characters of Lean names below print correctly; each
+% carries its code point as ActualText, so copying a name from the PDF gives the Lean name.
+\usepackage{newunicodechar}
+\usepackage{accsupp}
+\newcommand{\leanuchar}[2]{\BeginAccSupp{method=hex,unicode,ActualText=#1}#2\EndAccSupp{}}
+\newunicodechar{₀}{\leanuchar{2080}{\textsubscript{0}}}
+\newunicodechar{₁}{\leanuchar{2081}{\textsubscript{1}}}
+\newunicodechar{₂}{\leanuchar{2082}{\textsubscript{2}}}
+\newunicodechar{₃}{\leanuchar{2083}{\textsubscript{3}}}
+\newunicodechar{α}{\leanuchar{03B1}{\ensuremath{\alpha}}}
+\newunicodechar{β}{\leanuchar{03B2}{\ensuremath{\beta}}}
+\newunicodechar{γ}{\leanuchar{03B3}{\ensuremath{\gamma}}}
+\newunicodechar{δ}{\leanuchar{03B4}{\ensuremath{\delta}}}
+\newunicodechar{ε}{\leanuchar{03B5}{\ensuremath{\varepsilon}}}
+\newunicodechar{ζ}{\leanuchar{03B6}{\ensuremath{\zeta}}}
+\newunicodechar{η}{\leanuchar{03B7}{\ensuremath{\eta}}}
+\newunicodechar{κ}{\leanuchar{03BA}{\ensuremath{\kappa}}}
+\newunicodechar{ν}{\leanuchar{03BD}{\ensuremath{\nu}}}
+\newunicodechar{ξ}{\leanuchar{03BE}{\ensuremath{\xi}}}
+\newunicodechar{σ}{\leanuchar{03C3}{\ensuremath{\sigma}}}
+\newunicodechar{τ}{\leanuchar{03C4}{\ensuremath{\tau}}}
+\newunicodechar{ℓ}{\leanuchar{2113}{\ensuremath{\ell}}}
+\newunicodechar{ℕ}{\leanuchar{2115}{\ensuremath{\mathbb{N}}}}
+\newunicodechar{ℚ}{\leanuchar{211A}{\ensuremath{\mathbb{Q}}}}
+\newunicodechar{ℝ}{\leanuchar{211D}{\ensuremath{\mathbb{R}}}}
+\newunicodechar{′}{\leanuchar{2032}{\ensuremath{'}}}
+\ExplSyntaxOn
+\tl_new:N \l__lean_name_tl
+\cs_new_protected:Npn \__lean_catcodes:
+  {
+    \char_set_catcode_other:N \\
+    \char_set_catcode_other:N \{
+    \char_set_catcode_other:N \}
+    \char_set_catcode_other:N \$
+    \char_set_catcode_other:N \&
+    \char_set_catcode_other:N \#
+    \char_set_catcode_other:N \^
+    \char_set_catcode_other:N \_
+    \char_set_catcode_other:N \%
+    \char_set_catcode_other:N \~
+  }
+\cs_new_protected:Npn \lean #1
+  {
+    \tl_set_rescan:Nnn \l__lean_name_tl { \__lean_catcodes: } {#1}
+    \texttt { \l__lean_name_tl }
+  }
+\ExplSyntaxOff
+\pdfstringdefDisableCommands{\def\lean#1{\detokenize{#1}}}
+
+% Numbers and sets.
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\abs}[1]{\left\lvert #1 \right\rvert}
+\newcommand{\one}{\mathbf{1}}
+
+% Graphs, tours and the objects of the proof.
+\DeclareMathOperator{\tsp}{tsp}
+\DeclareMathOperator{\odd}{odd}
+\DeclareMathOperator{\price}{price}
+\DeclareMathOperator{\eff}{eff}
+\newcommand{\OPT}{\mathrm{OPT}}
+
+% Notation of the sections.
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\chg}{\operatorname{ch}}
+\newcommand{\closeres}{\operatorname{close}}
+\newcommand{\cost}{\operatorname{cost}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\el}{\operatorname{el}}
+\newcommand{\Gh}{G^{+}}
+\newcommand{\gtn}{\operatorname{gt}}
+\newcommand{\jn}{\operatorname{join}}
+\newcommand{\LE}{\operatorname{LE}}
+\newcommand{\mbd}{\operatorname{bd}}
+\newcommand{\menu}{\operatorname{menu}}
+\newcommand{\mexc}{\operatorname{exc}}
+\newcommand{\mshare}{\operatorname{sh}}
+\newcommand{\nd}{\operatorname{nd}}
+\newcommand{\nrm}{\operatorname{norm}}
+\newcommand{\pos}{\operatorname{pos}}
+\newcommand{\real}{\operatorname{real}}
+\newcommand{\ReqSm}{\operatorname{ReqSm}}
+\newcommand{\ReqTop}{\operatorname{ReqTop}}
+\newcommand{\RS}{\mathrm{RS}}
+\newcommand{\Solve}{\mathrm{Solve}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\TCnet}{\operatorname{TC}}
+\newcommand{\tcres}{\operatorname{tc}}
+\newcommand{\val}{\operatorname{val}}

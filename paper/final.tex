@@ -1,0 +1,211 @@
+\section{Proof of the main theorem}\label{sec:final}
+
+We now combine the parts. Throughout this section $H$ is a simple connected graph with
+$n=|V(H)|\ge2$ vertices, $T=\tsp(H)$ and $D=T-n$. A tour visits all $n$ vertices and has even
+degrees, so $T\ge n$ and $D\ge0$; a doubled spanning tree is a tour with $2(n-1)$ edges, so
+$T\le2n$. A multiset $F$ of edges of $H$ is \emph{connected} if its support connects all vertices
+of $H$; then $c(F)=1$ and $\price(F)=|F|$.
+
+\begin{theorem}[Main theorem]\label{thm:main}
+There are a constant $\eps>0$ and a deterministic polynomial-time algorithm that, on every
+connected simple graph $G$ with at least two vertices, outputs a closed walk in $G$ that visits
+every vertex and has length at most $(4/3-\eps)\tsp(G)$.
+\end{theorem}
+
+\subsection{The constants}\label{sec:final-constants}
+
+The constants are chosen in the following order.
+\begin{enumerate}[label=(\arabic*)]
+\item \Cref{thm:six} provides $t_0,\sigma>0$, an integer $n_0$ and the six-cycle algorithm.
+  Put $t=\min(t_0,1/1000)$, $a=t/20$, $g=a/54$ and $q=g/200$.
+\item \Cref{thm:repair} at $q$ (note that $q$ is rational and $0<q<1/10$) provides an integer
+  $C\ge1$ and the repair algorithm. Put
+  \[
+    \delta=\frac{g}{4(84+320C)},\qquad \nu=\min\Bigl(\frac{\delta}{270},\frac g2,\sigma\Bigr),
+    \qquad \alpha=\frac43-\frac\nu2,\qquad \xi=\frac\nu4.
+  \]
+\item \Cref{thm:transfer} at the rational $\xi$ provides a rational $\eta_A>0$ and the transfer
+  algorithm. Put
+  \[
+    \eta=\frac{\eta_A}4,\qquad\zeta=\frac{\eta}{44},\qquad
+    K=\max\Bigl(30,\Bigl\lceil10+\frac{128}{\eta_A}\Bigr\rceil,n_0\Bigr).
+  \]
+\item \Cref{lem:reduce} at $K$ provides the reduction, \cref{prop:walkcover} at $\zeta$ the walk
+  cover, \cref{prop:sqfree} at $\delta$ the square-free $2$-matching, and \cref{thm:rounding} the
+  rounding algorithm, which does not depend on any constant.
+\end{enumerate}
+Finally $\eps=\nu/4$. No constant depends on a later one. We record the facts that the analysis
+uses; each is immediate from the definitions:
+\begin{equation}\label{eq:final-facts}
+\begin{gathered}
+  0<t\le\min(t_0,\tfrac1{1000}),\qquad 19a\le t,\qquad a=54g,\qquad 35q\le\tfrac g4,\qquad
+  (84+320C)\,\delta=\tfrac g4,\qquad\delta\le t,\\
+  0<\nu\le\tfrac{\delta}{270},\qquad\nu\le\tfrac g2,\qquad\nu\le\sigma,\qquad 39\zeta\le\eta,
+  \qquad \tfrac{131}{100}\le\alpha\le2.
+\end{gathered}
+\end{equation}
+For instance $35q=\frac{7}{40}g\le\frac g4$, $\delta\le g\le t$, and $\alpha\ge\frac43-\frac g4
+\ge\frac43-\frac{1}{4320000}$ because $g\le\frac1{1080000}$.
+
+\subsection{The reduced solver}\label{sec:final-solver}
+
+Let $\mathrm{WC}$ be the walk cover algorithm of \cref{prop:walkcover} at $\zeta$, $\mathrm{SQ}$
+the square-free $2$-matching algorithm of \cref{prop:sqfree} at $\delta$, $\mathrm{CC}$ the cycle
+cover algorithm of \cref{lem:cyclecover}, $\mathrm{Round}$ the rounding algorithm of
+\cref{thm:rounding} (in its walk and cycle versions), $\mathrm{Rep}$ the repair algorithm of
+\cref{thm:repair} at $q$, and $\mathrm{Six}$ the algorithm of \cref{thm:six}. For a $2$-matching
+$M$ let $F_M$ be the multiset of its edges (each edge of a cycle or a path once).
+
+\begin{definition}[The reduced solver]\label{def:final-solver}
+On a graph $H$ the reduced solver $S$ computes $M=\mathrm{SQ}(H)$ and the four candidates
+\begin{align*}
+  c_0&=\mathrm{Round}(H,\mathrm{WC}(H)) &&\text{(the walk cover, rounded)},\\
+  c_1&=\mathrm{Rep}\bigl(H,\mathrm{Round}(H,\mathrm{CC}(H,M))\bigr)
+    &&\text{(the cycle cover of $M$, rounded and repaired)},\\
+  c_2&=\mathrm{Rep}(H,F_M) &&\text{(the $2$-matching, repaired)},\\
+  c_3&=\mathrm{Six}(H,\mathcal S_M) &&\text{(a tour through the six-cycles $\mathcal S_M$ of $M$)}.
+\end{align*}
+A candidate $F$ \emph{passes the check} if it is connected and $|\odd(F)|\le\eta n$. The output
+is the first candidate of least size among those that pass the check, and a doubled spanning
+tree of $H$ if none does.
+\end{definition}
+
+The check is exact: $\eta$ is a fixed rational number $r/s$, and the test is
+$s\,|\odd(F)|\le r\,n$. The solver makes no case distinction; only its analysis does. Since the
+four algorithms run in polynomial time on every input, so does $S$: it runs them, computes the
+size, the support connectivity and the number of odd vertices of each answer, and selects.
+
+\begin{lemma}[Selection]\label{lem:final-select}
+Let $\alpha'\ge0$. If one of the candidates on $H$ passes the check and has size at most
+$\alpha'T+\eta n$, then $F=S(H)$ satisfies $|\odd(F)|\le\eta n$ and
+$\price(F)\le\alpha'T+\eta n$.
+\end{lemma}
+
+\begin{proof}
+Some candidate passes the check, so $F$ is a candidate that passes it and no larger than any
+other candidate that passes it. Hence $|\odd(F)|\le\eta n$, $F$ is connected, and
+$\price(F)=|F|\le\alpha'T+\eta n$.
+\end{proof}
+
+\begin{lemma}\label{lem:final-alpha}
+If $X\le\frac43T-\nu n+\eta n$ then $X\le\alpha T+\eta n$.
+\end{lemma}
+
+\begin{proof}
+$\alpha T=\frac43T-\frac\nu2T\ge\frac43T-\nu n$, since $T\le2n$.
+\end{proof}
+
+For a $2$-matching $M$ of $H$ with long cycles (\cref{sec:cov-cycle}), let $c$ be its number of
+cycles, $m$ its number of paths (a single vertex is a path), $p$ the number of its cycles of
+length five, $s=|\mathcal S_M|$ the number of its cycles of length six, $v_0$ the number of
+vertices on its paths, and $Y=\sum_Z(|Z|-6)$ over its cycles $Z$ of length at least seven.
+
+\begin{lemma}[Counting]\label{lem:final-count}
+Let $M$ be a $2$-matching of $H$ with long cycles. Then
+\begin{enumerate}[label=(\alph*)]
+\item\label{it:final-count-a} $\sum_Z|Z|+v_0=n$ and $\sum_Z|Z|+p=6c+Y$, the sums over the
+  cycles $Z$ of $M$;
+\item\label{it:final-count-b} $\sum_Z|Z|\le6s+5p+7Y$;
+\item\label{it:final-count-c} $\price(F_M)=n+2c+m-2$ and $|\odd(F_M)|\le2m$;
+\item\label{it:final-count-d} the six-cycles of $M$ are vertex-disjoint six-cycles of $H$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\ref{it:final-count-a} The cycles and paths partition $V(H)$. A cycle of length $j\ge5$
+contributes $j$ to $\sum_Z|Z|$, and $j+[j=5]=6+(j-6)_+$.
+\ref{it:final-count-b} A cycle of length $j$ contributes $j$ to the left and $5$, $6$ or at least
+$7(j-6)\ge j$ to the right, as $j=5$, $j=6$ or $j\ge7$.
+\ref{it:final-count-c} is \cref{lem:cov-price}. \ref{it:final-count-d} holds because the cycles
+of $M$ are cycles of $H$ with pairwise disjoint vertex sets.
+\end{proof}
+
+\begin{proposition}[The reduced solver]\label{prop:final-solver}
+On every reduced graph $H$ (\cref{def:reduced}, with the constant $K$ of
+\cref{sec:final-constants}) the output $F=S(H)$ satisfies $|\odd(F)|\le\eta n$ and
+$\price(F)\le\alpha T+\eta n$.
+\end{proposition}
+
+\begin{proof}
+A reduced graph is simple and connected and has $n>3K+10\ge100$ vertices, so the contracts of
+\cref{prop:walkcover,prop:sqfree,lem:cyclecover} apply, and so does \cref{thm:rounding}, since
+$K\ge30$. By \cref{lem:final-select,lem:final-alpha} it suffices to find a candidate that passes
+the check and has size at most $\frac43T-\nu n+\eta n$. Tours are connected and have no odd
+vertices, so they pass the check. We use the facts \eqref{eq:final-facts} throughout.
+
+\emph{Case 1: $D\ge\delta n$.} Let $W=\mathrm{WC}(H)$, a walk cover with $h\le\zeta n$ defects
+and total length $L\le T+\zeta n$. By \cref{thm:rounding}, $c_0$ is connected,
+$|\odd(c_0)|\le16h\le16\zeta n\le\eta n$, and
+\[
+  |c_0|\le\tfrac43L+37h-\tfrac{L-n}{270}=\tfrac{359}{270}L+\tfrac{n}{270}+37h.
+\]
+The right-hand side increases with $L$, so
+\[
+  |c_0|\le\tfrac{359}{270}(T+\zeta n)+\tfrac n{270}+37\zeta n
+  \le\tfrac43T-\tfrac{D}{270}+39\zeta n\le\tfrac43T-\tfrac{\delta n}{270}+\eta n
+  \le\tfrac43T-\nu n+\eta n.
+\]
+
+In the remaining cases $D<\delta n$. Let $M=\mathrm{SQ}(H)$. By \cref{prop:sqfree}, $M$ is a
+$2$-matching of $H$ with long cycles and $m\le D+\delta n<2\delta n$ paths.
+
+\emph{Case 2: $D<\delta n$ and $p\ge an$.} Let $Z=\mathrm{CC}(H,M)$. By \cref{lem:cyclecover},
+$Z$ is a cycle cover with $h=m$ defects, total length $L\le n+3m$ and $p$ pentagons. By
+\cref{thm:rounding}, $u=\mathrm{Round}(H,Z)$ is connected, $|\odd(u)|\le16m$ and
+$|u|\le\frac43L+37m-\frac p{54}\le\frac43n+41m-\frac p{54}$. By \cref{thm:repair}, $c_1$ is a tour
+with
+\[
+  |c_1|\le|u|+D+35qn+10C\cdot16m\le\tfrac43n+D+(41+160C)m-\tfrac p{54}+35qn.
+\]
+Here $\frac43n+D\le\frac43T$ since $D\ge0$; $(41+160C)m\le(82+320C)\delta n\le\frac g4n$;
+$\frac p{54}\ge\frac{an}{54}=gn$; and $35qn\le\frac g4n$. So $|c_1|\le\frac43T-\frac g2n\le
+\frac43T-\nu n$.
+
+\emph{Case 3: $D<\delta n$, $p<an$ and $Y+v_0\ge2an$.} By
+\cref{lem:final-count}\ref{it:final-count-a}, $6c=n-v_0+p-Y$, so
+$2c=\frac13\bigl(n+p-(Y+v_0)\bigr)\le\frac n3-\frac{an}3$. By
+\cref{lem:final-count}\ref{it:final-count-c} and \cref{thm:repair}, $c_2$ is a tour with
+\[
+  |c_2|\le(n+2c+m-2)+D+35qn+10C\cdot2m\le\tfrac43n+D-\tfrac{an}3+(1+20C)m+35qn.
+\]
+As before $\frac43n+D\le\frac43T$, $(1+20C)m\le(2+40C)\delta n\le\frac g4n$ and
+$35qn\le\frac g4n$, while $\frac{an}3=18gn$. So $|c_2|\le\frac43T-17gn\le\frac43T-\nu n$.
+
+\emph{Case 4: $D<\delta n$, $p<an$ and $Y+v_0<2an$.} By
+\cref{lem:final-count}\ref{it:final-count-a} and~\ref{it:final-count-b},
+\[
+  6s\ge n-v_0-5p-7Y\ge n-7(Y+v_0)-5p>n-14an-5an=(1-19a)n\ge(1-t)n\ge(1-t_0)n,
+\]
+and $T=n+D<(1+\delta)n\le(1+t_0)n$. Moreover $n>3K+10>n_0$, and by
+\cref{lem:final-count}\ref{it:final-count-d} the six-cycles of $M$ are vertex-disjoint six-cycles
+of $H$. So \cref{thm:six} applies: $c_3$ is a tour with
+$|c_3|\le(\frac43-\sigma)n\le\frac43T-\sigma n\le\frac43T-\nu n$.
+\end{proof}
+
+\subsection{Proof of \texorpdfstring{\cref{thm:main}}{the main theorem}}\label{sec:final-proof}
+
+By \cref{prop:final-solver}, the reduced solver $S$ has the box guarantee $(\alpha,\eta)$ on
+every reduced graph, and $\frac{131}{100}\le\alpha\le2$. By \cref{lem:reduce}, the transformed
+solver $S'$ obtained from $S$ by the reduction runs in polynomial time and has the box guarantee
+$(\alpha,2\eta+\frac{64}{K-10})$ on every simple connected graph with at least two vertices.
+Since $K\ge10+\frac{128}{\eta_A}$ we have $\frac{64}{K-10}\le\frac{\eta_A}2$, and
+$2\eta=\frac{\eta_A}2$, so $S'$ has the box guarantee $(\alpha,\eta_A)$ on these graphs. By
+\cref{thm:transfer} at $\xi$, which applies because $1\le\alpha\le2$, the transfer algorithm
+around $S'$ runs in polynomial time and outputs on every simple connected graph with at least
+two vertices a tour of size at most
+\[
+  (\alpha+\xi)\,T=\Bigl(\frac43-\frac\nu2+\frac\nu4\Bigr)T=\Bigl(\frac43-\eps\Bigr)T.
+\]
+
+The algorithm of \cref{thm:main} reads the input graph $G$, runs the transfer algorithm around
+$S'$ on it, and turns the resulting tour, a connected multigraph with even degrees, into a closed
+walk that traverses each of its edges once (\cref{lem:euler}). The walk visits every vertex,
+since the tour is connected and spanning, and its length is the size of the tour, at most
+$(4/3-\eps)\tsp(G)$. Each step runs in polynomial time. \qed
+
+\begin{remark}
+The six-cycle theorem enters only in Case~4, the repair theorem only in Cases~2 and~3, and the
+walk cover only in Case~1. The value of $\eps$ is governed by $\nu$, hence by the constant $C$ of
+the repair theorem, by $\sigma$ and $t_0$ of the six-cycle theorem, and by the factor $270$ in the
+saving of the walk case of \cref{thm:rounding}.
+\end{remark}

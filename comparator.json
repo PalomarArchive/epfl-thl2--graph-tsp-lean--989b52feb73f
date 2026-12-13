@@ -1,0 +1,12 @@
+{
+  "challenge_module": "GraphicTSP.Challenge",
+  "solution_module": "GraphicTSP.Solution",
+  "theorem_names": [
+    "GraphicTSP.approximation"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

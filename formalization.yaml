@@ -1,0 +1,218 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "A (4/3 − ε)-approximation for graphic TSP"
+  description: >-
+    Graphic TSP asks for a shortest closed walk that visits every vertex of a connected graph. This
+    formalization proves that there are an absolute constant ε > 0 and a deterministic
+    polynomial-time algorithm that outputs, on every connected simple graph with at least two
+    vertices, a closed walk visiting every vertex of length at most (4/3 − ε) times the optimum
+    (GraphicTSP.approximation). Before, ratios below 4/3 were known only for restricted classes such
+    as cubic graphs, and the best ratio on all graphs was 89/64, relative to the subtour relaxation;
+    the result compares with an optimal tour, not with the relaxation. The algorithm reduces general
+    graphs to large two-connected graphs without small separators or cheap contractions, computes
+    four candidate solutions with few odd-degree vertices (roundings of a cover by closed walks and
+    of a cover by the cycles of a square-free 2-matching, the 2-matching itself, and a tour through
+    its six-cycles), keeps the cheapest that passes a check, and turns it into a tour by a transfer
+    argument. The formalization proves all of this, including Edmonds' weighted matching algorithm
+    with weights in binary, minimum joins, disjoint paths between a bounded number of terminals and
+    Euler tours. Polynomial time is that of CSLib's multitape Turing machines, with cslib-frontier's
+    tools. The result is by Rares-Darius Buhai, David Steurer and Ola Svensson. It builds on an
+    unpublished 2013 note by Steurer and Svensson on subcubic graphs; prompted by Buhai, GPT-5.6 Sol
+    (OpenAI) proved the subcubic case from the note and GPT-6.3 Astra (OpenAI) the general case, and
+    Claude Opus 5.5 (Anthropic) formalized the result and wrote the paper as a prose account of the
+    formal proof.
+  authors:
+    - "Rares-Darius Buhai"
+    - "David Steurer"
+    - "Ola Svensson"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Rares-Darius Buhai"
+
+classification:
+  arxiv: ["cs.DS", "cs.DM", "math.CO"]
+  msc2020: ["68W25", "90C27", "05C45", "05C70", "05C38", "68R10"]
+
+sources:
+  - title: >-
+      A (4/3 − ε)-approximation for graphic TSP (the paper in paper/ of this repository)
+    type: original-proof
+    relationship: other
+    location: "paper/main.pdf in this repository"
+    note: >-
+      The result is first presented here; Section 1.2 of the paper explains how it came about.
+      Starting from the note of Steurer and Svensson (next source), GPT-5.6 Sol (OpenAI) proved the
+      subcubic case and GPT-6.3 Astra (OpenAI) the general case. The subcubic manuscript is not
+      published; the general one is the next source. Claude Opus 5.5 (Anthropic) formalized the
+      result and then wrote the paper as a prose account of the formal proof.
+  - title: "A strict improvement on four thirds for graphic TSP"
+    type: other
+    location: "manuscript/graphic_tsp_strict.pdf in this repository (source alongside)"
+    relationship: other
+    note: >-
+      The informal manuscript of GPT-6.3 Astra (OpenAI), prompted by Rares-Darius Buhai, for the
+      general case; the formalization started from it. Included unchanged.
+  - title: "Unpublished note"
+    authors: ["D. Steurer", "O. Svensson"]
+    type: other
+    location: "Unpublished (2013)"
+    relationship: background
+    note: >-
+      Partial progress on a (4/3 − ε)-approximation for graphic TSP on subcubic graphs, based on a
+      sum-of-squares relaxation; the starting point of this work. Cited in the paper as [SS13].
+  - title: "Worst-case analysis of a new heuristic for the travelling salesman problem"
+    authors: ["N. Christofides"]
+    type: paper
+    location: >-
+      Technical Report 388, Graduate School of Industrial Administration, Carnegie Mellon
+      University (1976)
+    relationship: background
+    note: "The 3/2-approximation for metric TSP, found independently by Serdyukov."
+  - title: "On some extremal walks in graphs"
+    authors: ["A. I. Serdyukov"]
+    type: paper
+    location: "Upravlyaemye Sistemy 17 (1978), 76–79"
+    relationship: background
+    note: "The 3/2-approximation for metric TSP, found independently by Christofides."
+  - title: "Removing and adding edges for the traveling salesman problem"
+    authors: ["T. Mömke", "O. Svensson"]
+    type: paper
+    location: "J. ACM 63 (2016), Article 2"
+    relationship: background
+    note: "Ratio 1.461 for graphic TSP."
+  - title: "13/9-approximation for graphic TSP"
+    authors: ["M. Mucha"]
+    type: paper
+    location: "Theory Comput. Syst. 55 (2014), 640–657"
+    relationship: background
+  - title: >-
+      Shorter tours by nicer ears: 7/5-approximation for the graph-TSP, 3/2 for the path version,
+      and 4/3 for two-edge-connected subgraphs
+    authors: ["A. Sebő", "J. Vygen"]
+    type: paper
+    location: "Combinatorica 34 (2014), 597–629"
+    relationship: background
+  - title: "Approximating graphic TSP by b-matchings"
+    authors: ["S. Gupta", "M. Sohrabi", "L. Tunçel"]
+    type: paper
+    location: "arXiv:2611.13585 (2026)"
+    relationship: background
+    note: "Ratio 89/64 for graphic TSP, the best previously known on all graphs."
+  - title: "The traveling salesman problem on cubic and subcubic graphs"
+    authors: ["S. Boyd", "R. Sitters", "S. van der Ster", "L. Stougie"]
+    type: paper
+    location: "Math. Program. 144 (2014), 227–245"
+    relationship: background
+    note: "Ratio 4/3 on 2-connected subcubic graphs."
+  - title: "Paths, trees, and flowers"
+    authors: ["J. Edmonds"]
+    type: paper
+    location: "Canad. J. Math. 17 (1965), 449–467"
+    relationship: background
+    note: "The blossom algorithm, which the formalization proves in its weighted version."
+  - title: "Maximum matching and a polyhedron with 0,1-vertices"
+    authors: ["J. Edmonds"]
+    type: paper
+    location: "J. Res. Nat. Bur. Standards Sect. B 69B (1965), 125–130"
+    relationship: background
+    note: "Weighted perfect matching with a dual certificate, which the formalization proves."
+  - title: "Matching, Euler tours and the Chinese postman"
+    authors: ["J. Edmonds", "E. L. Johnson"]
+    type: paper
+    location: "Math. Program. 5 (1973), 88–124"
+    relationship: background
+    note: "Minimum joins, which the formalization proves, with signed weights and fixed edges."
+  - title: "A PTAS for weighted triangle-free 2-matching"
+    authors: ["M. Bosch-Calvo", "F. Grandoni", "Y. Kobayashi", "T. Noguchi"]
+    type: paper
+    location: "arXiv:2603.09144 (2026)"
+    relationship: background
+    note: >-
+      An approximation scheme for triangle-free 2-matchings. The proof needs additive guarantees,
+      and the formalization proves its own local search for weighted triangle-free and square-free
+      2-matchings.
+  - title: "A simple PTAS for square-free 2-matching"
+    authors: ["T. Noguchi", "T. Terao"]
+    type: paper
+    location: "arXiv:2612.02081 (2026)"
+    relationship: background
+
+related_formalizations: []
+
+status:
+  scope: >-
+    The main theorem of the paper (Theorem 11.1) is formalized and proved as
+    GraphicTSP.approximation. The formalization also proves the results the paper cites: Edmonds'
+    weighted perfect matching algorithm with weights in binary and a dual certificate, minimum joins
+    with signed weights, Menger-type disjoint paths between a bounded number of terminals, Euler
+    tours, and the polynomial running time of every step. Nothing is assumed. Polynomial time is
+    measured on CSLib's deterministic multitape Turing machines, with the input graph given by its
+    adjacency bits and the output a list of vertex numbers.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+
+automation:
+  methods:
+    - method: other
+      models: ["GPT-5.6 Sol (OpenAI)", "GPT-6.3 Astra (OpenAI)"]
+      framework: "n/a"
+      tool_setup: >-
+        Prompted by Rares-Darius Buhai, GPT-5.6 Sol obtained the subcubic case from the 2013 note
+        of Steurer and Svensson, and GPT-6.3 Astra, given the subcubic result, obtained the general
+        case, in informal manuscripts. The general one is in manuscript/ of this repository; the
+        subcubic one is not published.
+      cost:
+        spend_usd: "not tracked"
+      prompting_notes: "n/a"
+    - method: agent
+      models: ["Claude Opus 5.5 (Anthropic)"]
+      framework: "Claude Code"
+      tool_setup: >-
+        Claude agents formalized the manuscripts in Lean 4 with the Lean toolchain, Mathlib, CSLib
+        and cslib-frontier, filling gaps and in places changing the arguments or strengthening the
+        statements, and then wrote the paper as a prose account of the formal proof.
+      cost:
+        spend_usd: "not tracked"
+      prompting_notes: "n/a"
+  spend_usd: "not tracked"
+  notes: >-
+    Starting from an unpublished 2013 note of David Steurer and Ola Svensson, and prompted by
+    Rares-Darius Buhai, GPT-5.6 Sol (OpenAI) proved the subcubic case and GPT-6.3 Astra (OpenAI) the
+    general case informally. Claude Opus 5.5 (Anthropic) formalized the result in Lean, filling gaps
+    and in places changing the arguments, and wrote the paper as a prose account of the formal
+    proof.
+
+fidelity:
+  divergences: >-
+    None in the statement: the main theorem of the paper is that of GraphicTSP/Challenge.lean. The
+    paper's sections state the contracts of the parts of the proof (the Spec.lean propositions) and
+    prove them, following the Lean proofs, with the same constants. The paper gives routine
+    verifications in brief and cites standard results that the formalization proves;
+    GraphicTSP/README.md and Appendix A of the paper describe the correspondence.
+
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: >-
+    Rares-Darius Buhai reviewed and approved the formal statement in GraphicTSP/Challenge.lean and
+    checked with lake comparator that the proof establishes it. The proofs themselves are checked
+    by Lean's kernel, and lake comparator checks that they prove exactly this statement with the
+    standard axioms. No person has independently
+    refereed the paper or the proofs.
+
+alignment:
+  namespace: "GraphicTSP"
+  statements:
+    - source: "Theorem 11.1 (Main theorem)"
+      lean: "GraphicTSP.approximation"
+      module: "GraphicTSP.Challenge"
+      status: "proved"
+      note: "Proved in GraphicTSP.Solution."
+
+acknowledgements: >-
+  Built on Mathlib, CSLib and cslib-frontier. The binary encodings in Background/Encoding.lean are
+  adapted from cslib-frontier's comparator statements by Christian Reitwiessner and Samuel
+  Schlesinger.

@@ -1,0 +1,46 @@
+name = "graph-tsp-lean"
+version = "0.1.0"
+keywords = ["math"]
+license = "Apache-2.0"
+defaultTargets = ["GraphicTSP"]
+
+[leanOptions]
+pp.unicode.fun = true # pretty-prints `fun a ↦ b`
+autoImplicit = false
+relaxedAutoImplicit = false
+weak.linter.mathlibStandardSet = true
+maxSynthPendingDepth = 3
+
+# Mathlib, at the commit cslib-frontier pins, so that one checkout serves both.
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "31ce06eaadf4a200c0e1407c5f10953cf606b8f8"
+
+# cslib-frontier (formerly complexitylib): complexity theory and algorithms, with machine models,
+# P, NP, BPP, reductions, and the `polytime` tactic. Built on CSLib, at the version it pins.
+[[require]]
+name = "cslib-frontier"
+git = "https://github.com/cslib-community/cslib-frontier"
+rev = "419e4b1f11502d02c38493d17e5b72c254f5b9da"
+
+# Remote cache of cslib-frontier's build outputs, which `scripts/get-cache.sh` reads, besides
+# Mathlib's own. It keeps the library's former name, complexitylib.
+[[cache_service]]
+name = "complexitylib"
+kind = "s3"
+artifactEndpoint = "https://storage.googleapis.com/complexitylib-lake-cache/a0"
+revisionEndpoint = "https://storage.googleapis.com/complexitylib-lake-cache/r0"
+
+# Binary encodings of inputs and outputs. Mathlib's header check demands Mathlib-style copyright
+# lines, which this repository doesn't use.
+[[lean_lib]]
+name = "Background"
+globs = ["Background.*"]
+leanOptions = { weak.linter.style.header = false }
+
+# Graphic TSP below 4/3 on connected graphs: a polynomial-time (4/3 - ε)-approximation.
+[[lean_lib]]
+name = "GraphicTSP"
+globs = ["GraphicTSP.*"]
+leanOptions = { weak.linter.style.header = false }

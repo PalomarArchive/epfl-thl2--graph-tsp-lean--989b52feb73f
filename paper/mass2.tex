@@ -1,0 +1,891 @@
+\section{Saving on repeated visits and in small pieces}\label{sec:mass2}
+
+This section supplies the candidates of the menu of \cref{sec:mass1} that save at two kinds of
+units, and proves the statements \ref{it:mass1-split}--\ref{it:mass1-small} of
+\cref{sec:mass1-menu}. The first kind are the units whose walk visits a vertex more than once.
+We split such a walk into closed walks with distinct vertices (\cref{lem:splitwalk}); the one
+shape where this does not save enough, a cycle with a doubled pendant edge, gets three separate
+constructions (\cref{lem:pendant}). The second kind are the small roots, whose pieces have at
+most thirty vertices. There the algorithm computes exact tables of the pieces and reruns the pass
+inside the subtree, and meets the small-subtree requirement at the root
+(\cref{lem:smallpieces,lem:smallsubtree}).
+
+\subsection{Setting}\label{sec:mass2-setting}
+
+We keep the setting and the notation of \cref{sec:mass1}: $K\ge30$, $G$ is reduced with parameter
+$K$, $\mathcal C$ is a cover of the walk case or of the cycle case, $\Gh$ is the host graph and
+the tree of blocks satisfies (B1)--(B6) of \cref{sec:mass1-units}. Results, their budgets $\beta$
+and effective budgets $\eff$, and groups are those of \cref{def:blk-result,def:blk-group}. For a
+nonroot unit $w$ and a list $\Gamma$ of groups admissible at $w$ (\cref{def:mass1-admissible}) we
+write $F=\chg(\Gamma)$, use unit networks for $(w,\Gamma)$, the combination $N\oplus\Gamma$
+(\cref{def:mass1-combine,lem:mass1-combine}), the closing $\closeres$ (\cref{lem:mass1-close}),
+the normalization $\nrm$, the mixture $r_1\triangleleft r_2$ of two results of type (A), and the
+requirements $\ReqTop$ and $\ReqSm$ (\cref{def:mass1-req}). Inner units, small roots and top units
+are as in \cref{def:mass1-classes}, and marked units as in \cref{def:mass1-shares}.
+
+\paragraph{Units.} A unit $u$ has the closed walk $x_0\to x_1\to\dots\to x_{k-1}\to x_0$ with
+steps $e_0,\dots,e_{k-1}$, where $e_i$ is the fixed edge of $\Gh$ of the step from $x_i$ to
+$x_{i+1}$ (indices modulo $k$); $V(u)$, $n_v$ and $d=k-n_v$ are as in \cref{sec:mass1-units}. By
+\cref{lem:mass1-unitfacts}, the steps of a nonexceptional unit are edges of $G$ and no step is a
+loop; in the walk case it has $n_v\ge4$, and in the cycle case it is a cycle of $G$ of length
+$k\ge5$, so $d=0$. The \emph{kids} of $u$ are the kids of its child blocks. We write
+$L_u=L(W_u)$, so that $L_u=k+\sum_yL_y$ over the kids $y$ of $u$ by \eqref{eq:mass1-piece}, and
+$\mu_u\in\{0,1\}$ for the indicator that some descendant of $u$ is marked; thus $\mu_u=1$ if and
+only if $u$ is marked or $\mu_y=1$ for some kid $y$.
+
+If $u$ is not the root, the outer incidences of $W_u$ have their ports in $V(u)$, and their ports
+are exactly the vertices of $\partial W_u$; if $|W_u|\ge2$ there are at least two of them (B6).
+For a connected set $W$ we use the exact costs $c_W(X)$ and the prices $u(W)$ and $\ell(W)$ of
+\cref{def:red-prices}. A \emph{prescription} of $W$ is a set $X\subseteq\partial W$ of even size,
+so $u(W)$ is the largest $c_W(X)$ over the prescriptions. Artificial edges join actual vertices of
+one exceptional unit, so if no descendant of $u$ is exceptional, then no artificial edge has an end
+in $W_u$: the outer incidences of $W_u$ are the edges of $G$ leaving $W_u$, and multisets of edges
+of $\Gh$ inside $W_u$ are multisets of edges of $G$. In this case we compute $c_{W_u}$ in $G$.
+
+\paragraph{The small requirement.} Inside a small subtree we use the following form of $\ReqSm$.
+A result $r$ meets the \emph{small requirement at $(B,\mu)$}, for a number $B$ and
+$\mu\in\{0,1\}$, if $\eff(r)\le B-\frac\mu9$, and, in the cycle case with $\mu=0$, $r$ has type
+(A). For a small root $w$ without exceptional descendants, $\ReqSm(w,r)$ is the small requirement
+at $(\frac43L_w,\mu_w)$.
+
+\paragraph{The ring outcome.} The ring algorithm of \cref{sec:ring} receives a host, a simple cycle
+$Z$ of the host of length $k\ge4$, groups valid at $V(Z)$ with pairwise disjoint vertex sets
+avoiding $V(Z)$, the edges leaving the union $W$ of $V(Z)$ and the vertex sets of the groups as
+incidences, with ports on $Z$, and a tag. Let $F$ be the total charge of the groups. We recall its
+outcome (\cref{thm:ring-outcome}), of which (R1) and (R2) of \cref{sec:mass1-menu} are a
+part. Every candidate is valid for $W$ in the host, with the given
+incidences, and there is $F'\le F$ such that, with $B'=\frac43k+F'$:
+\begin{enumerate}[label=(O\arabic*)]
+\item\label{it:mass2-O1} some candidate of type (A) has network value at most $B'-\frac43$;
+\item\label{it:mass2-O2} either some candidate of type (A) has a closed solution of size at most
+  $B'-2$, or there is an integer $C$ with $B'-C\in\{\frac43,\frac53\}$ such that
+  \begin{enumerate}[label=(\alph*)]
+  \item\label{it:mass2-O2a} some candidate of type (A) has a closed solution of size at most $C$;
+  \item\label{it:mass2-O2b} if $k\ge6$ and the incidences have at least two distinct ports, some
+    candidate of type (S) or (P) has $\beta\le B'$;
+  \item\label{it:mass2-O2c} if $k\le5$, the \emph{row facts} hold: $c_W(X)\le C$ for every
+    even set $X$ of ports, $c_W(\{p,q\})\le C-1$ for every two ports $p,q$ consecutive on $Z$,
+    and $B'-C=\frac43$ only if $k=4$ (the costs taken in the host).
+  \end{enumerate}
+\end{enumerate}
+By \ref{it:mass2-O1} and the first case of \ref{it:mass2-O2}, the mixture of the two candidates
+has $\beta\le B'$. For a unit $u$ with $d=0$ and $\Gamma$ admissible at $u$, the
+ring input of \cref{sec:mass1-menu} is of this kind, with the host $\Gh$, the cycle of $u$, the
+groups of $\Gamma$, the outer incidences of $W_u$ and $F=\chg(\Gamma)$.
+
+\subsection{Walks with repeated vertices}\label{sec:mass2-split}
+
+\paragraph{The cycle decomposition.}
+Let $\pi=(x_0,\dots,x_{k-1})$ be a closed walk with steps $e_0,\dots,e_{k-1}$ and
+$x_i\ne x_{i+1}$ for all $i$. If its vertices are distinct, its \emph{cycle decomposition}
+$\mathcal D(\pi)$ is $(\pi)$. Otherwise let $b$ be the least index with
+$x_b\in\{x_0,\dots,x_{b-1}\}$ and $a<b$ the index with $x_a=x_b$. Then $\mathcal D(\pi)$ consists
+of the closed walk $(x_a,\dots,x_{b-1})$ with steps $e_a,\dots,e_{b-1}$, followed by
+$\mathcal D(\pi')$ for the closed walk $\pi'=(x_0,\dots,x_{a-1},x_b,\dots,x_{k-1})$ with steps
+$e_0,\dots,e_{a-1},e_b,\dots,e_{k-1}$. The elements of $\mathcal D(\pi)$ are its
+\emph{constituents}.
+
+\begin{lemma}\label{lem:mass2-decomp}
+The constituents of a closed walk $\pi$ as above are closed walks of length at least two with
+distinct vertices: each is a \emph{$2$-cycle} (an edge traversed there and back) or a cycle. Their
+steps partition the steps of $\pi$, so their lengths add up to $k$; their vertices lie in $V(\pi)$,
+and their steps connect $V(\pi)$. If some vertex of $\pi$ is repeated, there are at least two
+constituents.
+\end{lemma}
+
+\begin{proof}
+By the choice of $b$, the vertices $x_0,\dots,x_{b-1}$ are distinct, so the cut-out walk has
+distinct vertices; it is closed because $x_b=x_a$, and $b-a\ge2$ because $x_{a+1}\ne x_a$. The
+remaining walk $\pi'$ is closed, since its step $e_{a-1}$ (or $e_{k-1}$ if $a=0$) now ends at
+$x_b=x_a$, and consecutive vertices of $\pi'$ are still distinct. Its length is $k-(b-a)\ge2$, as
+a closed walk of length one would be a loop. Induction on $k$ gives the first three claims, and
+the steps connect $V(\pi)$ because together they are the steps of $\pi$. If a vertex repeats, the
+first cut happens, and both parts contribute constituents.
+\end{proof}
+
+\paragraph{Realizing a closed walk.}
+Let $c$ be a closed walk of $\Gh$ of length $j\ge2$ with distinct vertices, and $Y$ a set of its
+steps (the \emph{selected} steps). Its realization $R_c(Y)$ is the multiset of steps given by the
+rule of the circle network (\cref{lem:blk-circle}): if $|Y|\ge j/2$, each selected step is used
+once and each other step twice, except the first unselected step (in the order of the walk), which
+is not used; if $|Y|<j/2$, each unselected step is used once and each selected step twice, except
+the first selected step, which is not used.
+
+\begin{lemma}\label{lem:mass2-circle}
+Let $c$ and $Y$ be as above. Then $R_c(Y)$ connects the vertices of $c$, and at every vertex $v$
+of $c$ its degree has the parity of the number of steps of $Y$ at $v$. Moreover:
+\begin{enumerate}[label=(\roman*)]
+\item if $j\ge4$, then $|R_c(Y)|\le2j-4+(\frac4j-1)|Y|$;
+\item if $j\le3$, then $|R_c(Y)|\le j$, and $|R_c(Y)|\le j-1$ if $Y$ is neither empty nor all
+  steps;
+\item if $j=4$, then $|R_c(Y)|\le4$, and $|R_c(Y)|=3$ if $|Y|$ is odd.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+At most one step is unused, and the other steps of a closed walk connect its vertices. A step used
+an even number of times does not change parities. If $|Y|\ge j/2$ the steps used an odd number of
+times are those of $Y$; otherwise they are the unselected ones, and since every vertex of $c$ is the
+end of exactly two steps, the number of unselected steps at $v$ has the parity of the number of
+selected ones. For $j\ge4$ this rule is the circle network of \cref{lem:blk-circle} at the selection
+$Y$, whose realization has size at most its cost $2j-4+(\frac4j-1)|Y|$ for every selection, even or
+not, by \cref{lem:blk-circle}(a); this is (i). Parts (ii) and (iii) follow by listing the cases: for
+$Y$ empty or all steps the size is $j$; for $j=2$ and $|Y|=1$ it is $1$; for $j=3$ and
+$|Y|\in\{1,2\}$ it is $2$; for $j=4$ it is $3$, $4$, $3$ for $|Y|=1,2,3$.
+\end{proof}
+
+\paragraph{The split-walk network.}
+Let $w$ be a unit and $D$ a list of closed walks of $\Gh$ with distinct vertices, all inside
+$V(w)$, whose steps connect $V(w)$. Let $I$ be a list of incidences valid for $V(w)$ (on distinct
+edges of $\Gh$ leaving $V(w)$, with ports in $V(w)$). The \emph{split-walk network} $N_D(I)$ has as
+auxiliary multigraph the multigraph on $V(w)$ with one auxiliary edge for every step of every walk
+of $D$, with a fresh name from the tag of $w$, and the incidences $I$, each attached at its port
+with coefficient $0$. A walk $c\in D$ of length $j$ contributes $2j-4$ to the constant and the
+coefficient $\frac4j-1$ to each of its steps if $j\ge4$; if $j\le3$ it contributes $j$ to the
+constant and its steps have coefficient $0$. The realization of a selection $y$ is
+$\sum_{c\in D}R_c(Y_c)$, where $Y_c$ is the set of selected steps of $c$.
+
+\begin{lemma}\label{lem:mass2-swnet}
+The network $N_D(I)$ is well formed and sound on $V(w)$ in $\Gh$, its auxiliary multigraph is
+bridgeless, its incidence coefficients are zero, and
+\[
+  \val(N_D(I))=\sum_{c\in D}\Bigl(\frac43j_c-\frac13\min(4,j_c)\Bigr),
+\]
+where $j_c$ is the length of $c$. A walk of length $j\le4$ contributes exactly $j$, and its steps
+have coefficient $0$.
+\end{lemma}
+
+\begin{proof}
+Let $y$ be even. At $v\in V(w)$ the number of selected steps has the parity of the number of
+selected incidences at $v$, and by \cref{lem:mass2-circle} the degree of the realization at $v$
+has the parity of the number of selected steps at $v$, summed over the walks. Each $R_c(Y_c)$
+connects the vertices of $c$ and lies inside $V(w)$, and the steps of $D$ connect $V(w)$, so the
+realization connects $V(w)$. Its size is at most the cost by \cref{lem:mass2-circle}(i),(ii),
+since incidences cost $0$. Every auxiliary edge lies on the closed walk of its step, so no
+auxiliary edge is a bridge (a $2$-cycle gives two parallel edges), and the auxiliary multigraph is
+connected. The value of a walk of length $j\ge4$ is $2j-4+\frac23j(\frac4j-1)=\frac43j-\frac43$,
+and that of a shorter walk is $j$; for $j=4$ the coefficient $\frac44-1$ vanishes. The names are
+fresh and distinct, and the incidences are valid, so the network is well formed.
+\end{proof}
+
+\begin{definition}[Split candidate]\label{def:mass2-split}
+Let $w$ be a unit with walk $\pi$. Its \emph{split set} $D^*$ is $\mathcal D(\pi)$ if
+$\sum_{c\in\mathcal D(\pi)}\min(4,j_c)\ge7$, and the constituents of length at least three
+otherwise. (The recursive definition of $\mathcal D(\pi)$ applies to every closed walk; a loop step
+becomes a constituent of length one, which is not a closed walk of $\Gh$.) The decomposition
+\emph{passes its runtime test} if $D^*$ is a list of closed walks of $\Gh$ with distinct vertices
+inside $V(w)$ whose steps connect $V(w)$. Then, for $\Gamma$ admissible at $w$,
+$\mathrm{SW}_w=N_{D^*}(I_w\cdot L_\Gamma)$ is the split-walk network of the unit, and the
+\emph{split candidate} is $\mathrm{split}(w,\Gamma)=\nrm(\closeres(\mathrm{SW}_w\oplus\Gamma))$;
+otherwise there is none.
+\end{definition}
+
+Here $I_w$ are the outer incidences of $W_w$ and $L_\Gamma$ the link incidences of $\Gamma$, as in
+\cref{sec:mass1-combine}.
+
+\paragraph{The doubled pendant edge.} As in \cref{sec:mass1-menu}, the walk of a unit $w$ is a
+\emph{doubled pendant edge} if it consists of a cycle $C$ through all actual vertices but one, $z$,
+together with an edge $xz$, $x$ on $C$, traversed there and back. Then $n_v=k-1$ and $d=1$; we call
+$z$ the \emph{pendant vertex}. Wherever the walk starts, its first repeated vertex closes either
+the $2$-cycle on $xz$ or the cycle $C$, so $\mathcal D(\pi)$ consists of these two constituents.
+Conversely, if $\mathcal D(\pi)$ consists of a $2$-cycle on an edge $xz$ and a cycle $C$ of length
+$k-2$ with $x\in C$ and $z\notin C$, the walk is a doubled pendant edge. The algorithm tests this
+condition on the decomposition.
+
+\begin{lemma}[Split walks]\label{lem:splitwalk}
+Let $w$ be a unit.
+\begin{enumerate}[label=(\alph*)]
+\item Suppose that the walk of $w$ has no loop step (for instance, $w$ is nonexceptional), that
+  $k\ge7$ and $d\ge1$, and that the walk is not a doubled pendant edge. Then the decomposition
+  passes its runtime test, and for every list $I$ of incidences valid for $V(w)$ the split-walk
+  network $N_{D^*}(I)$ has value at most $\frac43k-\frac73$.
+\item If moreover $w$ is not the root and $\Gamma$ is admissible at $w$, then
+  $\mathrm{split}(w,\Gamma)$ exists, is admissible for $w$, has type (A), and
+  \[
+    \beta(\mathrm{split}(w,\Gamma))\le\tfrac43k+F-\tfrac13 .
+  \]
+  In particular it satisfies $\ReqTop(w,F,\cdot)$ if $w$ is nonexceptional with $d\le2$, and it
+  meets the small requirement at $(B,\mu)$ for every $B\ge\frac43k+F$ and every $\mu$.
+\item In general, whenever the decomposition passes its runtime test, for every list $I$ of
+  incidences valid for $V(w)$ the network $N_{D^*}(I)$ is well formed and sound on $V(w)$ in
+  $\Gh$, and has a bridgeless auxiliary multigraph and zero incidence coefficients; and if $w$ is
+  not the root and $\Gamma$ is admissible at $w$, then $\mathrm{split}(w,\Gamma)$ is admissible
+  for $w$, has type (A), and $\beta(\mathrm{split}(w,\Gamma))\le\val(\mathrm{SW}_w)+F+2$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(c) If the test passes, $D^*$ satisfies the hypotheses of the split-walk network, and
+\cref{lem:mass2-swnet} gives the properties of $N_{D^*}(I)$. For $\Gamma$ admissible at a nonroot
+$w$, the list $I_w\cdot L_\Gamma$ is valid for $V(w)$, so $\mathrm{SW}_w$ is a unit network for
+$(w,\Gamma)$. By \cref{lem:mass1-combine}, $\mathrm{SW}_w\oplus\Gamma$ is sound on $W_w$, has
+the outer incidences of $W_w$ (valid for $W_w$), nonnegative incidence coefficients, a bridgeless
+auxiliary multigraph and value $\val(\mathrm{SW}_w)+F$. By \cref{lem:mass1-close} its closing is
+valid of type (A) with $\beta\le\val(\mathrm{SW}_w)+F+2$, and normalization keeps this; so the split
+candidate is admissible.
+
+(a) By \cref{lem:mass2-decomp} there are at least two constituents, of lengths $j_c\ge2$ with
+$\sum_cj_c=k$. If $\sum_c\min(4,j_c)\ge7$, then $D^*=\mathcal D(\pi)$, which passes the test by
+\cref{lem:mass2-decomp}, and by \cref{lem:mass2-swnet}
+$\val(N_{D^*}(I))=\frac43k-\frac13\sum_c\min(4,j_c)\le\frac43k-\frac73$. (This part holds for every
+$k$.) Otherwise there are exactly two constituents and one of them is a $2$-cycle: three
+constituents would give $\sum_c\min(4,j_c)\ge6$, with equality only if all three are $2$-cycles,
+and then $k=6$; four would give at least $8$; and with two constituents of lengths $j_1+j_2=k\ge7$
+and $\min(4,j_1)+\min(4,j_2)\le6$, one length is at most two. So $\mathcal D(\pi)$ consists of a
+$2$-cycle on an edge $xz$ and a cycle $C$ of length $k-2\ge5$, sharing a vertex. If $z\notin C$,
+then $V(w)=V(C)\cup\{z\}$ and the walk is a doubled pendant edge, which is excluded. So both ends
+of the $2$-cycle lie on $C$, $C$ passes through all actual vertices, and $D^*=(C)$ passes the test,
+with value $\frac43(k-2)-\frac43=\frac43k-4$.
+
+(b) By (a), the decomposition passes its test and $\val(\mathrm{SW}_w)\le\frac43k-\frac73$, so
+by (c) the split candidate exists, is admissible, has type (A) and
+$\beta\le\frac43k+F-\frac13$. For $d\le2$, $\frac13\ge\frac d9$, and for $B\ge\frac43k+F$,
+$\beta\le B-\frac13\le B-\frac19$, with a result of type (A).
+\end{proof}
+
+\subsection{The doubled pendant edge}\label{sec:mass2-pendant}
+
+Throughout this subsection $w$ is a nonroot unit whose walk has no loop step, with $k\ge7$, whose
+walk is a doubled pendant edge: a cycle $C$ of length $j=k-2\ge5$, an edge $xz$ with $x\in C$, and
+the pendant vertex $z\notin C$. Let $\Gamma$ be admissible at $w$, with $F=\chg(\Gamma)$. Every link
+of a variable group ends in $V(w)=V(C)\cup\{z\}$. Call $\Gamma$ \emph{mixed} if some variable group
+has a link at $z$ and a link at another vertex. The split-walk network $N_{(C,xz)}$ of both
+constituents has value $(\frac43j-\frac43)+2=\frac43k-2$ by \cref{lem:mass2-swnet}, so its closing
+only reaches the budget $\frac43k+F$, while $\ReqTop$ asks for $\frac43k+F-\frac19$. The
+\emph{pendant candidates} are the following.
+\begin{enumerate}[label=(\alph*)]
+\item The \emph{pendant split}: $\nrm(\closeres(N_{(C,xz)}(I_w\cdot L_\Gamma)\oplus\Gamma))$.
+\item If $\Gamma$ is mixed, the \emph{edge candidate}:
+  $\nrm(\closeres(N_b\oplus\Gamma))$, where $N_b$ is the unit network on $V(w)$, with incidences
+  $I_w\cdot L_\Gamma$ attached at their ports with coefficient $0$, whose auxiliary multigraph
+  consists of the steps of $C$ and one auxiliary edge $s$ joining $x$ and $z$. The cycle $C$
+  contributes as in the split-walk network; $s$ has coefficient $-1$ and adds $2$ to the constant;
+  the realization adds the edge $xz$ once if $s$ is selected and twice otherwise.
+\item If $\Gamma$ is not mixed, the \emph{ring candidates} of the pendant edge, defined below.
+\end{enumerate}
+
+\begin{definition}[Pendant candidates]\label{def:mass2-P}
+Let $w$ be a nonroot unit and $\Gamma$ admissible at $w$. If the walk of $w$ has no loop step,
+$k\ge7$ and $d\ge1$, then $P(w,\Gamma)$ is the list of the candidates (a)--(c) above if the walk is
+a doubled pendant edge, and the split candidate otherwise. In all other cases $P(w,\Gamma)$ is
+empty.
+\end{definition}
+
+\begin{lemma}\label{lem:mass2-pendab}
+\begin{enumerate}[label=(\roman*)]
+\item The pendant split is admissible for $w$, has type (A) and $\beta\le\frac43k+F$.
+\item If all groups of $\Gamma$ are fixed, it has $\beta\le\frac43k+F-\frac19$.
+\item If $\Gamma$ is mixed, the edge candidate is admissible for $w$, has type (A) and
+  $\beta\le\frac43k+F-\frac23$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) The walks $C$ and $xz$ are closed walks of $\Gh$ with distinct vertices inside $V(w)$ whose
+steps connect $V(w)$, so by \cref{lem:mass2-swnet} the network $N_{(C,xz)}(I_w\cdot L_\Gamma)$ is
+a unit network for $(w,\Gamma)$ with bridgeless auxiliary multigraph and zero incidence
+coefficients. By \cref{lem:mass1-combine,lem:mass1-close}, as in the proof of
+\cref{lem:splitwalk}(c), the closing is admissible of type (A), with
+$\beta\le\val(N_{(C,xz)})+F+2=\frac43k+F$.
+
+(ii) If all groups are fixed, $\Gamma$ has no link, and the combination adds to every realization
+the multisets of the groups, of total size $F$, even at every vertex, and adds $F$ to the constant.
+The selection of all steps is even, since every vertex is the end of an even number of steps; its
+cost is $j+2+F=k+F$ by \cref{lem:mass2-swnet}. The closing selects a least-weight even edge set of
+the auxiliary multigraph and no incidence (\cref{lem:mass1-close}), so its closed solution has size
+at most $k+F$, and
+\[
+  \beta\le\max\bigl(\tfrac43k-2+F+\tfrac43,\;k+F+2\bigr)\le\tfrac43k+F-\tfrac19,
+\]
+because $k+2\le\frac43k-\frac19$ for $k\ge7$.
+
+(iii) Soundness of $N_b$ on $V(w)$: in an even selection, $s$ is the only auxiliary edge at $z$,
+so it is selected if and only if an odd number of incidences at $z$ is selected. The realization of
+$C$ has at $x$ the parity of the selected steps of $C$ there, and adding $xz$ once when $s$ is
+selected gives the parity of all selected auxiliary edges at $x$, and the right parity at $z$.
+Adding $xz$ once or twice connects $z$ to $C$, and the size is at most the cost
+$2j-4+(\frac4j-1)|Y_C|+2-[s\text{ selected}]$. The value is
+$\frac43j-\frac43+2-\frac23=\frac43j=\frac43k-\frac83$. The edge $s$ is a bridge of the auxiliary
+multigraph of $N_b$, which is connected. By \cref{lem:mass1-combine}(c), the auxiliary multigraph
+of $N_b\oplus\Gamma$ is connected and its edges outside $H(N_b)$ lie on cycles; the steps of $C$
+lie on $C$; and $s$ lies on a cycle too: a variable group with links at $z$ and at a vertex of $C$
+is glued at both, and its own auxiliary multigraph is connected (\cref{def:blk-group}), so it
+joins $z$ to $C$ by a path avoiding $s$. So the auxiliary multigraph of $N_b\oplus\Gamma$ is
+bridgeless. By \cref{lem:mass1-combine,lem:mass1-close}, the closing is admissible with
+$\beta\le\frac43k-\frac83+F+2=\frac43k+F-\frac23$.
+\end{proof}
+
+\paragraph{The ring candidates of the pendant edge.}
+Suppose now that $\Gamma$ is not mixed. Split it into $\Gamma_R$, the variable groups with no link
+at $z$, all of whose links end on $C$; $\Gamma_Z$, the variable groups with a link at $z$, all of
+whose links end at $z$; and $\Gamma_F$, the fixed groups. Their charges $F_R,F_Z,F_F$ add up to
+$F$. Let $W=W_w$, let $W'$ be the union of $V(C)$ and the vertex sets of the groups of $\Gamma_R$,
+and $W_z=W\setminus W'$, the union of $\{z\}$ and the vertex sets of the groups of
+$\Gamma_Z$ and $\Gamma_F$.
+\begin{enumerate}[label=(\roman*)]
+\item \emph{The outside multiset.} Let $N_z$ be the network on $\{z\}$ with no auxiliary edge,
+  constant $0$, and the links of $\Gamma_Z$ as incidences, and let $M_z$ be the closed solution of
+  $\closeres(N_z\oplus\Gamma_Z)$. Let $M$ be $M_z$ plus the multisets of the fixed groups, and
+  $c_z=|M|$.
+\item \emph{The auxiliary host.} $G'$ has the vertices of $\Gh$ and a new vertex $\nu$, and one edge
+  for each edge $f=uv$ of $\Gh$, with the same index: if $f$ has exactly one end in $W$, the edge
+  $f$ with its end $z$, if any, replaced by $x$; otherwise, if an end of $f$ lies in $W_z$, the
+  edge $z\nu$; otherwise $uv$.
+\item \emph{The ring input.} The ring algorithm is called in $G'$ with the cycle $C$, the groups
+  $\Gamma_R$, the outer incidences of $W$ with those at $z$ moved to $x$, and the tag of $w$.
+\item \emph{Translation.} For a candidate $r$ of the ring algorithm, its translation $\hat r$ has
+  the same type, auxiliary multigraph, coefficients, rules, sides or compatible pairs, and closed
+  solution, changed as follows: the incidences that came from $z$ have port $z$ again; the constant
+  grows by $c_z+2$; the realization of every selection gains $M$ and the edge $xz$, once if the
+  number of selected incidences at $z$ is odd and twice otherwise; and for type (A) the closed
+  solution gains $M$ and two copies of $xz$.
+\item \emph{The split result.} If every outer incidence of $W$ has its port in $\{x,z\}$ and both
+  occur, then for every candidate $r$ of type (A) with closed solution $K$, the split result of
+  $r$ is the result of type (S) whose network has two auxiliary vertices, $x'$ carrying the
+  incidences at $x$ and $z'$ carrying those at $z$, joined by an auxiliary edge $s$ of coefficient
+  $-1$ with a fresh name; constant $|K|+c_z+2$; and realization $K+M$ plus $xz$ once if $s$ is
+  selected and twice otherwise.
+\end{enumerate}
+The \emph{ring candidates of the pendant edge} are the translations of all candidates of the ring
+algorithm, the split results, and the mixtures of all pairs of these of type (A), all normalized.
+
+\begin{lemma}\label{lem:mass2-ringc}
+In the situation above:
+\begin{enumerate}[label=(\roman*)]
+\item $M$ is an even multiset of edges inside $W$, it links every vertex of $W_z$ to $V(w)$, and
+  $c_z\le F_Z+F_F$;
+\item the edges of $G'$ leaving $W'$ are the outer incidences of $W$, with the end $z$ replaced by
+  $x$; the edges of $G'$ inside $W'$ are the edges of $\Gh$ inside $W'$; hence the ring input is
+  valid in $G'$, with total charge $F_R$;
+\item for every candidate $r$ of the ring algorithm, $\hat r$ is a valid result for $W$ in $\Gh$
+  whose incidences are the outer incidences of $W$; it has the type of $r$, and its network value,
+  its constant and, for type (A), the size of its closed solution exceed those of $r$ by $c_z+2$.
+  Every split result is a valid result of type (S) for $W$, with the outer incidences of $W$ and
+  $\beta=|K|+c_z+2+\frac43$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) The network $N_z$ is sound on $\{z\}$: an even selection selects an even number of
+incidences, all at $z$, and realizes the empty multiset at cost $0$. Its auxiliary multigraph, a
+single vertex, is bridgeless. The groups of $\Gamma_Z$ are valid at $\{z\}$, since all their links
+end at $z$, so \cref{lem:mass1-combine} applies with $V=\{z\}$; with \cref{lem:mass1-close},
+$M_z$ is an even
+multiset inside $\{z\}\cup\bigcup_{\gamma\in\Gamma_Z}U(\gamma)$ that connects this set, and
+$|M_z|\le\val(N_z)+F_Z=F_Z$. The multiset of a fixed group is even, connects its vertex set,
+contains an edge to $V(w)$, and has size equal to its charge.
+
+(ii) An edge leaving $W$ has its end in $W$ in $V(w)$; after replacing $z$ by $x$ this end lies in
+$V(C)\subseteq W'$, and its other end lies outside $W\supseteq W'$. An edge with both ends in $W$
+and an end in $W_z$ becomes $z\nu$, which has no end in $W'$. An edge with both ends in $W'$ is
+kept. An edge with no end in $W$ is kept and has no end in $W'$. Thus the cycle $C$, the groups of
+$\Gamma_R$ (whose vertices, realizations and links lie in $W'$, since their links avoid $z$) and the
+edges leaving $W'$ are as the ring input requires.
+
+(iii) Let $y$ be an even selection of $\hat r$, which is also one of $r$. The realization $R$ of
+$y$ in $r$ is a multiset of edges of $G'$ inside $W'$, hence of edges of $\Gh$; it connects $W'$,
+and its odd vertices are the ports, in $G'$, with an odd number of selected incidences. Ports other
+than $x$ and $z$ are unchanged; at $x$, the incidences at $x$ and at $z$ are counted together.
+Adding $xz$ once exactly when the number of selected incidences at $z$ is odd corrects the parities
+at $x$ and $z$, and adding $M$ keeps all parities. The result connects $W$: $xz$ joins $z$ to $C$,
+and $M$ links every vertex of $W_z$ to $V(w)$. Its size grows by at most $c_z+2$, as does the cost.
+The closed solution gains the even multiset $M+2xz$ and still connects $W$. The conditions of
+\cref{def:blk-result} for types (S) and (P) concern the auxiliary multigraph, the coefficients,
+the sides and the compatible pairs, which are kept; two incidences at distinct ports of $G'$ are at
+distinct ports of $\Gh$, since $z$ is not a port in $G'$; and the realization of a compatible pair
+grows by at most $c_z+2$, like the constant.
+
+For the split result, an even selection selects $s$ if and only if an odd number of incidences at
+$z$ is selected, and then also an odd number at $x$. The realization $K+M+xz$ has odd vertices
+$x$ and $z$, the realization $K+M+2xz$ is even, both connect $W$, and the size is the cost
+$|K|+c_z+2-[s\text{ selected}]$. The incidence coefficients are $0$, and the two sides are
+nonempty by assumption.
+\end{proof}
+
+\begin{lemma}[Doubled pendant edge]\label{lem:pendant}
+Let $w$ be a nonroot unit and $\Gamma$ admissible at $w$, with $F=\chg(\Gamma)$.
+\begin{enumerate}[label=(\roman*)]
+\item Every result in $P(w,\Gamma)$ is admissible for $w$.
+\item If $w$ is nonexceptional with $k\ge7$ and its walk is a doubled pendant edge (so $d=1$), then
+  some $r\in P(w,\Gamma)$ has $\eff(r)\le\frac43k+F-\frac19$, that is, $\ReqTop(w,F,r)$ holds.
+  This applies to every top nonexceptional unit with $d\in\{1,2\}$ whose walk is a doubled pendant
+  edge.
+\item In the situation of (ii), the pendant split belongs to $P(w,\Gamma)$, has type (A) and
+  $\beta\le\frac43k+F$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) When $P(w,\Gamma)$ is the split candidate, it is admissible by \cref{lem:splitwalk}(b),
+whose hypotheses are those of \cref{def:mass2-P}. The pendant split and the edge candidate are
+admissible by
+\cref{lem:mass2-pendab}. The translations and the split results are valid for $W_w$ with the
+outer incidences of $W_w$ by \cref{lem:mass2-ringc}, mixtures keep validity, and normalization
+keeps admissibility.
+
+(ii) A top nonexceptional unit with $d\in\{1,2\}$ has $n_v\ge6$ by \cref{lem:mass1-classes}(a),
+so $k=n_v+d\ge7$; this gives the last sentence. If all groups are fixed or $\Gamma$ is mixed, we
+conclude with \cref{lem:mass2-pendab}(ii) or (iii). Otherwise the ring candidates of the pendant
+edge belong to $P(w,\Gamma)$. Let $F'\le F_R$, $B'=\frac43j+F'$ and the candidates be as in the
+ring outcome for the ring input in $G'$ (\cref{lem:mass2-ringc}(ii)). With $k=j+2$ and
+$c_z\le F_Z+F_F$,
+\[
+  \tfrac43k+F-\tfrac19\ \ge\ B'+\tfrac83+c_z-\tfrac19\ \ge\ B'+c_z+\tfrac73 ,
+\]
+so it suffices to find a ring candidate of the pendant edge with $\eff\le B'+c_z+\frac73$. Let
+$r_1$ be a candidate as in \ref{it:mass2-O1}.
+
+If some candidate $r_2$ of type (A) has a closed solution of size at most $B'-\frac53$, the
+mixture $\hat r_1\triangleleft\hat r_2$ has, by \cref{lem:mass2-ringc}(iii),
+\[
+  \beta\le\max\bigl(B'-\tfrac43+c_z+2+\tfrac43,\;B'-\tfrac53+c_z+2+2\bigr)=B'+c_z+\tfrac73 .
+\]
+This covers the first case of \ref{it:mass2-O2} and the case $B'-C=\frac53$ of the second.
+
+It remains that $B'-C=\frac43$, with a candidate $r_2$ of type (A) whose closed solution $K$ has
+size at most $C$. Then $j\ge6$: we have $j\ge5$, and for $j=5$ the row facts \ref{it:mass2-O2c}
+would give $j=4$. The piece $W$ has at least two ports by (B6). If the ring input has two distinct
+ports, then by \ref{it:mass2-O2b} some candidate $r_3$ of type (S) or (P) has $\beta(r_3)\le B'$,
+and $\eff(\hat r_3)\le\beta(\hat r_3)=\beta(r_3)+c_z+2\le B'+c_z+2$. Otherwise all ports of the
+ring input are equal; since only $z$ was moved to $x$, every outer incidence of $W$ has its port in
+$\{x,z\}$ and both occur. Then the split result of $r_2$ is offered and has
+$\eff=\beta\le C+c_z+2+\frac43=B'+c_z+2$.
+
+(iii) A nonexceptional unit has no loop step, so this is \cref{lem:mass2-pendab}(i).
+\end{proof}
+
+The proof of (ii) uses only that $w$ is a nonroot nonexceptional unit with $k\ge7$, not that $w$
+is top; we use it inside small subtrees as well.
+
+\subsection{Exact tables of small pieces}\label{sec:mass2-exact}
+
+Let $W$ be a connected set of vertices with at most five boundary vertices and at most $435$ edges
+of $G$ inside, such that no artificial edge of $\Gh$ has an end in $W$; since $G$ is simple, the
+bound on the edges holds if $|W|\le30$, as $\binom{30}2=435$. The capped exact solver of
+\cref{lem:prelim-exact}, with cap $435$, computes for every prescription $X$ a multiset
+$\mathrm{sol}(X)$ of edges of $G$ inside $W$ that connects $W$, has odd set $X$, has
+multiplicities at most $2$ and has size $c_W(X)$. These form the \emph{exact table} of $W$; it has
+at most $16$ rows. Let $t=\max_Xc_W(X)=u(W)$.
+\begin{itemize}
+\item The \emph{exact (A) result}: one auxiliary vertex carrying all outer incidences of $W$ with
+  coefficient $0$, constant $t$, and the rule that a selection whose set of ports with an odd
+  number of selected incidences is $X$ realizes $\mathrm{sol}(X)$; closed solution
+  $\mathrm{sol}(\emptyset)$. Then $\beta=\max(t+\frac43,\,c_W(\emptyset)+2)$.
+\item For a set $Y$ of ports with $\emptyset\ne Y\ne\partial W$, the \emph{exact (S) result}: two
+  auxiliary vertices joined by an auxiliary edge of coefficient $-1$, the incidences at ports in
+  $Y$ attached to one of them and the others to the other, the same rules, and constant
+  $t_Y=\max\bigl(t,\max\{c_W(X)+1:|X\cap Y|\text{ odd}\}\bigr)$. Then $\beta=t_Y+\frac43$.
+\item For $b\in\{t,t+1\}$, if there are at least two incidences and the graph on the incidences
+  whose edges are the pairs at distinct ports $p,q$ with $c_W(\{p,q\})\le b-1$ is connected, the
+  \emph{exact (P) result} with one auxiliary vertex, constant $b$, the same rules, and these pairs
+  as compatible pairs. Then $\beta=b+\frac53$.
+\end{itemize}
+These at most $33$ results form the \emph{exact menu} of $W$.
+
+\begin{lemma}\label{lem:mass2-exact}
+Every result of the exact menu is valid for $W$ in $\Gh$, with the outer incidences of $W$. Let
+$C$ be an integer with $c_W(X)\le C$ for every prescription $X$. Then:
+\begin{enumerate}[label=(\roman*)]
+\item the exact (A) result has $\beta\le C+2$, and $\beta\le C+\frac43$ if
+  $c_W(\emptyset)\le C-1$;
+\item if a set $Y$ of ports with $\emptyset\ne Y\ne\partial W$ satisfies $c_W(X)\le C-1$ for every
+  prescription $X$ with $|X\cap Y|$ odd, then the exact (S) result for $Y$ has
+  $\beta\le C+\frac43$;
+\item if $|\partial W|\ge2$ and the graph on $\partial W$ whose edges are the pairs $\{p,q\}$ with
+  $c_W(\{p,q\})\le C-1$ is connected, then the exact menu contains an exact (P) result with
+  $\beta\le C+\frac53$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Validity. In the exact (A) and (P) networks a selection is even if and only if an even number of
+incidences is selected, so its set $X$ of odd ports is a prescription, and $\mathrm{sol}(X)$ is
+inside $W$, connects $W$, has odd set $X$ and size $c_W(X)\le t\le b$. The auxiliary multigraph has
+no edge, hence is bridgeless, and $\mathrm{sol}(\emptyset)$ is an even multiset that connects $W$.
+A compatible pair, selected alone, realizes $\mathrm{sol}(\{p,q\})$ of size at most $b-1$. In the
+exact (S) network the auxiliary edge is selected exactly when an odd number of incidences at ports
+of $Y$ is selected, that is, when $|X\cap Y|$ is odd; then the cost is $t_Y-1\ge c_W(X)$, and
+otherwise $t_Y\ge c_W(X)$. Both sides carry incidences.
+
+(i) $t\le C$. (ii) $t_Y\le C$. (iii) Let $b=t$ if $t=C$ and $b=t+1\le C$ otherwise. Every pair
+with $c_W(\{p,q\})\le C-1$ also has $c_W(\{p,q\})\le b-1$: if $b=C$ this is the hypothesis, and
+otherwise $c_W(\{p,q\})\le t=b-1$. The graph of these port pairs is connected and has at least two
+vertices, so every port has a neighbor, and the graph on incidences is connected: two incidences
+at the same port are both joined to every incidence at a neighboring port. So the exact (P) result
+at $b$ is offered, with $\beta=b+\frac53\le C+\frac53$.
+\end{proof}
+
+The budget $B=\frac43L_u$ of a piece and an integer $C$ differ by a multiple of $\frac13$, so
+$\frac43\le B-C<\frac73$ means $B-C\in\{\frac43,\frac53,2\}$, and $B-C>\frac43$ means
+$B-C\ge\frac53$.
+
+\begin{lemma}[Table step]\label{lem:mass2-table}
+Let $u$ be a nonexceptional unit with $d=0$ and $k\le5$, a descendant of a small root without
+exceptional descendants, with cycle $Z$, piece $W=W_u$, $L=L_u$, $B=\frac43L$ and
+$\mu\in\{0,1\}$. Suppose that the walk case holds or $\mu=1$, and that $\mu=0$ if $k=5$ and $L=9$.
+Let $C$ be an integer with $c_W(X)\le C$ for every prescription $X$ of $W$, $c_W(\{p,q\})\le C-1$
+for every two ports $p,q$ consecutive on $Z$, $B-C\ge\frac43$, $B-C=\frac43$ only if $k=4$, and
+$B-C\ge\frac53$ if $\mu=1$. Then the exact menu of $W$ contains a valid result meeting the small
+requirement at $(B,\mu)$.
+\end{lemma}
+
+\begin{proof}
+If $B-C\ge\frac73$, or $B-C=2$ and $\mu=0$, the exact (A) result has $\beta\le C+2\le B-\frac\mu9$
+by \cref{lem:mass2-exact}(i). Otherwise $B-C\in\{\frac43,\frac53,2\}$, and $B-C=2$ only if
+$\mu=1$, in which case $L\ne9$ if $k=5$. The piece $W$ satisfies the hypotheses of the port test
+(\cref{lem:porttest}): $Z$ is a cycle of $G$ of length four or five, $W\supseteq V(Z)$ is connected
+(\cref{lem:mass1-piececonn}), $2|W|\le n$ (B4), its boundary lies on $Z$ (B5) and has at least two
+vertices (B6), and either $W=V(Z)$ and $L=k$, or $u$ has a kid and $L\ge k+4$. The port test gives
+one of three outcomes.
+\begin{itemize}
+\item $c_W(\emptyset)\le C-1$: the exact (A) result has $\beta\le C+\frac43\le B-\frac\mu9$, since
+  $B-C\ge\frac53$ if $\mu=1$.
+\item $B-C=\frac43$ and a set $Y$ as in \cref{lem:mass2-exact}(ii): then $\mu=0$, hence the walk
+  case holds, and the exact (S) result has $\beta\le C+\frac43=B$.
+\item $B-C\ne\frac43$ and the graph of the pairs with $c_W(\{p,q\})\le C-1$ is connected: then
+  $B-C\ge\frac53$, and an exact (P) result has $\eff\le C+\frac53-\frac19\le B-\frac19$.
+\end{itemize}
+In the last two cases a result of type (S) or (P) is allowed, because the walk case holds or
+$\mu=1$.
+\end{proof}
+
+\subsection{Small configurations}\label{sec:mass2-config}
+
+In this subsection $u$ is a unit with $1\le d\le2$, a descendant of a small root without
+exceptional descendants, with walk $\pi$, piece $W=W_u$, and $\Gamma$ admissible at $u$ with
+$F=\chg(\Gamma)$. Then $u$ is nonexceptional, the walk case holds (in the cycle case nonexceptional
+units have $d=0$), and $u$ is marked; $n_v\ge4$, so $k\ge5$. Suppose that every constituent of
+$\mathcal D(\pi)$ has length at most four, and let $N=N_{\mathcal D(\pi)}(I_u\cdot L_\Gamma)$. By
+\cref{lem:mass2-swnet}, all coefficients of $N$ are $0$ and its constant is $k$, so every selection
+costs exactly $k$; but its realization can be smaller. For a selection $\sigma$ of the steps of
+$u$, write $s(\sigma)$ for the size of the realization of $N$ (which depends only on the bits of the
+steps) and $\pi_\sigma(v)\in\{0,1\}$ for the parity of the number of selected steps at $v$. Let
+$C_0=\lfloor k+F\rfloor$.
+
+\begin{lemma}[Central discount]\label{lem:mass2-rows}
+There is a selection $\sigma^*$ of the steps of $u$ such that for every prescription $X$ of $W$
+there is a selection $\sigma_X$ of the steps with $\pi_{\sigma_X}(v)\equiv\pi_{\sigma^*}(v)+[v\in
+X]\pmod2$ for all $v$, and
+\[
+  c_W(X)\le s(\sigma_X)+F .
+\]
+In particular $c_W(X)\le C_0$ for every prescription $X$, and $c_W(X)\le C_0-1$ if
+$s(\sigma_X)\le k-1$.
+\end{lemma}
+
+\begin{proof}
+The network $N$ is a unit network for $(u,\Gamma)$ with bridgeless auxiliary multigraph and zero
+incidence coefficients (\cref{lem:mass2-decomp,lem:mass2-swnet}). By
+\cref{lem:mass1-combine,lem:mass1-close}, $N\oplus\Gamma$ has an even selection $\hat y$ that
+selects no outer incidence and costs at most $\val(N\oplus\Gamma)=k+F$. Let $\sigma^*$ be its
+restriction to the steps. For an even selection $y$ of $N\oplus\Gamma$ let
+$c'(y)=\cost(y)-\cost_N(y_N)$, with $y_N$ as in \cref{lem:mass1-combine}(b): it depends only on
+the bits of the links and of the auxiliary edges of the group networks, and the realization of $y$
+is the realization of $y_N$ in $N$ plus a multiset of size at most $c'(y)$. As every selection of
+$N$ costs $k$, $c'(\hat y)\le F$.
+
+Let $X$ be a prescription. Since $X\subseteq\partial W\subseteq V(u)$ has even size and the steps
+connect $V(u)$, there is a set $\rho$ of steps whose odd vertices form $X$ (combine paths that pair
+up $X$). Let $y'$ agree with $\hat y$ except that the bits of the steps in $\rho$ are flipped and
+one outer incidence at each $p\in X$ is selected. At every vertex of $V(u)$ the parity changes
+twice or not at all, so $y'$ is even, and $\sigma_X=\sigma^*\triangle\rho$ is its restriction to
+the steps. By soundness of $N\oplus\Gamma$ on $W$, the realization of $y'$ is inside $W$, connects
+$W$ and has odd set exactly $X$, and its size is at most $s(\sigma_X)+c'(y')=s(\sigma_X)+c'(\hat
+y)\le s(\sigma_X)+F$. Hence $c_W(X)\le s(\sigma_X)+F$. Since $c_W(X)$ is an integer and
+$s(\sigma_X)\le k$, we get $c_W(X)\le C_0$; and if $s(\sigma_X)\le k-1$, then $c_W(X)+1\le k+F$,
+hence $c_W(X)\le C_0-1$.
+\end{proof}
+
+We check the requirement through the following bound. Under the hypothesis \ref{it:mass2-sp1} of
+\cref{lem:smallpieces} below, $F\le\frac43(L_u-k)$, so a result with $\eff\le\frac43k+F-\frac19$
+has $\eff\le\frac43L_u-\frac19$ and meets the small requirement at $(\frac43L_u,\mu_u)$, as
+$\mu_u=1$ and the walk case allows every type. Since $C_0\le k+F$ and $k\ge5$,
+\begin{equation}\label{eq:mass2-AP}
+  C_0+\tfrac43\le\tfrac43k+F-\tfrac19,\qquad C_0+\tfrac53-\tfrac19\le\tfrac43k+F-\tfrac19 .
+\end{equation}
+So it suffices to find in the exact menu a result of type (A) with $\beta\le C_0+\frac43$ or of
+type (P) with $\beta\le C_0+\frac53$. When $n_v\le5$, as in the two lemmas below, the exact menu
+of $W$ is offered: $|W|\le30$ by \cref{lem:mass1-classes}(c), as $W$ lies in the piece of a small
+root; $\partial W\subseteq V(u)$ has at most $n_v\le5$ vertices; and no artificial edge has an end
+in $W$.
+
+\begin{lemma}[Three configurations]\label{lem:mass2-three}
+If $n_v\le5$ and every constituent has length at most three (for $k\le6$ the lengths are $2,3$: a
+triangle with a doubled pendant edge; $2,2,2$: a doubled tree; or $3,3$: two triangles), the exact
+menu of $W$ contains a result with $\eff\le\frac43k+F-\frac19$.
+\end{lemma}
+
+\begin{proof}
+If $\pi_\sigma(v)=1$ for some $v$, some constituent $c$ through $v$ has exactly one of its two
+steps at $v$ selected, so its selection is neither empty nor full, and $s(\sigma)\le k-1$ by
+\cref{lem:mass2-circle}(ii). If $\pi_{\sigma^*}(v)=1$ for some $v$, then $\sigma_\emptyset$ has
+the same parities, so $c_W(\emptyset)\le C_0-1$ by \cref{lem:mass2-rows}, and the exact (A)
+result has $\beta\le C_0+\frac43$ by \cref{lem:mass2-exact}(i). Otherwise, for two ports $p\ne q$,
+$\pi_{\sigma_{\{p,q\}}}(p)=1$, so $c_W(\{p,q\})\le C_0-1$: the graph of cheap pairs is complete,
+$W$ has at least two ports (B6), and \cref{lem:mass2-exact}(iii) gives an exact (P) result with
+$\beta\le C_0+\frac53$. Conclude with \eqref{eq:mass2-AP}.
+\end{proof}
+
+\begin{lemma}[Doubled pendant edge on a square]\label{lem:mass2-square}
+If $d=1$, $\mathcal D(\pi)$ consists of a $2$-cycle and a square, and $F$ satisfies
+\ref{it:mass2-sp1} of \cref{lem:smallpieces}, then the exact menu of $W$ contains a result with
+$\eff\le\frac43L_u-\frac19$.
+\end{lemma}
+
+\begin{proof}
+Here $k=6$ and $n_v=5$, so the $2$-cycle joins a vertex $b_0$ of the square $b_0b_1b_2b_3$ to a
+vertex $z$ off the square. By \cref{lem:mass2-circle}, $s(\sigma)\le k-1$ if $\pi_\sigma(z)=1$
+(the $2$-cycle is then half selected) or if the number of selected steps of the square is odd.
+Every step of the square has exactly one end in $\{b_1,b_3\}$, and these vertices are not on the
+$2$-cycle, so that number has the parity of $\pi_\sigma(b_1)+\pi_\sigma(b_3)$. Hence
+$s(\sigma)\le k-1$ whenever $\pi_\sigma(z)=1$ or $\pi_\sigma(b_1)\ne\pi_\sigma(b_3)$.
+
+If $\sigma^*$ has this property, $c_W(\emptyset)\le C_0-1$ and the exact (A) result suffices, as
+before. Otherwise $\pi_{\sigma^*}(z)=0$ and $\pi_{\sigma^*}(b_1)=\pi_{\sigma^*}(b_3)$, and a pair
+$\{p,q\}$ of ports has $c_W(\{p,q\})\le C_0-1$ if it contains $z$, or if one of $p,q$ lies in
+$\{b_1,b_3\}$ and the other in $\{b_0,b_2\}$. If $z$ is a port, every other port is joined to $z$;
+if the ports meet both $\{b_0,b_2\}$ and $\{b_1,b_3\}$, the pairs across form a connected graph. In
+both cases \cref{lem:mass2-exact}(iii) gives an exact (P) result with $\beta\le C_0+\frac53$, and
+\eqref{eq:mass2-AP} applies.
+
+There remains the case that the ports are an opposite pair $\{p,q\}$ of the square, $\{b_0,b_2\}$
+or $\{b_1,b_3\}$ (there are at least two ports by (B6)); let $r$ be a vertex of the square adjacent
+to both. The prescriptions are $\emptyset$ and $\{p,q\}$. If one of them costs at most $C_0-1$, the
+exact (A) or the exact (P) result (the pair graph is a single edge) suffices as before. If
+$C_0+2\le\frac43L_u-\frac19$, the exact (A) result has $\beta\le C_0+2$ by
+\cref{lem:mass2-exact}(i). We show that the remaining case, $c_W(\emptyset)=c_W(\{p,q\})=C_0$ and
+$C_0+2>\frac43L_u-\frac19$, is impossible. The second condition gives $3C_0+6\ge4L_u$, as both
+sides are integers, while $C_0\le6+F$ and $F\le\frac43(L_u-6)$ give $3C_0\le4L_u-6$. Hence
+$3C_0+6=4L_u$, and $u(W)=C_0$.
+
+\emph{$u$ has a kid.} Then $L_u\ge10$ and $C_0\ge12$. Let $m$ be a multiset attaining $\ell(W)$.
+Its odd set is $\emptyset$ or $\{p,q\}$, and each of its components meets $\{p,q\}$, so adding the
+path $prq$ gives a multiset inside $W$ that connects $W$ and whose odd set is the other of the two
+prescriptions. Hence $C_0\le\ell(W)+2$. The set $W$ is connected and proper with
+$2\le|W|\le30$, so $131\,\ell(W)<100\,u(W)$ by \cref{def:reduced}; this gives
+$131(C_0-2)<100\,C_0$, that is, $C_0<9$, a contradiction.
+
+\emph{$u$ has no kid.} Then $L_u=6$, $C_0=6$, $W=\{z,b_0,b_1,b_2,b_3\}$, and $z$ is not a port.
+Since $G$ has no cut vertex and $2|W|\le n$, the vertex $z$ has a neighbor other than $b_0$, and
+this neighbor lies in $W$ because $z$ is not a port. If $z$ is adjacent to $b_1$, then
+$zb_1b_2b_3b_0z$ is a Hamiltonian cycle of $G[W]$ and $c_W(\emptyset)\le5$; likewise for $b_3$.
+So $z$ is adjacent to $b_2$ and to neither $b_1$ nor $b_3$. If the ports are $\{b_1,b_3\}$, the
+path $b_1b_0zb_2b_3$ gives $c_W(\{b_1,b_3\})\le4$. If the ports are $\{b_0,b_2\}$ and $b_1$ is
+adjacent to $b_3$, the cycle $b_0b_1b_3b_2zb_0$ gives $c_W(\emptyset)\le5$. Otherwise $z$, $b_1$
+and $b_3$ are pairwise nonadjacent and not ports. In a multiset attaining $\ell(W)$ each of them
+has even and positive degree, so degree at least two, and no edge joins two of them; hence
+$\ell(W)\ge6$ and $131\cdot6\le131\,\ell(W)<100\,u(W)=600$, a contradiction. Each of the other
+cases contradicts $c_W(\emptyset)=c_W(\{p,q\})=6$.
+\end{proof}
+
+\subsection{Small pieces}\label{sec:mass2-small}
+
+\begin{definition}[Small menu]\label{def:mass2-smallmenu}
+For a nonroot unit $u$ and groups $\Gamma$ admissible at $u$, the \emph{small menu} of $u$ is the
+list of: the tree-credit result $\tcres(u,\Gamma)$ (\cref{lem:treecredit}); the split candidate
+$\mathrm{split}(u,\Gamma)$, if it exists; the pendant candidates $P(u,\Gamma)$; if $d=0$, the ring
+candidates $\mathrm{ring}(u,\Gamma)$, together with, if all groups are fixed, the
+\emph{circle-once} result and its mixtures with the ring candidates; and, if $W_u$ has at most five
+boundary vertices, at most $435$ edges of $G$ inside, and no artificial edge with both ends in
+$W_u$, the exact menu of $W_u$. The circle-once result is the closed solution that uses every step
+of the cycle once together with the multisets of the fixed groups.
+\end{definition}
+
+The circle-once solution is even, since every vertex of the cycle meets two of its steps, and it
+connects $W_u$, since the multiset of a fixed group connects its vertex set and has an edge to the
+cycle; its size is at most $k+F$. It enters the menu only through mixtures with a network of type
+(A).
+
+\begin{lemma}\label{lem:mass2-smalladm}
+For every nonroot unit $u$ and every $\Gamma$ admissible at $u$, every result of the small menu of
+$u$ is admissible for $u$.
+\end{lemma}
+
+\begin{proof}
+Tree credit, the split candidate and the ring candidates are admissible by \cref{lem:treecredit},
+\cref{lem:splitwalk}(c) and \cref{sec:mass1-menu}, and the pendant candidates by
+\cref{lem:pendant}(i). A mixture with the circle-once solution keeps the network of a ring
+candidate and has an even closed solution inside $W_u$ that connects $W_u$. When the exact menu is
+offered, $W_u$ is connected (\cref{lem:mass1-piececonn}), so every prescription has a row; and since
+artificial edges never leave a piece and none has both ends in $W_u$, no artificial edge has an end
+in $W_u$, and the outer incidences of $W_u$ in $\Gh$ are the edges of $G$ leaving it. So the exact
+menu is admissible by \cref{lem:mass2-exact}. Normalization keeps admissibility.
+\end{proof}
+
+Inside a small subtree without exceptional units, the bound
+$F\le\sum_y(\frac43L_y-\frac{\mu_y}9)$ over the kids $y$ of $u$ and $L_u=k+\sum_yL_y$ give
+\begin{equation}\label{eq:mass2-chi}
+  \tfrac43k+F\le\tfrac43L_u,\qquad\text{and}\qquad\tfrac43k+F\le\tfrac43L_u-\tfrac19\ \text{ if
+  some kid has }\mu_y=1 .
+\end{equation}
+
+\begin{lemma}[Small pieces]\label{lem:smallpieces}
+Let $w$ be a small root without exceptional descendants, $u$ a descendant of $w$ (possibly $w$),
+and $\Gamma$ admissible at $u$ with $F=\chg(\Gamma)$, such that
+\begin{enumerate}[label=(\arabic*)]
+\item\label{it:mass2-sp1} $F\le\sum_y\bigl(\frac43L_y-\frac{\mu_y}9\bigr)$, the sum over the kids
+  $y$ of $u$, and
+\item\label{it:mass2-sp2} in the cycle case, if $\mu_y=0$ for every kid $y$ of $u$, all groups of
+  $\Gamma$ are fixed.
+\end{enumerate}
+Then some result $r$ of the small menu of $u$, which is admissible for $u$ by
+\cref{lem:mass2-smalladm}, meets the small requirement at $(\frac43L_u,\mu_u)$:
+$\eff(r)\le\frac43L_u-\frac{\mu_u}9$, and $r$ has type (A) if the cycle case holds and $\mu_u=0$.
+\end{lemma}
+
+\begin{proof}
+The unit $u$ is nonroot and nonexceptional. We distinguish cases by $d$.
+
+\emph{$d\ge3$.} Then the walk case holds and $u$ is marked, so $\mu_u=1$. By
+\cref{lem:treecredit} the tree-credit result has $\beta\le\frac43k+F+\frac43-\frac23d\le
+\frac43k+F-\frac23$, and by \eqref{eq:mass2-chi} this is at most $\frac43L_u-\frac19$.
+
+\emph{$d=0$ and $k\ge6$.} The unit $u$ is not marked, so $\mu_u=1$ only if some kid has
+$\mu_y=1$. If the walk case holds or $\mu_u=1$, the ring outcome for $u$, with at least two ports
+by (B6), gives a ring candidate with $\eff\le\frac43k+F\le\frac43L_u-\frac{\mu_u}9$ by
+\eqref{eq:mass2-chi}, as in the proof of \cref{lem:pass}; every type is allowed. If the cycle case
+holds and $\mu_u=0$, no kid is marked, so all groups are fixed by \ref{it:mass2-sp2}. The mixture
+of the candidate of \ref{it:mass2-O1} with the circle-once solution has type (A) and
+$\beta\le\max(\frac43k+F,\;k+F+2)=\frac43k+F\le\frac43L_u$.
+
+\emph{$d=0$ and $k\le5$.} The cycle of $u$ is a square or a pentagon. The exact menu of $W_u$ is
+offered: $|W_u|\le|W_w|\le30$ by \cref{lem:mass1-classes}(c), so $G$ has at most $435$ edges inside
+$W_u$; $\partial W_u\subseteq V(u)$; and no artificial edge has an end in $W_u$.
+\begin{itemize}
+\item \emph{A lone marked pentagon:} the cycle case holds and no kid is marked. Then $k=5$, $u$ is
+  marked, $\mu_u=1$, and all groups are fixed by \ref{it:mass2-sp2}, so $F$ is the integer size of
+  their multisets and $W_u$ is $V(u)$ together with their vertex sets. Let $C=5+F$. Every even set
+  of vertices of the pentagon is the odd set of a connected multiset of at most five of its edges:
+  the cycle for the empty set, and otherwise a Hamiltonian path of the pentagon, with one more copy
+  of one of its edges if needed; two consecutive vertices are the ends of a Hamiltonian path, of
+  four edges. Adding the fixed multisets, which are even and link the vertices of the groups to
+  $V(u)$, gives $c_W(X)\le C$ for every prescription and $c_W(\{p,q\})\le C-1$ for consecutive
+  ports. By \eqref{eq:mass2-chi}, $B-C\ge\frac{20}3+F-5-F=\frac53$. In the cycle case every unit
+  below $u$ has length at least five, so $L_u\ne9$. \Cref{lem:mass2-table} applies.
+\item \emph{Otherwise} the walk case holds or some kid is marked. In both cases, if $\mu_u=1$ then
+  some kid is marked: in the walk case $u$ itself is not marked, since $d=0$. Let $F'$ and
+  $B'=\frac43k+F'\le\frac43k+F$ be as in the ring outcome, so $B'\le B-\frac{\mu_u}9$ with
+  $B=\frac43L_u$, by \eqref{eq:mass2-chi}. In the first case of \ref{it:mass2-O2} the mixture of
+  two ring candidates has type (A) and $\beta\le B'$. In the second, the row facts
+  \ref{it:mass2-O2c} hold for $C$, and $B-C\ge B'-C\ge\frac43$; if $B-C=\frac43$ then $B=B'$ and
+  $B'-C=\frac43$, so $k=4$; if $\mu_u=1$ then $B-C\ge\frac43+\frac19$, so $B-C\ge\frac53$. If $k=5$
+  and $L_u=9$, a single unit of length $4$ lies below $u$; this is impossible in the cycle case,
+  and in the walk case that unit is nonexceptional with $n_v\ge4$, so $d=0$ and it is not marked;
+  hence $\mu_u=0$. \Cref{lem:mass2-table} applies.
+\end{itemize}
+
+\emph{$d\in\{1,2\}$.} Then the walk case holds and $u$ is marked, so we need
+$\eff\le\frac43L_u-\frac19$. By \eqref{eq:mass2-chi} it suffices to find a result with
+$\eff\le\frac43k+F-\frac19$, or with $\eff\le\frac43k+F$ if some kid is marked. Also $k\ge5$.
+\begin{itemize}
+\item $k\ge7$. If the walk is not a doubled pendant edge, the split candidate has
+  $\beta\le\frac43k+F-\frac13$ by \cref{lem:splitwalk}(b). Otherwise \cref{lem:pendant}(ii) gives a
+  pendant candidate with $\eff\le\frac43k+F-\frac19$.
+\item $k\le6$, $d=2$ and some kid is marked: by \cref{lem:treecredit} tree credit has
+  $\beta\le\frac43k+F+\frac43-\frac43=\frac43k+F$.
+\item $k\le6$ otherwise. There are at least two constituents, of lengths at least two adding up to
+  $5$ or $6$: they are $(2,3)$, $(2,4)$, $(3,3)$ or $(2,2,2)$. For $(2,4)$ with $d=2$ the square
+  passes through all four actual vertices, and as in the proof of \cref{lem:splitwalk}(a) the split
+  set is the square, which passes the test, of value $\frac43k-4$: by \cref{lem:splitwalk}(c) the
+  split candidate has $\beta\le\frac43k+F-2$. For $(3,3)$ with a marked kid, the split set consists
+  of both triangles, which pass the test, of value $6=\frac43k-2$, so the split candidate has
+  $\beta\le\frac43k+F$. The remaining cases are $(2,3)$, $(2,2,2)$, $(3,3)$
+  without a marked kid, and $(2,4)$ with $d=1$; here $n_v\le5$, and
+  \cref{lem:mass2-three,lem:mass2-square} give an exact result as required.\qedhere
+\end{itemize}
+\end{proof}
+
+\subsection{Small subtrees}\label{sec:mass2-subtree}
+
+\begin{definition}[Small-subtree candidates]\label{def:mass2-S}
+Let $w$ be a nonroot unit and $\Gamma$ a list of groups at $w$. The list $S(w,\Gamma)$ consists of
+the following candidates; it does not depend on $\Gamma$.
+\begin{itemize}
+\item The \emph{exceptional candidate}, if $W_w$ has at most five boundary vertices and the capped
+  exact solver of \cref{lem:prelim-exact}, with cap $435$, solves every prescription of $W_w$ in
+  $G$: the exact (A) result of $W_w$, computed in $G$.
+\item The \emph{small-pass candidate}, if at most thirty blocks have their parent among the
+  descendants of $w$: run the pass of \cref{sec:mass1-pass} over these blocks, in their order,
+  with the unit rule that gives every unit $u$ the first result of its small menu that meets the
+  small requirement at $(\frac43L_u,\mu_u)$, and the tree-credit result if none does. The candidate
+  is the result of this unit rule at $w$, for the groups collected at $w$.
+\end{itemize}
+\end{definition}
+
+The tests of the unit rule are exact comparisons of rationals and of types. The groups that the
+main pass collects at $w$ are not used: the small-pass candidate recomputes the groups below $w$
+with its own unit rule.
+
+\begin{lemma}[Small subtrees]\label{lem:smallsubtree}
+Let $w$ be a nonroot unit and $\Gamma$ admissible at $w$.
+\begin{enumerate}[label=(\roman*)]
+\item Every result in $S(w,\Gamma)$ is admissible for $w$.
+\item If $w$ is a small root, then $|W_w|\le30$, and some $r\in S(w,\Gamma)$ satisfies
+  $\ReqSm(w,r)$. More precisely, if some descendant of $w$ is exceptional, the exceptional
+  candidate is offered, has type (A) and $\beta\le2|W_w|$; otherwise the small-pass candidate is
+  offered and meets the small requirement at $(\frac43L_w,\mu_w)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) The exceptional candidate: $W_w$ is connected in $G$ (\cref{lem:mass1-piececonn}), and the rows
+of its table are multisets of edges of $G$ inside $W_w$, hence of $\Gh$. Artificial edges never
+leave a piece, so the outer incidences of $W_w$ in $\Gh$ are the edges of $G$ leaving $W_w$, and the
+proof of \cref{lem:mass2-exact} applies. The small-pass candidate: let $\rho_S$ be its unit rule. By
+\cref{lem:mass2-smalladm,lem:treecredit}, $\rho_S(u,\Gamma')$ is admissible for $u$ whenever $u$ is
+a nonroot unit and $\Gamma'$ is admissible at $u$. Compare the restricted pass, over the blocks
+whose parent is a descendant of $w$, with the full pass of \cref{sec:mass1-pass} over all blocks
+with the same unit rule $\rho_S$. A block whose parent is a descendant of $w$ has only descendants
+of $w$ as kids, and comes before the block having $w$ as a kid, by (B2) applied along the path from
+its parent up to $w$. A block whose parent is not a descendant of $w$ and that comes before the
+block of $w$ has no descendant of $w$ as a kid, by (B1), since every descendant $x\ne w$ is a kid of
+a block whose parent is a descendant; so it neither adds nor removes an entry whose key is a
+descendant of $w$. Hence, by induction over the blocks, after the restricted pass its state is the
+state of the full pass just before the block of $w$, restricted to the entries whose key is a
+descendant of $w$, and the groups the restricted pass collects at a descendant $u$ of $w$ are the
+groups $\Gamma_u$ of the full pass. By \cref{lem:mass1-fold} for the full pass with the unit rule
+$\rho_S$, for every descendant $u$ of $w$ the list $\Gamma_u$ is admissible at $u$, and
+$\chg(\Gamma_u)\le\sum_y\eff(r_y)$ over the kids $y$ of $u$, where $r_y=\rho_S(y,\Gamma_y)$. In
+particular the result at $w$ is admissible for $w$.
+
+(ii) The bound $|W_w|\le30$ is \cref{lem:mass1-classes}(c).
+
+\emph{Some descendant of $w$ is exceptional.} The boundary of $W_w$ lies in $V(w)$, which has at
+most five vertices; $G$ has at most $435$ edges inside $W_w$; and every prescription is solvable
+since $W_w$ is connected. So the exceptional candidate is offered. By \cref{lem:red-prices}(a)
+every entry of its table is at most $2(|W_w|-1)$, so
+$\beta\le\max(2(|W_w|-1)+\frac43,\,2(|W_w|-1)+2)=2|W_w|$, which is $\ReqSm(w,\cdot)$ in this case.
+
+\emph{No descendant of $w$ is exceptional.} Each block whose parent is a descendant of $w$ has a
+first kid, a strict descendant of $w$; by (B1) these kids are distinct, and their sets of actual
+vertices are nonempty, disjoint and contained in $W_w$. So there are at most $|W_w|\le30$ such
+blocks, and the small-pass candidate is offered. We show by induction along the pass, kids before
+parents, that every descendant $u$ of $w$ receives a result meeting the small requirement at
+$(\frac43L_u,\mu_u)$. Let $u$ be a descendant of $w$ and assume this for its kids. By (i),
+$\Gamma_u$ is admissible at $u$ and $\chg(\Gamma_u)\le\sum_y(\frac43L_y-\frac{\mu_y}9)$, which is
+\ref{it:mass2-sp1}. In the cycle case, if $\mu_y=0$ for every kid $y$, every kid's result has type
+(A), so all groups at $u$ are fixed by \cref{lem:block}\ref{it:blk-allA}, which is
+\ref{it:mass2-sp2}. By \cref{lem:smallpieces} some result of the small menu of $u$ meets the small
+requirement, so the first one that passes the test meets it. At $u=w$ this is $\ReqSm(w,\cdot)$.
+\end{proof}
+
+\begin{remark}[Running time and sizes]\label{rem:mass2-time}
+All candidates of this section are computed in polynomial time on every input. The cycle
+decomposition and the runtime tests (no loop step, the test of the decomposition, the doubled
+pendant edge, mixed groups, the ports in $\{x,z\}$, the guards of the exact menu and of the two
+small-subtree candidates) are direct scans. Each closing is one minimum even edge set, computed
+with Edmonds' algorithm (\cref{thm:join}). The ring candidates of the pendant edge need one call of
+the ring algorithm on the auxiliary host, which has one more vertex than $\Gh$, one closing for
+$\Gamma_Z$, and quadratically many mixtures. An exact table has at most $16$ rows, each solved by
+the capped exact solver with cap $435$ (\cref{lem:prelim-exact}), and the exact menu has at most
+$33$ results. The pass of the small-pass candidate is truncated to thirty blocks, each rounded by
+the block algorithm (\cref{lem:block}), and each unit evaluates its small menu once. Every result
+is normalized, so its closed solution has multiplicities in $\{0,1,2\}$. The results of
+$P(w,\Gamma)$ and $S(w,\Gamma)$ obey bounds of the form of \cref{lem:mass1-size}: when the fixed
+multisets of $\Gamma$ have multiplicities at most $2$, their measure exceeds $\|\Gamma\|$ by at most
+a polynomial in $s_w$. For $P$ this follows as for the split candidate in the proof of
+\cref{lem:mass1-size}, with the growth bound of the ring algorithm for the ring candidates. The list
+$S(w,\Gamma)$ does not use $\Gamma$, and it is computed in polynomial time from
+$(G,\mathcal C,\mathcal T,w)$ alone; so each of its results has measure at most a polynomial in
+$s_w$.
+\end{remark}

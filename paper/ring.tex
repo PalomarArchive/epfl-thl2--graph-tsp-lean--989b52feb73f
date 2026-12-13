@@ -1,0 +1,936 @@
+\section{Closing a circle with attached groups}\label{sec:ring}
+
+This section treats a unit whose walk is a simple cycle $Q$ of length $k\ge4$, together with the
+groups attached to it by the rounding of its child blocks (\cref{lem:block}). Let $W$ be the set
+of vertices of the cycle and of the groups, and $F$ the total charge of the groups. The
+\emph{generic network}, the circle network of $Q$ combined with the groups, has value
+$\frac43k+F-\frac43$ (\cref{lem:ring-generic}), as a result of type (A) with budget
+$\frac43k+F$ requires. The difficulty is the closed solution, which must have size at most
+$\frac43k+F-2$.
+
+We first simplify the groups (\cref{sec:ring-simplify}): groups using one site of the cycle are
+fixed, groups using two sites become \emph{binary links}, and cycles of binary links are fixed;
+the charge does not increase. With at least three used sites, a closed solution of the right size
+comes from the $2/3$ theorem applied to a \emph{connector network} (\cref{lem:ring}). With at most
+two used sites, the best closed solution is explicit and has an integer size $C$. Either $C$ is
+small enough, or the configuration lies in one of a few rows (\cref{lem:twosite}). In the rows
+with $k\ge6$ we produce a result of type (S) instead (\cref{lem:ring-far}). In the rows with
+$k\le5$ we record exact costs, and the port test (\cref{lem:porttest}) turns them into savings
+when the graph is reduced. \Cref{thm:ring-outcome} collects what the ring algorithm guarantees.
+
+\paragraph{Conventions.} The host $\Gh$ is a loopless multigraph; in \cref{sec:mass1} it is the
+input graph with the artificial edges added. Networks, selections, costs, values, soundness,
+results of types (A), (S) and (P), budgets, groups, charges and combining are as in
+\cref{def:network,def:blk-result,def:blk-group} and \cref{sec:mass1-combine}. For a network $N$
+we write $H(N)$ for its auxiliary multigraph, $c_0(N)$ for its constant, $\cost_N(\sigma)$ for the
+cost of a selection $\sigma$, $\val(N)$ for its value, and $\real_N(\sigma)$ for the partial
+solution of $\Gh$ realized by $\sigma$. We identify a selection with the set of auxiliary edges
+and incidences it selects. For a variable group $\gamma$, $N_\gamma$ is its network, its links
+are the incidences of $N_\gamma$, $c_j$ is the coefficient of the link $j$, and the
+\emph{closing graph} $\hat H(\gamma)$ is $H(N_\gamma)$ with one new vertex joined to the
+attachment of every link. By validity $H(N_\gamma)$ is connected and $\hat H(\gamma)$ is
+bridgeless. For partial solutions (multisets of host edges) we use \emph{inside}, \emph{links},
+\emph{connects}, normalization and the exact costs $c_W(X)$ of \cref{sec:red}; they make sense
+in multigraphs. A partial solution \emph{attaches} a set $U$ to a set $V$ if its support links every
+vertex of $U$ to a vertex of $V$. All networks below take their fresh signal names from the tag of
+the input and name their auxiliary vertices after vertices of the piece, as admissibility requires
+(\cref{sec:mass1-contracts}); we do not mention names again.
+
+\subsection{Ring inputs and attached realizations}\label{sec:ring-input}
+
+\begin{definition}[Ring inputs]\label{def:ring-input}
+A \emph{ring input} consists of a cycle $Q$ of $\Gh$, given by its vertices $z_0,\dots,z_{k-1}$
+and its edges $c_0,\dots,c_{k-1}$, where $c_i$ joins $z_i$ and $z_{i+1}$; a list $I$ of
+incidences, each an edge of $\Gh$ from a \emph{port} to a \emph{far end}; a list $\Gamma$ of
+groups; and a tag. Its \emph{piece} is $W=V(Q)\cup\bigcup_{\gamma\in\Gamma}U(\gamma)$, its
+\emph{charge} is $F=\chg(\Gamma)$, and $P$ is the set of ports of the incidences of $I$. The input
+is \emph{valid} if
+\begin{enumerate}[label=(\roman*)]
+\item $k\ge4$, the vertices $z_i$ are distinct, and the edges $c_i$ are distinct;
+\item every group of $\Gamma$ is valid at $V(Q)$ (\cref{def:blk-group}), and the sets
+  $V(Q)$ and $U(\gamma)$, $\gamma\in\Gamma$, are pairwise disjoint;
+\item the edges of $I$ are distinct, each goes from a port in $V(Q)$ to a far end outside $W$,
+  and every edge of $\Gh$ with exactly one end in $W$ is in $I$;
+\item the auxiliary vertices of every variable group are named after its own vertices, and the
+  auxiliary names of the variable groups are distinct and differ from the fresh names of the tag,
+  from the names of all links and from the names of the incidences of $I$.
+\end{enumerate}
+\end{definition}
+
+Indices of the $z_i$ and $c_i$ are taken modulo $k$. The elements of $\Z_k$ are called
+\emph{positions}; when we speak of the order of positions, of the least element $\min R$ of a set
+$R$ of positions, or of positions ``at most $i$'', we compare them as the integers
+$0,\dots,k-1$. For $v\in V(Q)$, $\pos(v)$ is its position. The \emph{site} of a link is the
+position of its far end, and the \emph{sites} of a variable group are those of its links. In
+\cref{sec:mass1-menu}, the ring input of a unit whose walk is a cycle consists of the cycle, the
+outer incidences of its piece, the groups waiting at the unit and the tag of the unit; it is
+valid when the groups are admissible.
+
+For a variable group $\gamma$, a selection $\sigma$ of $N_\gamma$, a link $d$ of $\gamma$ (the
+\emph{designated} link) and a flag $\pi\in\{0,1\}$, the \emph{attached realization} is
+\[
+  R_\gamma(\sigma;d,\pi)=\real_{N_\gamma}(\sigma)+\sum_{j\in\sigma\text{ a link}}j
+  +2\,[\pi=1\text{ and }d\notin\sigma]\,d .
+\]
+The \emph{provision} of $d$ is \emph{used} if $\pi=1$ and $d\notin\sigma$: as in combining
+(\cref{def:mass1-combine}), it pays for two copies of the designated link when that link is not
+selected. Let $\lambda_\gamma(\sigma)$ be the number of selected links.
+
+\begin{lemma}[Attached realizations]\label{lem:ring-attach}
+Let $\gamma$ be a variable group valid at $V(Q)$, $\sigma$ an even selection of $N_\gamma$, and
+$R=R_\gamma(\sigma;d,\pi)$.
+\begin{enumerate}[label=(\alph*)]
+\item $R$ is inside $U(\gamma)\cup V(Q)$, and $|R|\le\cost_{N_\gamma}(\sigma)+\lambda_\gamma(\sigma)
+  +2[\text{the provision is used}]$.
+\item $R$ has even degree at every vertex of $U(\gamma)$; at $v\in V(Q)$ its degree has the parity
+  of the number of selected links with far end $v$.
+\item $R$ connects $U(\gamma)$. If the provision is used or some link is selected, $R$ attaches
+  $U(\gamma)$ to $V(Q)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+By soundness of $N_\gamma$ on $U(\gamma)$, the partial solution $\real_{N_\gamma}(\sigma)$ is inside
+$U(\gamma)$, connects $U(\gamma)$, has size at most $\cost_{N_\gamma}(\sigma)$, and is odd exactly
+at the ports where an odd number of selected links start. Every link goes from its port in
+$U(\gamma)$ to its far end in $V(Q)$. Adding each selected link once makes every vertex of
+$U(\gamma)$ even and adds one to the degree of $v\in V(Q)$ for each selected link ending at $v$;
+the two copies of $d$ change no parity. A selected link, or the doubled designated link, joins
+the connected set $U(\gamma)$ to $V(Q)$.
+\end{proof}
+
+\subsection{Partial solutions on the circle}\label{sec:ring-circle}
+
+Fix a valid ring input. For $c\colon\Z_k\to\N$ let $Q[c]$ be the partial solution with $c(i)$
+copies of $c_i$. It is inside $V(Q)$, $|Q[c]|=\sum_ic(i)$, the degree of $z_i$ is $c(i)+c(i-1)$,
+and $Q[c]$ connects $V(Q)$ if $c(i)=0$ for at most one $i$.
+
+A set $J\subseteq\Z_k$ stands for the circle edges $c_i$, $i\in J$; we write
+$\bar J=\Z_k\setminus J$ and let $\odd(J)$ be the set of positions $i$ with $[i\in J]\ne[i-1\in J]$,
+the positions of the odd vertices of these edges. Thus $\odd(\bar J)=\odd(J)$, and $|\odd(J)|$ is
+even. For an even set $Y\subseteq\Z_k$, the \emph{join} $\jn(Y)$ is the set of positions $i$ such
+that an odd number of elements of $Y$ are at most $i$. For $\Omega\subseteq J$ let $Q[J;\Omega]$
+be $Q[c]$ with $c=2$ on $J\setminus\Omega$, $c=0$ on $\Omega$ and $c=1$ on $\bar J$. We use four
+such partial solutions.
+\begin{itemize}
+\item $Q_1(J)=Q[J;\{\min J\}]$ for $J\ne\emptyset$, and $Q_1(\emptyset)=Q[\emptyset;\emptyset]$,
+  the cycle once.
+\item $Q_{\min}(J)=Q_1(J)$ if $2|J|\le k$, and $Q_{\min}(J)=Q_1(\bar J)$ otherwise.
+\item $Q-c_q=Q[\{q\};\{q\}]$, the cycle without $c_q$.
+\item Two positions $s_1<s_2$ split $\Z_k$ into the \emph{arcs} $\Lambda_1=\{s_1,\dots,s_2-1\}$ and
+  $\Lambda_2=\Z_k\setminus\Lambda_1$; the edges of $\Lambda_1$ form the path of $Q$ from $z_{s_1}$
+  to $z_{s_2}$ through increasing positions. A set $R$ \emph{meets both arcs} if it meets
+  $\Lambda_1$ and $\Lambda_2$, and then $Q_2(R)=Q[R;\{\min(R\cap\Lambda_1),\min(R\cap\Lambda_2)\}]$.
+\end{itemize}
+
+\begin{lemma}[Joins and partial solutions on the circle]\label{lem:ring-circle}
+Let $J,R\subseteq\Z_k$, and let $Y\subseteq\Z_k$ be even.
+\begin{enumerate}[label=(\alph*)]
+\item $\odd(\jn(Y))=Y$, and $\jn(Y)$ and its complement are the only sets $J$ with $\odd(J)=Y$.
+\item $Q[J;\Omega]$ has odd vertices $\{z_i:i\in\odd(J)\}$ and size $k+|J|-2|\Omega|$.
+\item $Q_1(J)$ and $Q_{\min}(J)$ have odd vertices $\{z_i:i\in\odd(J)\}$ and connect $V(Q)$. Let
+  $\mu=\min(|J|,k-|J|)$. Then $|Q_{\min}(J)|=k+\mu-2$ if $\mu\ge1$ and $|Q_{\min}(J)|=k$ if
+  $\mu=0$. In particular $|Q_{\min}(J)|\le k$ if $k\le5$.
+\item $Q-c_q$ has odd vertices $z_q,z_{q+1}$, size $k-1$, and connects $V(Q)$.
+\item If $R$ meets both arcs of $s_1<s_2$, then $Q_2(R)$ has odd vertices
+  $\{z_i:i\in\odd(R)\}$ and size $k+|R|-4$, and $Q_2(R)+F_0$ connects $V(Q)$ for every partial
+  solution $F_0$ whose support links $z_{s_1}$ and $z_{s_2}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) For $i\ge1$, the sets of elements of $Y$ at most $i$ and at most $i-1$ differ by $Y\cap\{i\}$,
+so $[i\in\jn(Y)]\ne[i-1\in\jn(Y)]$ if and only if $i\in Y$. For $i=0$, $[0\in\jn(Y)]=[0\in Y]$,
+and $k-1\notin\jn(Y)$ since $|Y|$ is even. If $\odd(J)=\odd(J')$, then the edges of $J\triangle
+J'$ have no odd vertex; the only such edge sets of a cycle are $\emptyset$ and $\Z_k$.
+
+(b) The multiplicity of $c_i$ is odd exactly for $i\in\bar J$, so $z_i$ is odd if and only if
+$i\in\odd(\bar J)=\odd(J)$. The size is $2(|J|-|\Omega|)+(k-|J|)$.
+
+(c) By (b) and $\odd(\bar J)=\odd(J)$, both have the stated odd vertices, and they have at most
+one edge of multiplicity zero, so they connect $V(Q)$. $Q_{\min}(J)=Q_1(J_0)$ for the one of
+$J,\bar J$ with $|J_0|=\mu$, which gives its size. If $k\le5$ then $\mu\le2$.
+
+(d) follows from (b).
+
+(e) The odd vertices and the size follow from (b). The two omitted edges lie in different arcs,
+so the cycle without them consists of two paths, one through $z_{s_1}$ and one through $z_{s_2}$,
+and all other edges have positive multiplicity; $F_0$ joins the two paths.
+\end{proof}
+
+\paragraph{The circle network.} For a list $I'$ of incidences of $\Gh$ along distinct edges,
+with ports in $V(Q)$ and far ends outside $V(Q)$, the \emph{circle network} $N_Q(I')$ is the
+circle network of \cref{lem:blk-circle} for the closed walk $z_0,\dots,z_{k-1}$ with steps
+$c_0,\dots,c_{k-1}$ and the incidences $I'$, with fresh names from the tag of the input. Its
+auxiliary multigraph is the cycle $\kappa_0\cdots\kappa_{k-1}$ on the positions, with edges
+$e_i=\kappa_i\kappa_{i+1}$ of coefficient $\frac4k-1$; as the vertices of $Q$ are distinct, an
+incidence with port $p$ is attached at $\kappa_{\pos(p)}$, with coefficient $0$; and its constant
+is $2k-4$. For a selection $\sigma$ let $J(\sigma)=\{i:e_i\notin\sigma\}$ be the set of
+\emph{missing} circle edges.
+
+\begin{lemma}[The circle network]\label{lem:ring-circlenet}
+$N_Q(I')$ is a well-formed network sound on $V(Q)$, its auxiliary multigraph is bridgeless, and
+$\val(N_Q(I'))=\frac43k-\frac43$. For every selection $\sigma$, even or not,
+$\cost(\sigma)=k+(1-\frac4k)|J(\sigma)|$, the realization of $\sigma$ is $Q_{\min}(J(\sigma))$, and
+$|Q_{\min}(J(\sigma))|\le\cost(\sigma)$.
+\end{lemma}
+
+\begin{proof}
+The names are distinct since the edges of $I'$ are and the circle names are fresh. Everything
+else except the form of the realization is \cref{lem:blk-circle}(a),(b). If at least half of
+the circle edges are selected, that is, if $2|J(\sigma)|\le k$, the rules use every selected step
+once and every missing step twice, except the first missing one, which is not used; this is
+$Q_1(J(\sigma))=Q_{\min}(J(\sigma))$. Otherwise they use every missing step once and every
+selected step twice, except the first selected one; this is
+$Q_1(\overline{J(\sigma)})=Q_{\min}(J(\sigma))$.
+\end{proof}
+
+\subsection{Simplifying the groups}\label{sec:ring-simplify}
+
+\begin{definition}[Fixed pieces, binary links and configurations]\label{def:ring-config}
+Fix a valid ring input.
+\begin{enumerate}[label=(\roman*)]
+\item A \emph{fixed piece} attaching $U'\subseteq W$ is a partial solution inside $W$, even
+  at every vertex of $W$, that attaches $U'$ to $V(Q)$.
+\item A \emph{binary link} $b$ consists of two distinct positions $x_b,y_b$ (its \emph{sites}), a
+  set $U_b\subseteq W\setminus V(Q)$, and two partial solutions $m_0(b),m_1(b)$ of sizes
+  $C_0(b)>C_1(b)$, such that for $\beta\in\{0,1\}$ the partial solution $m_\beta(b)$ is inside
+  $U_b\cup V(Q)$, even at every vertex of $U_b$, odd at $z_i$ exactly when $\beta=1$ and
+  $i\in\{x_b,y_b\}$, and attaches $U_b$ to $V(Q)$, and $m_1(b)$ links $z_{x_b}$ and $z_{y_b}$.
+  Its \emph{value} is $\val(b)=\frac13(C_0(b)+2C_1(b))$, the cost $C_0-(C_0-C_1)y$ at
+  $y=\frac23$.
+\item A \emph{configuration} $(D,U_D,\mathcal B,\Gamma')$ consists of a fixed piece $D$ attaching
+  $U_D$, a list $\mathcal B$ of binary links, and a list $\Gamma'$ of variable groups valid at
+  $V(Q)$ with $U(\gamma)\subseteq W$ and at least three sites each, such that $V(Q)$, $U_D$, the
+  sets $U_b$ and the sets $U(\gamma)$ cover $W$. Its \emph{charge} is
+  $F'=|D|+\sum_{b\in\mathcal B}\val(b)+\chg(\Gamma')$.
+\item The \emph{used sites} are the sites of the binary links and of the groups of $\Gamma'$; let
+  $u_0<\dots<u_{m-1}$ be the used sites. The \emph{segments} are the pairs $(u_j,u_{j+1})$,
+  $j\in\Z_m$, and a binary link \emph{spans} a segment if its sites are the two ends of the
+  segment. The configuration is \emph{simplified} if $m\le2$ implies that $\Gamma'=\emptyset$ and
+  $|\mathcal B|\le1$, and $m\ge3$ implies that some segment is spanned by no binary link.
+\end{enumerate}
+\end{definition}
+
+A binary link has two distinct sites and a group of $\Gamma'$ at least three, so $m\ne1$. A fixed
+group $\gamma$ of a valid input gives the fixed piece $\mathrm{fix}(\gamma)$ attaching $U(\gamma)$,
+of size $\chg(\gamma)$: by validity it is inside $U(\gamma)\cup V(Q)$, even there, connected on
+$U(\gamma)$ and has an edge to $V(Q)$. Sums of fixed pieces are fixed pieces, attaching the union
+of the attached sets.
+
+\begin{lemma}[Groups at one site]\label{lem:ring-onesite}
+Let $\gamma$ be a variable group valid at $V(Q)$ whose designated link $d$ is its first link.
+Weight the edges of $\hat H(\gamma)$ by $w$: an auxiliary edge by its coefficient, and a link $j$
+by $c_j+1-2[j=d]$. For an edge set $K$ of $\hat H(\gamma)$ let $\sigma_K$ be the selection of
+$N_\gamma$ that selects the auxiliary edges and links in $K$. Then
+\begin{equation}\label{eq:ring-costid}
+  \cost_{N_\gamma}(\sigma_K)+\lambda_\gamma(\sigma_K)+2[d\notin K]=c_0(N_\gamma)+2+w(K),
+  \qquad c_0(N_\gamma)+2+\tfrac23w(E)=\chg(\gamma),
+\end{equation}
+where $E$ is the edge set of $\hat H(\gamma)$. If $K$ is even, then $\sigma_K$ is even and selects
+an even number of links. If $K$ is an even set of least weight, then
+$|R_\gamma(\sigma_K;d,1)|\le\chg(\gamma)$; if moreover all links of $\gamma$ end at one vertex,
+$R_\gamma(\sigma_K;d,1)$ is a fixed piece attaching $U(\gamma)$.
+\end{lemma}
+
+\begin{proof}
+The cost of $\sigma_K$ is $c_0(N_\gamma)$ plus the coefficients of the auxiliary edges and links in
+$K$; adding one per link of $K$ and $2-2[d\in K]$ gives $c_0(N_\gamma)+2+w(K)$. With $L$ links,
+$w(E)$ is the sum of all coefficients of $N_\gamma$ plus $L-2$, so
+$c_0(N_\gamma)+2+\frac23w(E)=\val(N_\gamma)+\frac23(L+1)=\chg(\gamma)$. At an auxiliary vertex the
+edges of $\hat H(\gamma)$ are its auxiliary edges and the links attached there, so evenness of $K$
+there is evenness of $\sigma_K$; at the new vertex it says that $K$ contains an even number of
+links. Since $\hat H(\gamma)$ is bridgeless, \cref{thm:twothirds}(a) with $D=\emptyset$ gives an
+even set of weight at most $\frac23w(E)$, so $w(K)\le\frac23w(E)$, and by
+\cref{lem:ring-attach}(a) and \eqref{eq:ring-costid},
+$|R_\gamma(\sigma_K;d,1)|\le c_0(N_\gamma)+2+w(K)\le\chg(\gamma)$. If all links end at one vertex
+$z$, then by \cref{lem:ring-attach}(b) the realization is even on $U(\gamma)$ and at $z$, and it
+has no edge at the other vertices of $W$. It attaches $U(\gamma)$ to $V(Q)$ by
+\cref{lem:ring-attach}(c), since either some link is selected or $d\notin K$.
+\end{proof}
+
+\begin{lemma}[Groups at two sites]\label{lem:ring-bin}
+Let $\gamma$ be a variable group valid at $V(Q)$ whose links end at exactly two vertices: the far
+end $z_D$ of its designated link $d$, the first link, and $z_E\ne z_D$. Let $\hat H_2(\gamma)$ be
+$H(N_\gamma)$ with two new vertices $\rho,\rho'$, an edge from the attachment of each link $j$ to
+$\rho$ if $j$ ends at $z_D$ and to $\rho'$ otherwise, and an edge $f=\rho\rho'$; weight it as in
+\cref{lem:ring-onesite}, with $w(f)=0$.
+\begin{enumerate}[label=(\alph*)]
+\item $\hat H_2(\gamma)$ is bridgeless.
+\item For $\beta\in\{0,1\}$ let $K_\beta$ be an even edge set of least weight with
+  $[f\in K_\beta]=\beta$, and $m_\beta=R_\gamma(\sigma_{K_\beta};d,1)$. Then
+  $|m_0|+2|m_1|\le3\chg(\gamma)$.
+\item $m_\beta$ is inside $U(\gamma)\cup V(Q)$ and even on $U(\gamma)$, it is odd at a vertex of
+  $V(Q)$ exactly when $\beta=1$ and the vertex is $z_D$ or $z_E$, it attaches $U(\gamma)$ to
+  $V(Q)$, and $m_1$ links $z_D$ and $z_E$.
+\end{enumerate}
+Hence, if $|m_1|<|m_0|$, then $\pos(z_D),\pos(z_E),U(\gamma),m_0,m_1$ form a binary link of value
+at most $\chg(\gamma)$; otherwise $m_0$ is a fixed piece attaching $U(\gamma)$ of size at most
+$\chg(\gamma)$.
+\end{lemma}
+
+\begin{proof}
+(a) Contracting $f$ turns $\hat H_2(\gamma)$ into $\hat H(\gamma)$. Let $e\ne f$. In the bridgeless
+$\hat H(\gamma)$, $e$ lies on a cycle. If the cycle avoids the new vertex, it is a cycle of
+$H(N_\gamma)$. Otherwise it passes the new vertex along two links; in $\hat H_2(\gamma)$ they end
+at $\rho$ or $\rho'$, and the cycle lifts, through $f$ if they end at different vertices. For $f$:
+the link $d$ ends at $\rho$, a link to $z_E$ ends at $\rho'$, and a path of the connected
+$H(N_\gamma)$ between their attachments closes a cycle through $f$.
+
+(b) By \cref{thm:twothirds}(b) with $D=\emptyset$ for the edge $f$, there are even sets
+$K'_0\not\ni f$ and $K'_1\ni f$ with $w(K'_0)+2w(K'_1)\le2w(E)$, and $w(K_\beta)\le w(K'_\beta)$.
+The identity
+\eqref{eq:ring-costid} holds for $\hat H_2(\gamma)$ with the same proof, and $w(E)$ is the same as
+for $\hat H(\gamma)$. Evenness of $K_\beta$ at the auxiliary vertices makes $\sigma_{K_\beta}$ even,
+and with \cref{lem:ring-attach}(a),
+$|m_0|+2|m_1|\le3(c_0(N_\gamma)+2)+2w(E)=3\chg(\gamma)$.
+
+(c) Evenness at $\rho$ says that the number of selected links ending at $z_D$ has the parity of
+$\beta$, and at $\rho'$ the same for $z_E$. \Cref{lem:ring-attach} gives the inside property and
+the parities. If no link is selected, then $d\notin K_\beta$ and the provision is used; so
+$m_\beta$ attaches $U(\gamma)$. For $\beta=1$, some selected link ends at $z_D$ and some at $z_E$,
+and $m_1$ contains both and connects $U(\gamma)$.
+
+For the last claim, $\val=\frac13(|m_0|+2|m_1|)\le\chg(\gamma)$, and if $|m_0|\le|m_1|$ then
+$|m_0|\le\frac13(|m_0|+2|m_1|)$; $m_0$ is even at every vertex of $W$ by (c).
+\end{proof}
+
+\begin{lemma}[Simplification]\label{lem:ring-simplify}
+There is a polynomial-time algorithm that, given a valid ring input, computes a simplified
+configuration of charge $F'\le F$ whose variable groups are groups of $\Gamma$. Starting from
+$D=0$ and empty lists, it does the following; whenever a partial solution of a group or binary
+link is added to $D$, its vertex set is added to $U_D$.
+\begin{enumerate}[label=(\arabic*)]
+\item For every group $\gamma$ of $\Gamma$: if $\gamma$ is fixed, add $\mathrm{fix}(\gamma)$ to
+  $D$. If $\gamma$ is variable and all its links end at one vertex, add the attached realization
+  of \cref{lem:ring-onesite} to $D$. If its links end at exactly two vertices, compute $m_0,m_1$
+  of \cref{lem:ring-bin}; append the binary link if $|m_1|<|m_0|$, and add $m_0$ to $D$
+  otherwise. Otherwise append $\gamma$ to $\Gamma'$.
+\item Normalize $D$ and every $m_\beta(b)$; then, for every binary link $b$ with
+  $C_1(b)\ge C_0(b)$ after normalization, add $m_0(b)$ to $D$ and remove $b$.
+\item Repeat at most $|\mathcal B|$ times: if $m\le2$, add $m_1(b)+m_1(b')$ to $D$ and remove
+  $b,b'$ for disjoint pairs of binary links until at most one is left, and stop; if $m\ge3$ and
+  every segment is spanned by a binary link, add $m_1(b)$ to $D$ and remove $b$, for the first
+  binary link $b$ spanning each segment; otherwise stop.
+\item Normalize $D$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+We show that the steps keep a configuration for the groups treated so far, with charge at most
+their charge.
+
+(1) A fixed group gives a fixed piece of size $\chg(\gamma)$, and
+\cref{lem:ring-onesite,lem:ring-bin} treat groups at one or two vertices within their charge. The
+remaining groups have links ending at three distinct vertices of $V(Q)$, hence three sites. Every
+$U(\gamma)$ goes to $U_D$, to a binary link, or to $\Gamma'$, so the covering condition holds.
+
+(2) Normalization keeps the support and the odd vertices and does not increase the size
+(\cref{sec:red}). So $D$ stays a fixed piece, every $m_\beta(b)$ keeps the properties of
+\cref{def:ring-config}(ii) except possibly $C_1(b)<C_0(b)$, and no value increases. If
+$C_0(b)\le C_1(b)$ after normalization, $m_0(b)$ is a fixed piece attaching $U_b$ of size
+$C_0(b)\le\val(b)$.
+
+(3) If $m\le2$, every binary link has its two distinct sites among the used sites, so all binary
+links have the same two sites, and $\Gamma'=\emptyset$ since a group of $\Gamma'$ has three sites.
+Then $m_1(b)+m_1(b')$ is even at every vertex of $W$ and attaches $U_b\cup U_{b'}$, and its size
+$C_1(b)+C_1(b')$ is less than $\val(b)+\val(b')$. At most one binary link remains, so the
+configuration is simplified. If $m\ge3$, the $m$ segments have distinct pairs of ends, so the
+chosen links are distinct, and every used site is an end of exactly two segments. Hence the sum of
+their partial solutions $m_1$ is odd at no vertex of $V(Q)$; it is a fixed piece of size
+$\sum C_1(b)\le\sum\val(b)$, attaching the sets $U_b$. Removing links never adds a used site. Each
+round with $m\ge3$ removes at least three links, so after at most $|\mathcal B|$ rounds the loop
+has stopped (with $m\le2$ and at most one link, or with an unspanned segment) or no link is left;
+in the last case every segment is unspanned if $m\ge3$, and $\Gamma'=\emptyset$ and
+$\mathcal B=\emptyset$ if $m\le2$. In all cases the configuration is simplified.
+
+(4) is as in (2). The groups of $\Gamma'$ are groups of $\Gamma$, and the charge never increased.
+Each step is polynomial: one or two calls of \cref{thm:join} per variable group (an even set of
+least weight, with a fixed bit for the two-site groups), and at most $|\mathcal B|$ rounds.
+\end{proof}
+
+\begin{lemma}[Generic networks]\label{lem:ring-generic}
+Fix a valid ring input.
+\begin{enumerate}[label=(\alph*)]
+\item Let $L_\Gamma$ list the links of the variable groups of $\Gamma$ viewed from the cycle (with
+  port the far end in $V(Q)$). The \emph{generic network}
+  $N_{\mathrm{gen}}=N_Q(I\cdot L_\Gamma)\oplus\Gamma$ (\cref{def:mass1-combine}) is well formed
+  and sound on $W$, its incidences are those of $I$ with coefficient $0$, its auxiliary multigraph
+  is bridgeless, and $\val(N_{\mathrm{gen}})=\frac43k-\frac43+F$.
+\item Let $(D,U_D,\mathcal B,\emptyset)$ be a configuration without variable groups, of charge
+  $F'$. Let $N_{\mathrm{bin}}$ be $N_Q(I)$ with, for every $b\in\mathcal B$, an auxiliary edge
+  $\kappa_{x_b}\kappa_{y_b}$ (a \emph{chord}) of coefficient $C_1(b)-C_0(b)$ and the rule ``add
+  $m_\beta(b)$ when the chord has bit $\beta$'', a constant rule adding $D$, and constant
+  $2k-4+|D|+\sum_bC_0(b)$. Then $N_{\mathrm{bin}}$ is well formed and sound on $W$, its
+  incidences are those of $I$ with coefficient $0$, its auxiliary multigraph is bridgeless, and
+  $\val(N_{\mathrm{bin}})=\frac43k-\frac43+F'$.
+\end{enumerate}
+In both cases closing the network (\cref{lem:mass1-close}) gives a valid result of type (A) for
+$W$ whose closed solution has size at most the value.
+\end{lemma}
+
+\begin{proof}
+(a) We apply \cref{lem:mass1-combine} with $V=V(Q)$ and $N=N_Q(I\cdot L_\Gamma)$. By
+\cref{def:ring-input}(ii), the groups of $\Gamma$ are valid at $V(Q)$, their vertex sets are
+pairwise disjoint and disjoint from $V(Q)$, and $W=V(Q)\cup\bigcup_\gamma U(\gamma)$. By
+\cref{lem:ring-circlenet}, $N$ is well formed and sound on $V(Q)$. Its incidences are those of $I$,
+which go from ports in $V(Q)$ to far ends outside $W$ by \cref{def:ring-input}(iii), and the link
+incidences of $\Gamma$, which go from $V(Q)$ to the vertex sets of the groups; they are distinct
+edges, since the links of one group are distinct and the groups have disjoint vertex sets. The
+auxiliary vertices of $N$ are named after vertices of $Q$ and those of every variable group after
+its own vertices, and the auxiliary names are distinct and differ from all incidence names by
+\cref{def:ring-input}(iv), the names of $N$ being fresh. So, by \cref{lem:mass1-combine}(a),
+$N_{\mathrm{gen}}$ is well formed and sound on $W$, its incidences are those of $I$ with their
+coefficients $0$ in $N$, and $\val(N_{\mathrm{gen}})=\val(N)+\chg(\Gamma)=\frac43k-\frac43+F$; by
+\cref{lem:mass1-combine}(c), its auxiliary multigraph is bridgeless since that of $N$ is.
+
+(b) The value is $2k-4+|D|+\sum_bC_0(b)+\frac23\bigl(4-k+\sum_b(C_1(b)-C_0(b))\bigr)$, which is
+$\frac43k-\frac43+|D|+\sum_b\val(b)$. A chord joins two distinct vertices of the auxiliary cycle and
+lies on a cycle with one of its arcs. Let $\sigma$ be even and $J$ its set of missing circle edges.
+By \cref{lem:ring-circlenet}, applied to the restriction of $\sigma$ to the names of $N_Q(I)$,
+which need not be even for $N_Q(I)$, the realization of $\sigma$ is
+$R=Q_{\min}(J)+\sum_bm_{\sigma(b)}(b)+D$, and $|Q_{\min}(J)|\le k+(1-\frac4k)|J|$. At $\kappa_i$,
+$[i\notin J]+[i-1\notin J]$, the selected chords at $i$ and the selected incidences at $z_i$ have
+even total. So $R$ is odd at $z_i$ exactly when an odd number of selected incidences start there:
+$Q_{\min}(J)$ is odd at $z_i$ for $i\in\odd(J)$, $m_{\sigma(b)}(b)$ is odd at the sites of $b$ when
+the chord is selected, and $D$ is even. It is even on the sets $U_b$ and $U_D$. It connects $W$:
+$Q_{\min}(J)$ connects $V(Q)$, each $m_\beta(b)$ attaches $U_b$, $D$ attaches $U_D$, and these
+cover $W$. Its size is at most $k+(1-\frac4k)|J|+\sum_bC_{\sigma(b)}(b)+|D|$, the cost.
+
+The closing claim is \cref{lem:mass1-close}, which applies since the incidence coefficients are
+$0$; the incidences, those of $I$, are valid for $W$ by \cref{def:ring-input}(iii).
+\end{proof}
+
+\subsection{At least three used sites}\label{sec:ring-three}
+
+Fix a valid ring input and a simplified configuration $(D,U_D,\mathcal B,\Gamma')$ with $m\ge3$
+used sites $u_0<\dots<u_{m-1}$, whose groups are groups of $\Gamma$, and let $F'$ be its charge.
+Let $(x,y)$ be the first segment spanned by no binary link. The used sites divide the circle into
+$m$ \emph{arcs}; the arc of the segment $(u_j,u_{j+1})$ consists of the edges $c_{u_j},\dots,
+c_{u_{j+1}-1}$ (indices modulo $k$), and its inner vertices are unused. For $\gamma\in\Gamma'$ let
+$d_\gamma$ be its first link whose site is not in $\{x,y\}$; it exists because $\gamma$ has three
+sites.
+
+\begin{definition}[The connector network and its realizations]\label{def:ring-connector}
+The \emph{connector network} $N_{\mathrm{con}}$ has no incidences. Its auxiliary multigraph has a
+circle vertex $\kappa_i$ for every position $i$, a connector vertex $\nu_u$ for every used site
+$u$, and the auxiliary vertices of the networks $N_\gamma$, $\gamma\in\Gamma'$. Its edges and
+coefficients are:
+\begin{itemize}
+\item the circle edges $e_i=\kappa_i\kappa_{i+1}$, with coefficient $-1$, except $+1$ for
+  $e_{x-1}$;
+\item the connector edges $\kappa_u\nu_u$, with coefficient $-2$ for $u=y$ and $0$ otherwise;
+\item an edge $\nu_{x_b}\nu_{y_b}$ for every $b\in\mathcal B$, with coefficient $C_1(b)-C_0(b)$;
+\item for every $\gamma\in\Gamma'$, the auxiliary edges of $N_\gamma$ with their coefficients, and
+  for each link $j$ an edge from its attachment to $\nu$ at its site, with coefficient
+  $c_j+1-2[j=d_\gamma]$.
+\end{itemize}
+Its constant is $|D|+\sum_bC_0(b)+\sum_{\gamma\in\Gamma'}(c_0(N_\gamma)+2)+2k-2$. For a selection
+$\sigma$, $\sigma_\gamma$ is the induced selection of $N_\gamma$ (a link gets the bit of its edge),
+$s=[e_{x-1}\in\sigma]$ and $t=[\kappa_y\nu_y\in\sigma]$. We say that $\sigma$ is in \emph{case
+(a)} if a binary link with a site at $x$ is selected, or some $\gamma\in\Gamma'$ has a selected
+link with site $x$ and a selected link with site outside $\{x,y\}$; and in \emph{case (b)} if
+$t=1$, $s=0$ and not case (a). In case (b), $\gamma^*$ is the first group of $\Gamma'$ with a
+selected link with site $x$. The \emph{omitted} edges are $c_{x-1}$ if $s=0$, and, if $t=1$ and
+($s=1$ or case (a)), the edge $c_y^*$, which is $c_{y-1}$ if $s=1$ and $e_y\in\sigma$, and $c_y$
+otherwise. The \emph{realization} of $\sigma$ is
+\[
+  R(\sigma)=Q[c_\sigma]+\sum_{b\in\mathcal B}m_{[b\in\sigma]}(b)
+  +\sum_{\gamma\in\Gamma'}R_\gamma(\sigma_\gamma;d_\gamma,\pi_\gamma)+D,
+\]
+where $c_\sigma(i)$ is $1$ if $e_i\in\sigma$, $0$ if $c_i$ is omitted, and $2$ otherwise, and
+$\pi_\gamma=0$ exactly in case (b) for $\gamma=\gamma^*$.
+\end{definition}
+
+\begin{lemma}[At least three used sites]\label{lem:ring}
+In this setting, $H(N_{\mathrm{con}})$ is bridgeless, every circle vertex $\kappa_u$ of a used site
+has degree three, and $\val(N_{\mathrm{con}})=\frac43k+F'-2$. Let $\sigma$ be an even selection of
+$N_{\mathrm{con}}$ with degree two at every $\kappa_u$, $u$ used. Then $R(\sigma)$ is inside $W$,
+connects $W$, has all degrees even, and $|R(\sigma)|\le\cost(\sigma)$. Consequently the selection
+$\sigma^*$ given by \cref{cor:prelim-mineven} yields, in polynomial time, a partial solution
+$R(\sigma^*)$ inside $W$, connecting $W$, with all degrees even and
+\[
+  |R(\sigma^*)|\le\tfrac43k+F'-2 .
+\]
+\end{lemma}
+
+\begin{proof}
+\emph{Degrees.} At $\kappa_u$ the edges are $e_{u-1}$, $e_u$ and $\kappa_u\nu_u$, distinct since
+$k\ge4$.
+
+\emph{Value.} The circle coefficients sum to $2-k$ and the connector coefficients to $-2$, so the
+circle part contributes $2k-2+\frac23(2-k-2)=\frac43k-2$. A binary link contributes
+$C_0(b)+\frac23(C_1(b)-C_0(b))=\val(b)$. A group $\gamma$ with $L$ links contributes
+$c_0(N_\gamma)+2+\frac23(\text{its coefficients}+L-2)=\chg(\gamma)$, and $D$ contributes $|D|$. The
+sum is $\frac43k+F'-2$.
+
+\emph{Bridges.} Circle edges lie on the circle. A binary link edge $\nu_{x_b}\nu_{y_b}$ lies on the
+cycle through $\kappa_{x_b}$, an arc of the circle and $\kappa_{y_b}$. A connector edge
+$\kappa_u\nu_u$: some binary link or group of $\Gamma'$ has a site at $u$. A binary link gives the
+cycle above. A group has a link at $u$ and a link at another site $v$, and a path of the connected
+$H(N_\gamma)$ between their attachments, $\nu_v\kappa_v$ and an arc of the circle close a cycle
+through $\kappa_u\nu_u$. An edge of a group $\gamma$ (auxiliary or link) lies on a cycle of
+$\hat H(\gamma)$; if the cycle passes the new vertex along two links, replace it by $\nu_u$ when
+both links have site $u$, and otherwise by $\nu_u\kappa_u$, an arc from $\kappa_u$ to $\kappa_v$ and
+$\kappa_v\nu_v$.
+
+\emph{Cost.} Let $J$ be the set of unselected circle edges. The circle and connector edges
+contribute $2k-2-(k-|J|)+2s-2t=k+|J|-2(1-s)-2t$ with the constant $2k-2$. By the identity
+\eqref{eq:ring-costid}, the block of $\gamma$ with its share $c_0(N_\gamma)+2$ of the constant
+contributes $\cost_{N_\gamma}(\sigma_\gamma)+\lambda_\gamma(\sigma_\gamma)+2[d_\gamma\notin\sigma]$.
+Hence
+\begin{equation}\label{eq:ring-concost}
+  \cost(\sigma)=k+|J|-2(1-s)-2t+|D|+\sum_bC_{[b\in\sigma]}(b)+\sum_{\gamma}\bigl(
+  \cost_{N_\gamma}(\sigma_\gamma)+\lambda_\gamma(\sigma_\gamma)+2[d_\gamma\notin\sigma]\bigr).
+\end{equation}
+
+\emph{Structure of $\sigma$.} (i) An unused position $p$ has $\kappa_p$ of degree two, so
+$e_{p-1}\in\sigma$ if and only if $e_p\in\sigma$: each arc is selected or unselected as a whole.
+(ii) At a used site $u$ exactly two of $e_{u-1},e_u,\kappa_u\nu_u$ are selected. (iii) At $\nu_u$,
+the number of selected binary links and group links with site $u$ has the parity of
+$[\kappa_u\nu_u\in\sigma]$. (iv) Each $\sigma_\gamma$ is even, since at an auxiliary vertex of
+$N_\gamma$ the edges of $H(N_{\mathrm{con}})$ are those of $\hat H(\gamma)$ there.
+
+\emph{The omitted edges.} If $s=0$, then $c_{x-1}$ is unselected. If $t=1$, then by (ii) exactly
+one of $e_{y-1},e_y$ is selected. If moreover $s=1$, $c_y^*$ is the unselected one. If $s=0$, then
+by (ii) at $x$, $e_x$ and $\kappa_x\nu_x$ are selected, so by (i) the whole arc from $x$ to $y$ is
+selected, $e_{y-1}\in\sigma$, and $c_y^*=c_y$ is unselected. So omitted edges are unselected. Both
+are omitted only if $s=0$, $t=1$ and case (a) holds, and then they are $c_{x-1}$ and $c_y$; they
+differ, since $c_{x-1}=c_y$ would make the arcs from $x$ to $y$ and from $y$ to $x$ contain all
+positions, leaving no third used site.
+
+\emph{Case (b).} Here $s=0$, so as just shown $\kappa_x\nu_x$ is selected, and by (iii) an odd
+number of binary links and group links with site $x$ is selected. No binary link at $x$ is
+selected, since case (a) fails, so $\gamma^*$ exists. As case (a) fails, $\gamma^*$ has no selected
+link with site outside $\{x,y\}$; in particular $d_{\gamma^*}\notin\sigma$.
+
+\emph{Size.} The circle part has size $(k-|J|)+2|J|-2|\Omega|$, where
+$|\Omega|=(1-s)+[t=1\text{ and }(s=1\text{ or case (a)})]$ is the number of omitted edges. By
+\cref{lem:ring-attach}(a), the part of $\gamma$ has size at most
+$\cost_{N_\gamma}(\sigma_\gamma)+\lambda_\gamma(\sigma_\gamma)+2[d_\gamma\notin\sigma]$, less $2$
+for $\gamma^*$ in case (b), where the provision of the unselected $d_{\gamma^*}$ is dropped. Since
+$t-[t=1\text{ and }(s=1\text{ or case (a)})]=[\text{case (b)}]$, comparison with
+\eqref{eq:ring-concost} gives $|R(\sigma)|\le\cost(\sigma)$.
+
+\emph{Parities.} Since $c_\sigma(i)$ is odd exactly when $e_i\in\sigma$, the circle part has degree
+$\equiv[e_{p-1}\in\sigma]+[e_p\in\sigma]$ at $z_p$. At an unused $p$ this is even by (i), and no
+binary link or group has a site at $p$. At a used site $u$ it is $\equiv[\kappa_u\nu_u\in\sigma]$
+by (ii); the binary links add one for each selected link with a site at $u$, and the groups one for
+each selected link with site $u$ (\cref{lem:ring-attach}(b)), which together have the same parity
+by (iii). So every $z_p$ is even. The vertices of the sets $U_b$, $U(\gamma)$ and $U_D$ are even by
+\cref{def:ring-config} and \cref{lem:ring-attach}(b), and $D$ is even on $W$.
+
+\emph{Connectivity.} Each $m_\beta(b)$ attaches $U_b$ and $D$ attaches $U_D$. Each group is
+attached by \cref{lem:ring-attach}(c): a group other than $\gamma^*$ uses its provision or selects
+its designated link, and $\gamma^*$ has a selected link. As these sets and $V(Q)$ cover $W$, it
+remains to link $V(Q)$. With at most one omitted edge, the circle part connects $V(Q)$. With two,
+$s=0$, $t=1$ and case (a) holds; the circle part links the vertices of the arc from $x$ to $y$,
+and those of the rest of the circle. In case (a), either a selected binary link $b$ has a site at
+$x$, and $m_1(b)$ links $z_x$ to $z_{x'}$ for its other site $x'$, which is neither $y$ (no binary
+link spans $(x,y)$) nor inside the arc from $x$ to $y$ (it is used); or a group has selected links
+with sites $x$ and $v\notin\{x,y\}$, $v$ again outside that arc, and its part links $z_x$ and $z_v$
+through $U(\gamma)$. Either way the two parts are linked.
+
+\emph{Inside.} All parts are inside $W$.
+
+\emph{Conclusion.} $H(N_{\mathrm{con}})$ is bridgeless and the vertices $\kappa_u$ have degree
+three, so \cref{cor:prelim-mineven} computes in polynomial time an even selection $\sigma^*$ with
+degree two at every $\kappa_u$ and $3w(\sigma^*)\le2w(E)$ for the coefficients $w$. As there are no
+incidences, $\cost(\sigma^*)=c_0+w(\sigma^*)\le c_0+\frac23w(E)=\val(N_{\mathrm{con}})$, and the
+claim follows from the first part.
+\end{proof}
+
+The connector network serves only to find the closed solution; the network of the result is the
+generic network (\cref{thm:ring-outcome}).
+
+\subsection{At most two used sites}\label{sec:ring-two}
+
+Fix a valid ring input and a simplified configuration $(D,U_D,\mathcal B,\Gamma')$ with at most
+two used sites. Then $\Gamma'=\emptyset$ and $|\mathcal B|\le1$. Let $S=|D|$, let $F'$ be the
+charge and $B'=\frac43k+F'$. If there is a binary link $b$, let $s_1<s_2$ be its sites,
+$\Lambda_1,\Lambda_2$ their arcs, $d=\min(s_2-s_1,k-s_2+s_1)$ the distance of the sites,
+$C_\beta=C_\beta(b)$ and $a=C_0-C_1\ge1$. Define the integer
+\[
+  C=k+S\ \text{(no link)},\qquad C=k+S+\min(C_0,C_1+d-2)\ \text{(a link)},
+\]
+and the partial solution $R_{\mathrm{cl}}$: without a link, the cycle once plus $D$; with a link,
+$Q_{\min}(\Lambda_1)+m_1(b)+D$ if $C_1+d-2<C_0$, and the cycle once plus $m_0(b)+D$ otherwise.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}llll@{}}
+\toprule
+Configuration & Condition & $C$ & $B'-C$\\
+\midrule
+no link & $k=4$ & $k+S$ & $4/3$\\
+no link & $k=5$ & $k+S$ & $5/3$\\
+a link, opposite sites of a square & $d=2$, $k=4$, $a=1$ & $k+S+C_1$ & $5/3$\\
+a link (far row) & $d\ge3$, $k=2d$, $a=d-1$ & $k+S+C_1+d-2$ & $5/3$\\
+a link (far row) & $d\ge3$, $k=2d$, $a=d-2$ & $k+S+C_1+d-2$ & $4/3$\\
+a link (far row) & $d\ge3$, $k=2d+1$, $a=d-2$ & $k+S+C_1+d-2$ & $5/3$\\
+\bottomrule
+\end{tabular}
+\caption{The configurations with at most two used sites and $C>B'-2$
+(\cref{lem:twosite}).}\label{tab:ring-rows}
+\end{table}
+
+\begin{lemma}[At most two used sites]\label{lem:twosite}
+In this setting, $R_{\mathrm{cl}}$ is inside $W$, connects $W$, has all degrees even, and
+$|R_{\mathrm{cl}}|=C$. If $C>B'-2$, the configuration is in a row of \cref{tab:ring-rows}; in
+particular $B'-C\in\{\frac43,\frac53\}$, and:
+\begin{enumerate}[label=(\alph*)]
+\item If $k\le5$: $B'-C=\frac43$ implies $k=4$; $c_W(X)\le C$ in $\Gh$ for every even
+  $X\subseteq V(Q)$; and $c_W(\{z_i,z_{i+1}\})\le C-1$ in $\Gh$ for every $i$.
+\item If $k\ge6$: there is a link, $d\ge3$, $k\le2d+1$ and $C=k+S+C_1+d-2$. For every even
+  $X\subseteq V(Q)$, with $Y=\pos(X)\triangle\{s_1,s_2\}$, the partial solution
+  $R_X=D+m_1(b)+\Phi(Y)$, where $\Phi(Y)$ is defined in the proof, is inside $W$, connects $W$, has
+  odd vertices exactly $X$, and satisfies $|R_X|\le C-[X\ne\emptyset]$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\emph{The closed solution.} Without a link, or with the link at state $0$, the parts are the cycle
+once (even, connected), $m_0(b)$ (even on $W$, attaching $U_b$) and $D$, of total size
+$k+C_0+S$ or $k+S$. With the link at state $1$: $\odd(\Lambda_1)=\{s_1,s_2\}$, so
+$Q_{\min}(\Lambda_1)$ is odd exactly at $z_{s_1},z_{s_2}$, as is $m_1(b)$; the sum is even, and
+connected since $Q_{\min}(\Lambda_1)$ connects $V(Q)$. Its size is
+$k+\min(|\Lambda_1|,|\Lambda_2|)-2+C_1+S=k+d-2+C_1+S$ by \cref{lem:ring-circle}(c), as $d\ge1$. In
+all cases $|R_{\mathrm{cl}}|=C$, and $U_b$, $U_D$ are attached.
+
+\emph{Arithmetic.} Without a link, $F'=S$ and $B'-C=\frac k3$, which is at least $2$ for $k\ge6$
+and gives the first two rows. With a link, $F'=S+\frac13(C_0+2C_1)$, so $3B'=4k+3S+3C_1+a$, and
+$C-k-S-C_1=\min(a,d-2)$. Since $d\le\frac k2$, write $k=2d+z$ with $z\ge0$, and let $h=d-a$. Then
+\[
+  3(C-B'+2)=3\min(a,d-2)-a-k+6=\min(6-2h,\,h)-z ,
+\]
+as one checks separately for $h\ge2$ (where $\min(a,d-2)=a$) and $h\le1$ (where it is $d-2$). The
+right side is at most $2-z$, and it is positive only if $h=1$ and $z=0$, or $h=2$ and $z\le1$. In
+both cases $\min(a,d-2)=d-2$, so $C=k+S+C_1+d-2$. If $h=1$, then $a=d-1\ge1$ gives $d\ge2$, and
+$B'-C=\frac53$. If $h=2$, then $a=d-2\ge1$ gives $d\ge3$, and $B'-C=\frac43+\frac z3$. With $d=2$
+only $h=1$, $z=0$ and $k=4$ remain, which is the third row; $d\ge3$ gives the far rows, with
+$k=2d+z\le2d+1$. As $d\le\frac k2$, the rows with $k\le5$ are the first three, and the rows with
+$k\ge6$ are the far rows.
+
+\emph{(a).} Let $\beta=0$ in the first two rows, with no link, and $\beta=1$ in the third row; let
+$T=\emptyset$ or $T=\{s_1,s_2\}$ accordingly. In all three rows $C$ is $k+S$ plus the cost of the
+link at state $\beta$ (zero without a link). For an even $X\subseteq V(Q)$, let
+$Y=\pos(X)\triangle T$, which is even, and take $Q_{\min}(\jn(Y))+m_\beta(b)+D$ (without $m_\beta$
+if there is no link). By \cref{lem:ring-circle}(a,c) its odd vertices are $Y\triangle T=X$, it
+connects $W$ as before, and its size is at most $k+S+C_\beta=C$ since $k\le5$. For an adjacent
+pair $X=\{z_i,z_{i+1}\}$ we use $Q-c_q$ instead, with $\{q,q+1\}=\pos(X)\triangle T$: without a
+link $q=i$; in the third row $T=\{s_1,s_1+2\}$ is a color class of the square and $\pos(X)$ has one
+position of each class, so $\pos(X)\triangle T$ is again a pair of adjacent positions (a finite
+check). By \cref{lem:ring-circle}(d) the size is $k-1+S+C_\beta=C-1$. Finally $B'-C=\frac43$ only in
+the first row.
+
+\emph{(b).} Let $X$ be even and $Y=\pos(X)\triangle\{s_1,s_2\}$, which is even. Let $J=\jn(Y)$ and
+$J_0$ the shorter of $J$ and $\bar J$ ($J$ if $2|J|\le k$), so $\odd(J_0)=Y$ and
+$|J_0|\le\lfloor\frac k2\rfloor\le d$. Define
+\[
+  \Phi(Y)=\begin{cases}
+    Q_2(J_0)&\text{if $J_0$ meets both arcs},\\
+    Q_2(\bar J_0)&\text{else, if $\bar J_0$ meets both arcs and $|J_0|\ge d$},\\
+    Q_{\min}(J)=Q_1(J_0)&\text{otherwise.}
+  \end{cases}
+\]
+In each case $\Phi(Y)$ has odd vertices $Y$ by \cref{lem:ring-circle}. In the first two cases
+$\Phi(Y)+m_1(b)$ connects $V(Q)$ by \cref{lem:ring-circle}(e), since $m_1(b)$ links $z_{s_1}$ and
+$z_{s_2}$; in the third $\Phi(Y)$ itself does. Hence $R_X$ is inside $W$, connects $W$, and has odd
+vertices $Y\triangle\{s_1,s_2\}=X$. It remains to show $|\Phi(Y)|\le k+d-2-[X\ne\emptyset]$. In
+the first case $|\Phi(Y)|=k+|J_0|-4\le k+d-4$. In the second,
+$|\Phi(Y)|=2k-|J_0|-4\le2k-d-4\le k+d-3$, as $k\le2d+1$. In the third, if $|J_0|<d$ then
+$|\Phi(Y)|\le k+d-3$ (also when $J_0=\emptyset$, as $d\ge3$). Otherwise $|J_0|=d$, neither $J_0$
+nor $\bar J_0$ meets both arcs, and both are nonempty; so each lies within one arc, and as they
+cover $\Z_k$, $\{J_0,\bar J_0\}=\{\Lambda_1,\Lambda_2\}$. Then $Y=\odd(\Lambda_1)=\{s_1,s_2\}$, so
+$X=\emptyset$, and $|\Phi(Y)|=k+d-2$.
+\end{proof}
+
+\subsection{The far row as a result of type (S)}\label{sec:ring-far}
+
+In the far rows of \cref{tab:ring-rows}, the closed solution has size $C$ with $B'-C\ge\frac43$,
+which is not enough for type (A), but \cref{lem:twosite}(b) realizes every parity pattern within
+$C$, and within $C-1$ when some vertex is odd. This is exactly a result of type (S) with budget
+$C+\frac43\le B'$. The network has to compute $\Phi(Y)$ from the incidence bits, which needs
+threshold clauses over XOR terms (\cref{def:network}).
+
+Assume the situation of \cref{lem:twosite}(b), and that the incidences of $I$ have at least two
+distinct ports. Let $p_0$ be the port of the first incidence. For a selection $\sigma$ of the
+incidences let $X(\sigma)$ be the set of vertices of $V(Q)$ at which an odd number of selected
+incidences start, $Y(\sigma)=\pos(X(\sigma))\triangle\{s_1,s_2\}$, and for $i\in\Z_k$
+\[
+  j_i(\sigma)=\bigoplus_{\text{$q\in I$, $\pos(\text{port of }q)\le i$}}\sigma(q)
+  \ \oplus\ [s_1\le i]\ \oplus\ [s_2\le i].
+\]
+The number of elements of $Y(\sigma)$ at most $i$ has the parity of $j_i(\sigma)$, so
+$j_i(\sigma)=[i\in\jn(Y(\sigma))]$. Write $R_v=\{i:j_i(\sigma)=v\}$ for $v\in\{0,1\}$; thus
+$R_1=\jn(Y)$ and $R_0$ is its complement. Each of the following is a threshold clause over the
+XOR terms ``$j_i=v$'':
+\begin{itemize}
+\item the \emph{orientation} $o=[2|R_1|\le k]$: fewer than $\lfloor k/2\rfloor+1$ of the terms
+  $j_i=1$, $i\in\Z_k$, hold; then $J_0=R_o$;
+\item $R_v$ meets $\Lambda_1$ (or $\Lambda_2$): not fewer than one term $j_i=v$ with $i$ in that
+  arc holds; $|R_v|\ge d$: not fewer than $d$ terms $j_i=v$ hold;
+\item $l$ is the least element of $R_v$ in its arc (or in $\Z_k$): fewer than one term $j_i=v$
+  holds with $i<l$ in the arc of $l$ (or with $i<l$).
+\end{itemize}
+For each orientation, the three cases of $\Phi$ are expressed by nine pairwise exclusive
+conjunctions of these clauses (\emph{guards}): the first case by one guard, the second by two
+(according to which arc $J_0$ misses), and the third by six. Each guard $g$ comes with a set
+$R_{v_g}$ ($v_g=o$ for $J_0$, $v_g=1-o$ for $\bar J_0$) and a kind (two omissions or one).
+
+\begin{definition}[The far network]\label{def:ring-far}
+The \emph{far network} $N_{\mathrm{far}}$ has two auxiliary vertices $\alpha,\alpha'$ joined by
+one edge $f$ of coefficient $-1$; each incidence of $I$ is attached at $\alpha'$ if its port is
+$p_0$ and at $\alpha$ otherwise, with coefficient $0$; its constant is $C$. Its rules are a
+constant rule adding $D+m_1(b)$ and, for every circle edge $c_l$: a rule adding one copy of $c_l$;
+and for each of the $18$ guards $g$ (two orientations, nine guards each), a rule adding one copy
+of $c_l$ when $g$ holds and $j_l=v_g$, and a rule removing two copies when moreover $l$ is the least
+element of $R_{v_g}$ in its arc (two omissions) or in $\Z_k$ (one omission). The \emph{far result}
+has type (S), network $N_{\mathrm{far}}$, and sides given by the attachment: side $1$, at
+$\alpha'$, for the incidences with port $p_0$, and side $0$, at $\alpha$, for the others.
+\end{definition}
+
+\begin{lemma}[The far row]\label{lem:ring-far}
+In this situation, every selection $\sigma$ realizes $D+m_1(b)+\Phi(Y(\sigma))$, and the far result
+is valid for $W$ with budget $C+\frac43\le B'$. Its incidences are those of $I$.
+\end{lemma}
+
+\begin{proof}
+Exactly one guard holds: the orientations exclude each other, and within one the nine guards
+are exclusive and cover the three cases of $\Phi$. For that guard $g$ the rules give $c_l$
+multiplicity $1$ if $l\notin R_{v_g}$, $2$ if $l\in R_{v_g}$ is not the least element (of its arc,
+or of $\Z_k$), and $0$ if it is: the multiplicity of $c_l$ in $\Phi(Y(\sigma))$. This proves the
+first claim.
+
+Let $\sigma$ be even. Evenness at $\alpha'$ and at $\alpha$ says that $[f\in\sigma]$ has the parity
+of the number of selected incidences at $p_0$, and also of the number at the other ports. So
+$|X(\sigma)|$ is even, and $f\in\sigma$ implies $p_0\in X(\sigma)$, in particular
+$X(\sigma)\ne\emptyset$. By \cref{lem:twosite}(b) the realization $R_{X(\sigma)}$ is inside $W$,
+connects $W$, is odd exactly at the ports with an odd number of selected incidences, and has size
+at most $C-[X(\sigma)\ne\emptyset]\le C-[f\in\sigma]=\cost(\sigma)$. So $N_{\mathrm{far}}$ is sound
+on $W$. It has the shape of type (S) (\cref{def:blk-result}): two auxiliary vertices joined by one
+edge of coefficient $-1$, zero incidence coefficients, and incidences attached by side, with both
+sides nonempty because the first incidence has port $p_0$ and some incidence has another port.
+Its incidences are those of $I$, distinct and leaving $W$. The budget of a result of type (S) is
+$c_0+\frac43=C+\frac43$, and $B'-C\ge\frac43$.
+\end{proof}
+
+\subsection{The port test}\label{sec:ring-port}
+
+In the rows of \cref{tab:ring-rows} with $k\le5$, \cref{lem:twosite}(a) bounds the exact costs of
+the piece. The port test shows that in a reduced graph such bounds already give a saving: either
+the empty prescription is cheap, or the prescriptions split into the two sides of a result of type
+(S), or the cheap pairs of ports connect all ports, as type (P) needs. Here $G$ is a simple graph,
+and $c_W$, $\ell(W)$, $u(W)$, $\partial W$ and admissibility are as in \cref{def:red-prices}.
+
+\begin{lemma}[Walks and lower bounds]\label{lem:ring-walks}
+Let $W\subseteq V(G)$ be connected with $\partial W\ne\emptyset$, and let $C\in\N$.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Adding a walk.)} Let $F_0$ be inside $W$, and $v_0v_1\cdots v_r$ a walk in $G[W]$ such
+  that $F_0$ links every vertex of $W$ to a vertex of the walk. Then
+  $c_W(\odd(F_0)\triangle\{v_0\}\triangle\{v_r\})\le|F_0|+r$.
+\item \emph{(Spanning walks.)} If a walk $v_0\cdots v_r$ in $G[W]$ visits every vertex of $W$ and
+  $v_0\ne v_r$, then $c_W(\{v_0,v_r\})\le r$.
+\item If $F_0$ is admissible for $W$ and $v\ne w$ are nonadjacent vertices of
+  $W\setminus\partial W$, then $|F_0|\ge4$.
+\item \emph{(Two ports.)} If $\partial W\subseteq\{p,q\}$, $prq$ is a path of $G[W]$, and
+  $c_W(\emptyset)\ge C$ and $c_W(\{p,q\})\ge C$, then $C\le|F_0|+2$ for every admissible $F_0$.
+\item \emph{(Three ports on a pentagon.)} If $abcde$ is a $5$-cycle of $G[W]$,
+  $\partial W\subseteq\{a,b,d\}$, and $c_W(\emptyset)$, $c_W(\{a,d\})$ and $c_W(\{b,d\})$ are at
+  least $C$, then $C\le|F_0|+3$ for every admissible $F_0$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Add the $r$ edges of the walk once. The sum is inside $W$, and it connects $W$, since every
+vertex is linked to the walk. Every visit of the walk at an inner step adds two to a degree, and
+the two ends add one each; so the odd set changes by $\{v_0\}\triangle\{v_r\}$.
+
+(b) is (a) with $F_0=0$.
+
+(c) The odd vertices of $F_0$ lie in $\partial W$, so $v$ and $w$ have even degree. Each has
+positive degree, since $F_0$ links it to a vertex of $\partial W$, which is a different vertex. So
+each has degree at least two, and no edge copy is counted at both, as $vw\notin E(G)$.
+
+(d) $\odd(F_0)\subseteq\partial W\subseteq\{p,q\}$ has even size, so it is $\emptyset$ or
+$\{p,q\}$. Every vertex of $W$ is linked by $F_0$ to $\partial W$, which lies on the walk $prq$. By
+(a), $c_W(\odd(F_0)\triangle\{p,q\})\le|F_0|+2$, and $\odd(F_0)\triangle\{p,q\}$ is $\{p,q\}$ or
+$\emptyset$, both of cost at least $C$.
+
+(e) $\odd(F_0)$ is one of $\emptyset,\{a,b\},\{a,d\},\{b,d\}$. Both walks $dcba$ and $baed$ have
+length three and contain $\partial W$. For the first three values, (a) with $dcba$ gives cost at
+most $|F_0|+3$ for $\odd(F_0)\triangle\{a,d\}$, which is $\{a,d\}$, $\{b,d\}$ or $\emptyset$; for
+$\odd(F_0)=\{b,d\}$, (a) with $baed$ gives the cost of $\emptyset$.
+\end{proof}
+
+\begin{lemma}[The port test]\label{lem:porttest}
+Let $K\ge30$, let $G$ be $K$-reduced (\cref{def:reduced}) with $n$ vertices, and let $Q$ be a
+cycle of $G$ of length $q\in\{4,5\}$ with vertices $z_0,\dots,z_{q-1}$ in order (indices modulo
+$q$). Let $W\subseteq V(G)$ be connected with $V(Q)\subseteq W$, $2|W|\le n$, $\partial W\subseteq
+V(Q)$ and $|\partial W|\ge2$. Let $C,L_W\in\N$ and $B=\frac43L_W$, and assume:
+\begin{enumerate}[label=(\alph*)]
+\item $W=V(Q)$ and $L_W=q$, or $L_W\ge q+4$;
+\item $c_W(X)\le C$ for every $X\subseteq\partial W$ of even size;
+\item $c_W(\{z_i,z_{i+1}\})\le C-1$ whenever $z_i,z_{i+1}\in\partial W$;
+\item $B-C\in\{\frac43,\frac53,2\}$; $B-C=\frac43$ only if $q=4$; and $L_W\ne9$ if $B-C=2$ and
+  $q=5$.
+\end{enumerate}
+Then one of the following holds.
+\begin{enumerate}[label=(\roman*)]
+\item $c_W(\emptyset)\le C-1$.
+\item $B-C=\frac43$, and $\partial W$ is the union of two disjoint nonempty sides $P_1,P_2$ such
+  that $c_W(X)\le C-1$ for every $X\subseteq\partial W$ of even size with $|X\cap P_1|$ odd.
+\item $B-C\ne\frac43$, and the graph on $\partial W$ in which distinct $p,p'$ are adjacent when
+  $c_W(\{p,p'\})\le C-1$ (the \emph{cheap pairs}) is connected.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Assume $c_W(\emptyset)\ge C$. We show that $\partial W$ has sides $P_1,P_2$ as in (ii) when $q=4$,
+and that the cheap pairs connect $\partial W$ in all cases; since $B-C=\frac43$ forces $q=4$, this
+gives (ii) or (iii).
+
+\emph{Standing facts.} By \ref{it:red-bdry} with the connected set $V(Q)$ of at most five vertices,
+$|W|\le30$. Also $W\ne V(G)$ as $2|W|\le n$, and $|W|\ge|\partial W|\ge2$. So \ref{it:red-cheap}
+gives $131\,\ell(W)<100\,u(W)\le100\,C$, using (b). Hence
+\begin{equation}\label{eq:ring-nocheap}
+  100\,C\le131\,\ell(W)\quad\text{is impossible.}
+\end{equation}
+As $\partial W\ne\emptyset$, some admissible $F_0$ has $|F_0|=\ell(W)$ (\cref{def:red-prices}).
+
+\emph{Arithmetic.} Write $4L_W=3C+\delta$ with $\delta=3(B-C)\in\{4,5,6\}$. If $q=4$ and $W=V(Q)$,
+then $16=3C+\delta$ forces $C=4$. If $q=4$ and $L_W\ge8$, then $3C\ge32-6$, so $C\ge9$. If $q=5$,
+then $\delta\ne4$; for $W=V(Q)$, $20=3C+\delta$ forces $C=5$; for $L_W\ge9$, $L_W=9$ would need
+$\delta=6$, which (d) excludes, $L_W=10$ is impossible, and $L_W\ge11$ gives $3C\ge38$, so $C\ge13$.
+So $C=4$ for a lone square, $C=5$ for a lone pentagon, and otherwise $C\ge9$ for a square and
+$C\ge13$ for a pentagon; here \emph{lone} means $W=V(Q)$.
+
+\emph{Two contradictions.} (A) Suppose $\partial W\subseteq\{p,p'\}$ for a path $prp'$ of $G[W]$
+with $c_W(\{p,p'\})\ge C$, and either $C\ge9$, or $C\le5$ and $W\setminus\partial W$ contains two
+nonadjacent vertices. By \cref{lem:ring-walks}(d), $\ell(W)\ge C-2$; if $C\ge9$ then
+$131(C-2)\ge100C$, and otherwise $\ell(W)\ge4$ by \cref{lem:ring-walks}(c) and
+$100C\le500<131\cdot4$. Both contradict \eqref{eq:ring-nocheap}. (B) Likewise, for a $5$-cycle
+$abcde$ with $\partial W\subseteq\{a,b,d\}$ and $c_W(\{a,d\}),c_W(\{b,d\})\ge C$, either $C\ge13$
+(then $131(C-3)\ge100C$) or $C\le5$ with two nonadjacent vertices outside $\partial W$ gives a
+contradiction by \cref{lem:ring-walks}(e,c).
+
+By (c), adjacent ports form cheap pairs. So if any two ports are joined by an arc of $Q$ all of
+whose vertices are ports (we say $\partial W$ is \emph{arc-connected}), the cheap pairs connect
+$\partial W$.
+
+\emph{The square.} By inspection of the subsets of at least two of the four positions, either both
+color classes $\{z_0,z_2\}$ and $\{z_1,z_3\}$ meet $\partial W$ and $\partial W$ is arc-connected,
+or $\partial W=\{z_a,z_{a+2}\}$ for some $a$. In the first case let $P_1=\partial W\cap\{z_0,z_2\}$
+and $P_2=\partial W\cap\{z_1,z_3\}$. If $X\subseteq\partial W$ is even and $|X\cap P_1|$ is odd,
+then $|X\cap P_1|=|X\cap P_2|=1$, so $X$ is a pair of adjacent ports and $c_W(X)\le C-1$ by (c).
+In the second case, if $c_W(\partial W)\le C-1$, take $P_1=\{z_a\}$, $P_2=\{z_{a+2}\}$; the only
+even $X$ with $|X\cap P_1|$ odd is $\partial W$, and the single cheap pair connects $\partial W$.
+Otherwise apply (A) with the path $z_az_{a+1}z_{a+2}$. If $C\ge9$ we are done. For a lone square,
+$z_{a+1}$ and $z_{a+3}$ are not ports, and they are not adjacent: otherwise
+$z_az_{a+1}z_{a+3}z_{a+2}$ visits all of $W$, and \cref{lem:ring-walks}(b) gives
+$c_W(\partial W)\le3=C-1$. So (A) applies.
+
+\emph{The pentagon.} By inspection, either $\partial W$ is arc-connected, or
+$\partial W=\{z_a,z_{a+2}\}$, or $\partial W=\{z_a,z_{a+1},z_{a+3}\}$ for some $a$. In the second
+case, if $c_W(\partial W)\le C-1$ we are done; otherwise apply (A) with the path
+$z_az_{a+1}z_{a+2}$. For a lone pentagon ($C=5$), the vertices $z_{a+1},z_{a+3},z_{a+4}$ are not
+ports, and $z_{a+1}$ is not adjacent to both $z_{a+4}$ and $z_{a+3}$: otherwise
+$z_az_{a+4}z_{a+1}z_{a+3}z_{a+2}$ visits all of $W$ and gives $c_W(\partial W)\le4=C-1$. So two
+nonadjacent nonports exist. In the third case $\{z_a,z_{a+1}\}$ is a cheap pair, so we are done if
+$\{z_a,z_{a+3}\}$ or $\{z_{a+1},z_{a+3}\}$ is cheap. Otherwise apply (B) with
+$(a,b,c,d,e)=(z_a,z_{a+1},z_{a+2},z_{a+3},z_{a+4})$. For a lone pentagon, $z_{a+2}$ and $z_{a+4}$
+are nonports, and they are not adjacent: otherwise $z_{a+3}z_{a+4}z_{a+2}z_{a+1}z_a$ visits all of
+$W$ and gives $c_W(\{z_a,z_{a+3}\})\le4=C-1$.
+\end{proof}
+
+The classifications of the port sets of the square and the pentagon are finite checks over the
+subsets of $\Z_4$ and $\Z_5$.
+
+\subsection{The ring algorithm and its outcome}\label{sec:ring-outcome}
+
+The \emph{ring algorithm} receives $\Gh$ and a ring input. It replaces every fixed group by its
+normalization, which keeps it valid and does not increase its charge; let $\Gamma_N$ be the
+resulting list and $F_N=\chg(\Gamma_N)\le F$. It computes the configuration of
+\cref{lem:ring-simplify} for the given input, with $m$ used sites, and returns:
+\begin{enumerate}[label=(\arabic*)]
+\item if $m\ge3$ and a runtime check passes: the result $r_{\mathrm{gen}}$ obtained by closing the
+  generic network of the input with $\Gamma_N$ (\cref{lem:ring-generic}(a)), and the result
+  $r_{\mathrm{con}}$ with the same network and the normalization of $R(\sigma^*)$
+  (\cref{lem:ring}) as closed solution; the check asks that there are at most $|V(\Gh)|$ groups,
+  that the links are distinct, and that the networks of the variable groups are well aligned
+  lists whose links are host edges ending on the cycle;
+\item if $m\le2$ and $|\mathcal B|\le1$: the result $r_{\mathrm{bin}}$ obtained by closing
+  $N_{\mathrm{bin}}$ (\cref{lem:ring-generic}(b)), the result $r_{\mathrm{two}}$ with the same
+  network and the normalization of $R_{\mathrm{cl}}$ (\cref{lem:twosite}) as closed solution, and,
+  if $k\ge6$, $|P|\ge2$ and $C>B'-2$, the far result (\cref{lem:ring-far});
+\item no result otherwise.
+\end{enumerate}
+
+\begin{theorem}[The ring outcome]\label{thm:ring-outcome}
+The ring algorithm runs in polynomial time. Measure results and lists of groups by their encoding
+length plus sixteen times the encoding lengths of the attachment lists of their networks. On every
+input, valid or not, whose variable groups have constants and incidence coefficients in
+$\frac13\Z$ and auxiliary vertices named after their own vertices, the number of results is
+bounded by a polynomial in the encoding length of the input without its groups, and the measure
+of each result is at most that of the groups plus such a polynomial. Given a valid ring input, every
+result is valid for $W$, its incidences are those of $I$ (up to order), its auxiliary names are
+fresh names of the tag or names of the groups, its auxiliary vertices are named after vertices of
+$W$, and its constants and incidence coefficients are multiples of $\frac13$ when those of the
+groups are. Moreover there is $F'\le F$ such that, with $B'=\frac43k+F'$:
+\begin{enumerate}[label=(O\arabic*)]
+\item some result of type (A) has network value at most $B'-\frac43$;
+\item either some result of type (A) has a closed solution of size at most $B'-2$, or there is an
+  integer $C$ with $B'-C\in\{\frac43,\frac53\}$ such that
+  \begin{enumerate}[label=(\alph*)]
+  \item some result of type (A) has a closed solution of size at most $C$;
+  \item if $k\ge6$ and $|P|\ge2$, some result of type (S) or (P) has budget at most $B'$;
+  \item if $k\le5$, then $c_W(X)\le C$ in $\Gh$ for every even $X\subseteq P$,
+    $c_W(\{z_i,z_{i+1}\})\le C-1$ in $\Gh$ whenever $z_i,z_{i+1}\in P$, and $B'-C=\frac43$
+    only if $k=4$.
+  \end{enumerate}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Let the input be valid. Normalization keeps a fixed group valid, so the input with $\Gamma_N$ is
+valid. The runtime check of (1) holds: the groups have disjoint nonempty vertex sets in $V(\Gh)$,
+the links are distinct incidences of distinct groups, and validity gives the rest. By
+\cref{lem:ring-simplify} the configuration is simplified, so $m\ne1$, and $|\mathcal B|\le1$ if
+$m\le2$.
+
+\emph{Case $m\ge3$.} Take $F'=F$. By \cref{lem:ring-generic}(a), $r_{\mathrm{gen}}$ is a valid
+result of type (A) with incidences $I$ and value $\frac43k-\frac43+F_N\le B'-\frac43$, which is
+(O1). The result $r_{\mathrm{con}}$ has the same network, and by \cref{lem:ring} its closed solution
+is inside $W$, connects $W$ and is even (normalization keeps these properties), with size at most
+$\frac43k+F'_{\mathrm{cfg}}-2\le B'-2$, where $F'_{\mathrm{cfg}}\le F$ is the charge of the
+configuration. So $r_{\mathrm{con}}$ is valid and gives the first alternative of (O2).
+
+\emph{Case $m\le2$.} Take $F'$ the charge of the configuration, at most $F$. By
+\cref{lem:ring-generic}(b), $r_{\mathrm{bin}}$ is a valid result of type (A) of value
+$B'-\frac43$, which is (O1), and $r_{\mathrm{two}}$ has the same network and, by \cref{lem:twosite},
+a valid closed solution of size at most $C$. If $C\le B'-2$ this is the first alternative of (O2).
+Otherwise $B'-C\in\{\frac43,\frac53\}$, (a) holds with $r_{\mathrm{two}}$, (c) is
+\cref{lem:twosite}(a) restricted to $P$, and for (b), if $k\ge6$ and $|P|\ge2$, the algorithm
+returns the far result, which has type (S) and budget at most $B'$ by \cref{lem:ring-far}.
+
+The other properties of the results are bookkeeping: the generic networks keep the incidences
+and the names of the groups and take their own names from the tag, and their constants are
+integers plus charges, which are in thirds when the groups' constants are.
+
+\emph{Running time and size.} The simplification is polynomial by \cref{lem:ring-simplify}.
+Combining concatenates the group networks with a circle network of size polynomial in $k$
+(\cref{def:mass1-combine}); closing uses one call of \cref{thm:join}; \cref{lem:ring} uses one call
+of \cref{cor:prelim-mineven} on a multigraph of the size of the input; $R_{\mathrm{cl}}$ is
+explicit; and the far network has $37$ rules for each of the $k$ circle edges, each guarded by at
+most eight clauses, each a parity of at most $|I|$ incidence bits or a threshold over at most $k$
+such parities. All partial solutions placed in results are normalized, so their multiplicities
+are at most two, and the runtime checks of (1) and (2) bound the number of groups and links on
+every input; on valid inputs they always pass. With these safeguards, each result consists of the
+groups, which are copied, and polynomially many further entries of polynomial size. Combining
+writes the two attachments of each link once more into the auxiliary multigraph, which the
+weight on the attachment lists in the measure pays for, and constants in $\frac13\Z$ keep the
+sums of constants short; this gives the bound on the measure.
+\end{proof}
+
+Together with \cref{lem:porttest}, \cref{thm:ring-outcome} is what the rounding of a cover uses from
+this section (\cref{sec:mass1-menu,sec:mass2}).

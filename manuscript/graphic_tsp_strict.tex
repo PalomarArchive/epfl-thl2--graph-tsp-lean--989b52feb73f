@@ -1,0 +1,2139 @@
+% Stand-alone source. Compile twice with pdflatex for the cross-references.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage[left=27mm,right=27mm,top=25mm,bottom=27mm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usepackage{fancyhdr}
+\definecolor{navy}{HTML}{173F68}
+\definecolor{teal}{HTML}{076E69}
+\definecolor{rust}{HTML}{A54425}
+\usepackage[colorlinks=true,linkcolor=navy,urlcolor=teal,citecolor=teal,
+  pdfauthor={},pdftitle={A strict improvement on four thirds for graphic TSP},
+  bookmarksnumbered=true]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\DeclareMathOperator{\OPT}{OPT}
+\DeclareMathOperator{\odd}{odd}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\price}{\pi}
+\newcommand{\A}{\textup{(A)}}
+\newcommand{\Ssplit}{\textup{(S)}}
+\newcommand{\Ppair}{\textup{(P)}}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\emergencystretch}{2em}
+\setcounter{tocdepth}{1}
+\setcounter{secnumdepth}{2}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape A strict improvement on four thirds for graphic TSP}
+\fancyhead[R]{\small Draft}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{.3pt}
+\raggedbottom
+\widowpenalty=6000
+\clubpenalty=6000
+
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+  {\LARGE\bfseries A strict improvement on four thirds\\[3pt]
+    for graphic TSP\par}
+  \vspace{8pt}
+  {\small Draft \quad $\cdot$ \quad 13 December 2026}
+\end{center}
+
+\begin{abstract}
+\noindent
+We give a deterministic polynomial-time $(4/3-\eps)$-approximation
+for graphic TSP for an absolute constant $\eps>0$. The bound is
+relative to the optimum tour. We round a cover by closed walks using
+minimum-weight joins on auxiliary graphs. A block decomposition lets
+us save a constant amount for every repeated visit, or, for a cover
+without short cycles, for every pentagon. When the optimum is close
+to the number of vertices, the remaining case is an almost complete
+cover by six-cycles. We handle it by finding paths through the cycles
+or optimizing on small sets of cycles. A separate parity argument
+converts the intermediate solutions to tours.
+\end{abstract}
+
+\section{The theorem and the strategy}\label{sec:intro}
+A \emph{tour} of a connected undirected unweighted graph $G$ is
+a connected spanning multigraph of even degrees supported on the edges
+of $G$. Its size is the number of edge copies. Equivalently, it is a
+closed walk visiting every vertex. The minimum size $\OPT(G)$ is
+also the optimum TSP value for the shortest-path metric of $G$, by
+expanding metric edges and shortcutting repeated visits.
+
+\begin{theorem}\label{thm:main}
+There is an absolute constant $\eps>0$ and a deterministic
+polynomial-time algorithm that, for every connected unweighted graph
+$G$, constructs a tour of size at most $(4/3-\eps)\OPT(G)$.
+\end{theorem}
+
+In particular there is no degree bound on the two-vertex-connected
+graphs in this statement. We compare with an integral optimum.
+The proof does not bound the integrality gap of the subtour LP.
+For comparison, Gupta, Sohrabi and Tun\c{c}el~\cite{gst} obtain
+a ratio of $89/64$ relative to that LP. We build on the idea in the
+subcubic manuscript~\cite{sub} of combining a parity calculation with
+a different construction for the cases where that calculation is tight.
+
+\paragraph{Two covers.}
+Write $n=|V(G)|$, $T=\OPT(G)$ and $D=T-n$. We may assume $n\ge 2$,
+so that $n\le T\le 2(n-1)$. We run two algorithms. The comparison
+with $D$ is only for the analysis.
+
+\begin{itemize}
+\item A weighted triangle-free $2$-matching in the metric closure
+gives a cover by walks of total length $L\le T+\eta n$ up to a small
+number of defects. Here $\eta>0$ can be arbitrarily small and fixed.
+Theorem~\ref{thm:mass} gives a bound of
+\[
+             \frac43 L-\frac{L-n}{270}
+\]
+apart from the cost of the defects. This expression increases with
+$L$, so it gives a saving proportional to $D$ when $D$ is large.
+\item When $D$ is small, we find a $2$-matching in $G$ excluding both
+triangles and squares. It consists of cycles and few paths. With
+$p$ pentagons, Theorem~\ref{thm:mass} now saves $p/36$.
+If $p$ is small too, joining the components by doubled edges suffices
+unless almost all vertices lie on six-cycles. Theorem~\ref{thm:six}
+handles that last case.
+\end{itemize}
+The matching algorithms are based on Bosch-Calvo, Grandoni, Kobayashi
+and Noguchi~\cite{bcgn} and on Noguchi and Terao~\cite{nt}.
+Appendix~\ref{sec:matching} proves the versions used here.
+
+\paragraph{Rounding in arbitrary degree.}
+Contracting the walks of a cover can create cut vertices even when $G$
+is two-vertex-connected. We work up the tree of blocks of this quotient.
+Within each block we construct ears and use a parity optimization with
+edge marginals $2/3$. At each cut vertex we must combine the parities
+requested by all the blocks below it. Lemma~\ref{lem:ring} does this when
+at least three positions of the walk are involved. With fewer positions
+we get a short list of exceptions. Each provides a discount that can
+be used by an ear of the next block. This lets the savings add over
+the entire tree.
+
+\paragraph{Why six-cycles need a different argument.}
+A six-cycle plus its doubled attaching edge costs exactly eight.
+Instead take a path through several cycles. At each internal
+cycle, paying for the outgoing edge leaves seven for visiting
+the six vertices between the prescribed ports. This always suffices
+and saves at least one unless the ports are opposite. We show
+that if few long paths with many such savings can be found, then
+an optimum tour witnesses many small sets of cycles that admit
+cheap replacements. This uses no hypothesis about the girth of $G$.
+
+\paragraph{Allowing odd vertices.}
+For a spanning multigraph $F$ let $c(F)$ count its components,
+including isolated vertices, and let $\odd(F)$ be its odd-degree set.
+We charge
+\[
+                    \price(F)=|F|+2(c(F)-1).
+\]
+Doubling a tree between the components makes $F$ connected at this
+price without changing $\odd(F)$. Appendix~\ref{sec:parity} proves two
+tools. A ratio $\alpha$ with arbitrarily small linear errors in both
+price and odd count gives a tour ratio $\alpha+\xi$ for any fixed
+$\xi>0$. Also, a particular $F$ can be converted to a tour for at most
+$\price(F)+2D+50qn+10C_q|\odd(F)|$, where $0<q<1/10$ is arbitrary
+and $C_q$ depends only on $q$. We use the second tool only for small
+$D$. Section~\ref{sec:final} combines the bounds and fixes the constants. All searches are
+polynomial for the resulting fixed parameters, which can be large.
+
+\begingroup
+\small
+\tableofcontents
+\endgroup
+\clearpage
+
+% --------------------------------------------------------------------------
+\section{Reductions}\label{sec:reduce}
+Loops of the input can be discarded and parallel input edges identified.
+We may solve graphs of any bounded size exactly. A \emph{partial
+solution} is a connected spanning multigraph supported on $G$, with
+no parity requirement.
+
+For a proper nonempty vertex set $W$ with $G[W]$ connected, let
+$\partial W$ be its vertices with neighbors outside $W$. Define two
+prices for the edges inside $W$.
+\begin{itemize}
+\item $\ell(W)$ is the minimum size of a spanning multigraph on $G[W]$
+in which each component meets $\partial W$ and all vertices outside
+$\partial W$ have even degree.
+\item For an even-cardinality set $X\subseteq\partial W$, let
+$c_W(X)$ be the minimum size of a \emph{connected} spanning multigraph
+on $G[W]$ with odd set $X$. Put $u(W)=\max_X c_W(X)$.
+\end{itemize}
+These quantities can be computed by enumeration for bounded $|W|$.
+Multiplicity at most two suffices, by deleting pairs from edges of
+higher multiplicity. To see that every $c_W(X)$ is finite, take a
+spanning tree and use its unique $X$-join once and all its other
+edges twice. Here an $X$-join is an edge set with odd set $X$.
+
+Fix an integer $K\ge500$. Call a simple graph \emph{reduced} if it is
+two-vertex-connected and satisfies the following conditions.
+\begin{enumerate}
+\item\label{cond:sep}
+There is no connected vertex set $S$ of size at most five such that
+$V(G)\setminus S$ can be partitioned into two sets of at least $K$
+vertices each with no edges between them.
+\item\label{cond:contract}
+There is no $W$ as above of size $2$ to $K+5$ such that
+$100u(W)\le131\ell(W)$.
+\end{enumerate}
+
+\begin{lemma}[Reduction]\label{lem:reduce}
+Fix $131/100\le\alpha\le2$ and $\tau>0$. Suppose on reduced graphs
+we can find in polynomial time a partial solution of size at most
+$\alpha T+\tau n$ with at most $\tau n$ odd vertices. Then on every
+connected graph we can find in polynomial time a partial solution of
+size at most $\alpha T+(4\tau+930/K)n$ with at most $4\tau n$ odd
+vertices.
+\end{lemma}
+\begin{proof}
+We describe a recursion. Solve graphs of at most two vertices exactly.
+At a cut vertex split into two problems sharing just the cut vertex.
+Optima add, since the restriction of a tour to either side is connected
+and even, the latter by the handshaking lemma at the cut vertex.
+Take the union of the returned solutions.
+
+If condition~\ref{cond:contract} fails, contract $W$ to one vertex,
+removing loops and identifying parallel edges. The optimum drops by
+at least $\ell(W)$, by restricting a tour to $W$ and contracting it
+in the rest. To lift the returned solution, represent all contracted
+edges by original ones. Let $X$ be the odd set induced on $\partial W$
+by these copies. If $|X|$ is even use an optimizer for $c_W(X)$.
+If it is odd, use $c_W(X\triangle\{x\})$ for any $x\in\partial W$,
+leaving just $x$ odd in $W$. The odd count does not increase and the
+lifting cost is at most $\alpha\ell(W)$.
+
+If condition~\ref{cond:sep} fails, include $S$ in both sides and
+make $S$ a clique on each. Assign every edge copy of an optimum to a
+side containing it. On each side every component meets $S$ and every
+odd vertex is in $S$. Pair the odd vertices by clique edges and double
+a tree spanning the clique. Thus the new optima sum to at most
+$T+6|S|$. To return, reduce multiplicities to at most two on each
+side and replace artificial edges by paths in $G[S]$. This costs
+at most $2|S|^3$ extra. The union is connected, and its odd count is
+at most the sum of the two odd counts. Each such split therefore
+costs at most $6\alpha|S|+2|S|^3\le310$ beyond the ratio bound.
+
+The potential $\max(0,n-\lfloor K/2\rfloor)$ does not increase in
+a contraction or a cut-vertex split, summing over the children.
+It drops by at least $K/3$ in a clique split. Hence there are at most
+$3n/K$ clique splits. The quantity $n-1$ is additive at cut vertices,
+decreases in a contraction, and increases by at most five per clique
+split. For $n\ge2$, its sum over the leaves is at most $2(n-1)$.
+Every leaf has at least two vertices, so the sum of leaf orders is
+at most $4n$. These estimates prove the claimed bounds. They also
+bound the size of the recursion tree, since each contraction reduces
+the order. All searches are polynomial for fixed $K$. For each proposed
+$S$ use subset sum on the component sizes after deleting $S$, with
+target range $[K,n-|S|-K]$.
+\end{proof}
+
+\begin{lemma}[Small boundary]\label{lem:small}
+In a reduced graph let $W$ be as above with $|W|\le n/2$. If
+$\partial W$ is contained in a connected set of at most five vertices
+in $W$, then $|W|\le30$. If the set supports a pentagon, then
+$|W|\le21$.
+\end{lemma}
+\begin{proof}
+Assume $|W|\ge2$. The given set of $j\le5$ vertices separates its
+complement in $W$ from $V(G)\setminus W$. Thus $|W|\le K+5$ by
+condition~\ref{cond:sep}. A forest bound gives
+$\ell(W)\ge |W|-|\partial W|$. Add a tree on the given $j$ vertices
+to a minimizer for $\ell(W)$, using a suitable join once and the
+other tree edges twice. This connects all components and realizes any
+required boundary parity, so
+\[
+       1.31\ell(W)<u(W)\le\ell(W)+2(j-1)\le\ell(W)+8 .
+\]
+The first inequality uses condition~\ref{cond:contract}.
+Hence $\ell(W)\le25$ and $|W|\le30$.
+On a pentagon any prescribed even-cardinality odd set can be realized
+with connectivity for at most five edges. Use the whole pentagon for
+the empty set, a spanning path for an adjacent pair, and otherwise the
+complement of a two-edge join with one of the two join edges added
+twice. This replaces eight by five above, giving $\ell(W)\le16$.
+\end{proof}
+
+\section{The two covers}\label{sec:cover}
+A \emph{$2$-matching} is a simple edge set of maximum degree two.
+Its components are cycles and paths, including isolated vertices
+as paths. We will use the following two constructions for $n\ge5$.
+
+\begin{lemma}\label{lem:covers}
+For any fixed $0<\zeta<1$, the following $2$-matchings can be found
+in deterministic polynomial time.
+\begin{enumerate}
+\item In the metric closure, a triangle-free $2$-matching of total
+metric length at most $T+\zeta n/2$ with at most $\zeta n$ paths.
+\item In $G$, a $2$-matching without triangles or squares with at
+most $D+\zeta n$ paths.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+For the first claim take an integer $M\ge 4/\zeta$ and give an edge
+of distance $d$ weight $\max(0,M-d)$. Use
+Proposition~\ref{prop:wt} with additive error $\zeta n/2$ and
+discard edges of weight zero. A Hamilton cycle of length $T$ in the
+closure has weight at least $Mn-T$. If our answer has $h$ paths
+and total metric length $L_0$, its weight is $M(n-h)-L_0$. Hence
+$Mh+L_0\le T+\zeta n/2$. Use $T\le2(n-1)$.
+
+For the second claim view an optimum walk as a cycle on its $T$
+occurrences and delete all but one occurrence of each vertex.
+If there are deletions, the remaining edges form a linear forest
+on the actual vertices with at least $T-2D=n-D$ edges.
+Otherwise the walk is a Hamilton cycle. Proposition~\ref{prop:unwt}
+finds a matching with at least $n-D-\zeta n$ edges. Subtracting
+this count from $n$ bounds the number of paths.
+\end{proof}
+
+\paragraph{Units.}
+In either construction, expand each metric edge into a shortest
+path if necessary, keeping distinct copies. Close each of the $h$
+path components of the original matching with one artificial edge
+between its ends, a loop for a singleton. All degrees are now even.
+Take a closed Euler walk in each resulting component. We call such
+a component with its walk a \emph{unit}. The vertex sets of the units
+partition $V(G)$. The actual vertices in each unit induce a connected
+subgraph in $G$, since the ends of each artificial edge were already
+connected along a path. Units containing artificial edges are called
+\emph{exceptional}.
+
+Write $n_v$ for the number of distinct vertices of a unit $v$, $k_v$
+for its walk length and $d_v=k_v-n_v$ for the number of repeated visits.
+We count positions cyclically, without repeating the start at the end.
+Pad walks of length below four to four by artificial loops.
+For a unit on at most three vertices of length above four use a
+doubled spanning tree on its real vertices, padded to four. These
+small units are always exceptional. For $n_v\ge4$ and $k_v>2n_v$,
+shorten the walk by using a doubled spanning tree on its actual
+vertices. Retain any exceptional label. All lengths and repeat counts
+below refer to the resulting walks.
+
+In the \emph{walk case}, obtained from the first construction, the
+total length $L=\sum_v k_v$ is at most $T+5\zeta n$. Every
+nonexceptional walk has at least four distinct vertices.
+In the \emph{cycle case}, from the second construction, we have
+$L\le n+3h$ and all nonexceptional units are simple cycles of length
+at least five. Indeed a path on $m$ vertices becomes a unit of length
+$\max(4,m)$. In either case there are at most $h$ exceptional units
+and at most $4h$ artificial edges. For the latter count, a component
+formed using $i\ge1$ path closures uses at most $4i$ artificial edges
+even after padding or replacement.
+
+\paragraph{Removing artificial edges.}
+We only allow them inside the units. After constructing a tour with
+them, reduce multiplicities to at most two and delete the artificial
+copies. The odd count is at most $16h$ and there are at most $8h$
+extra components. Reconnect by doubling a tree in the quotient of
+the remaining components at cost at most $16h$.
+
+% --------------------------------------------------------------------------
+\section{Parity networks and ears in a block}\label{sec:modules}
+We work on a reduced graph. A unit of length $k$ starts with a
+budget of $4k/3$. We add budgets over disjoint sets of units, keeping
+track of any savings or exceptional allowances. The main issue is
+the cost of connecting the units while maintaining even degrees.
+
+\subsection{Parity optimization}
+\begin{lemma}\label{lem:uniform}
+In a bridgeless multigraph $H$, the constant edge vector $2/3$ is
+a convex combination of incidence vectors of even subgraphs.
+We can minimize any rational affine cost on these subgraphs in
+polynomial time. We can also require degree two at any specified
+vertices of degree three, retaining the same comparison vector.
+\end{lemma}
+\begin{proof}
+Let $w$ be a linear cost and $F$ the set of negative-cost edges.
+Write $X=\odd(F)$. Taking the symmetric difference with $F$
+transforms an $X$-join $J$ into an even subgraph of cost
+$w(F)+\sum_{e\in J}|w_e|$. This gives polynomial-time minimization
+by the minimum-join algorithm of Edmonds and Johnson~\cite{ej}.
+
+For comparison, take $x_e=1/3$ on $F$ and $x_e=2/3$ elsewhere.
+Every cut separating off an odd number of vertices of $X$ contains
+an odd number of edges of $F$ and at least two edges in total.
+Thus $x$ puts at least one unit on every such cut. The join
+polyhedron theorem~\cite{ej} gives a join of absolute cost at most
+$\sum_e |w_e|x_e$. Consequently the minimum even-subgraph cost is at
+most $\sum_e 2w_e/3$ for every $w$, which proves membership in the
+convex hull by separation.
+
+At a vertex of degree three, the degree in an even subgraph is at
+most two and its mean in the combination is two. Thus all positive
+terms satisfy the extra requirements simultaneously. To optimize,
+first maximize the sum of degrees at the specified vertices, then
+minimize the given cost. A coefficient larger than the sum of the
+absolute edge costs implements this order.
+\end{proof}
+
+When one edge bit is fixed in advance, we can also optimize subject
+to that bit. Remove the edge, toggling the parity requirements at its
+ends if its bit is one, and use the same symmetric-difference rule.
+We only use convex combinations for analysis.
+
+\subsection{What a piece must supply}
+A \emph{piece} consists of a set of units with specified external
+edge incidences. Their actual endpoints in the piece are its
+\emph{ports}. Given bits on the incidences, the required internal
+odd set consists of the ports where the incident bits have odd sum.
+Thus using the external edges indicated by the bits will make all
+degrees in the piece even. A prescription always has even total
+bit sum. Edges used twice or omitted have bit zero. Throughout, an
+\emph{odd set} means the set of vertices of odd degree.
+
+A \emph{parity network} for a piece consists of a connected
+bridgeless auxiliary multigraph, an assignment of the external
+incidences to its vertices, and an affine cost in the auxiliary
+edge indicators. Its guarantee is pointwise. For every prescription
+and every selection of auxiliary edges making all auxiliary degrees
+even, counting the prescribed bits, one can construct a connected
+spanning multigraph inside the piece with the required odd set,
+at cost at most the affine cost of the selection. Every prescription
+has such a selection, since the auxiliary graph is connected.
+The \emph{value} is the affine cost at the all-$2/3$ vector.
+In particular, with all external bits zero,
+Lemma~\ref{lem:uniform} gives an even solution of cost at most the
+value. A single auxiliary vertex with no edges is allowed.
+
+For budget $B$ we supply one of three guarantees. All realizations
+are connected, span the piece and are computable in polynomial time.
+\begin{description}[leftmargin=2.5em,labelwidth=2em]
+\item[\A] A parity network of value at most $B-4/3$, and a
+connected even spanning solution of cost at most $B-2$.
+\item[\Ssplit] Every prescription can be realized with connectivity
+for at most $B-4/3$. There is a partition of the incidences into two
+nonempty sides. If the bit sum on one side is odd, the cost is at most
+$B-4/3-1$.
+\item[\Ppair] Every prescription can be realized with connectivity
+for at most $B-5/3$. There is a connected graph on the incidences,
+whose edges are called \emph{compatible pairs}. If exactly two
+incidences have bit one and they are compatible, the cost is at most
+$B-5/3-1$.
+\end{description}
+Thus all three give networks of value at most $B-4/3$, using a
+single vertex for \Ssplit{} and \Ppair. With \Ssplit{} we can
+also use two auxiliary vertices, one for each side, with an edge
+between them of coefficient $-1$ and constant term $B-4/3$.
+Its indicator is forced by parity. This split is used only when
+the new edge lies on a cycle in the combined network.
+
+\paragraph{The circle of a walk.}
+A walk of length $k\ge4$ can be represented by a circle of $k$
+edges on its positions. For each actual vertex choose one occurrence
+as the \emph{site} for all its external incidences. Given an auxiliary
+selection let $J$ consist of the missing circle edges, and put
+$j=\min(|J|,k-|J|)$. Both $J$ and its complement have the required
+odd set. If $j=0$, use the whole circle. Otherwise, of these two
+joins take one of size $j$, use its complement once, and double
+all but one of its own edges. The support then contains a spanning
+path and the cost is $k+j-2$. In both cases an affine upper bound is
+\begin{equation}\label{eq:circle}
+                  k+(1-4/k)|J|.
+\end{equation}
+Indeed $4j/k\le2$ and $1-4/k\ge0$. Its value is $4k/3-4/3$.
+Identifying positions of the same actual vertex preserves connectivity
+and adds parities modulo two. The circle itself also gives an even
+solution within $4k/3-2$ when $k\ge6$. For $k=4,5$ we may need
+\Ssplit{} or \Ppair{} instead.
+
+\subsection{The tree of blocks}
+Form the multigraph $Q$ on the units with all real edges between
+different units. It has no bridge, since a bridge would be a bridge
+of $G$. Take the bipartite tree with a node for each unit and a
+node for each block of $Q$, joined by incidence. A block can be
+a pair of vertices with parallel edges. This is the usual block tree
+with non-cut vertices also included as leaves. A one-vertex $Q$
+gives a one-node tree.
+
+Weight a unit by its number of actual vertices and a block by zero.
+Find a weighted centroid, a node whose removal leaves no component
+of weight above $n/2$. One can move toward a heavier component
+until there is none. Root the tree at the centroid if it is a unit,
+and at any incident unit if it is a block. In either case every
+nonroot unit has descendant subtree of weight at most $n/2$,
+including the unit itself.
+
+We process the tree upwards. At a unit $v$, the piece consists of
+$v$ and all its descendants. Its incidences toward its parent block
+are exactly the edges leaving the piece. Their endpoints in the piece
+are in $v$. Unless the whole piece is a singleton, there are at least
+two distinct ports, since a sole port would be a cut vertex of $G$.
+A singleton is exceptional and will be handled by a tree solution.
+The vertex set $W$ of a piece is connected in $G$, and $\partial W$
+is contained in the connected set of actual vertices of $v$.
+
+\subsection{What a block returns}
+At a block with parent unit $v$ the pieces of the other units have
+already been computed. We partition them into \emph{groups}. Each
+group attaches to sites of $v$. Its attaching edges count toward
+cost and degrees. Connectivity on its own vertices must hold even
+after removing the parent.
+
+\begin{itemize}
+\item A fixed group is connected on its own vertices and attached
+to $v$. It is even internally and contributes even degree at each
+parent site. We charge its actual cost.
+\item A variable group has a connected internal auxiliary graph with
+links from it to sites of $v$. The graph including these links is
+bridgeless when the parent sites are identified to one vertex.
+Each selection even at all internal auxiliary vertices realizes
+a solution connected on the group's own vertices, attached to $v$
+and even at every vertex of the group. Every selected link is used
+once, and all unselected links contribute even multiplicity.
+Thus the selected links prescribe the parity contribution at the
+parent. There is an affine cost bound including the links, charged
+at its value at $2/3$.
+
+One link of each variable group can be designated arbitrarily
+before optimization, without affecting this value. It is doubled
+if unselected. If any link is selected, this doubling can be omitted
+when the designated link is unselected, saving two beyond the
+affine bound.
+\end{itemize}
+
+\begin{lemma}[Rounding one block]\label{lem:block}
+Given pieces of the three types at the nonparent units of a block,
+we can construct the above groups in polynomial time. The sum of the
+charges is at most the sum of the piece budgets minus $p/9$, where
+$p$ counts pieces of type \Ppair.
+\end{lemma}
+
+\begin{proof}
+We first build a two-vertex-connected subgraph of the block, starting
+with the parent alone. Its vertices are called reached. The first
+\emph{ear} is a simple cycle through the parent, possibly two parallel
+edges. Subsequent ears are paths with distinct reached ends and all
+internal vertices new. An ear uses only previously unused edges.
+
+\paragraph{Finding a prescribed turn.}
+For an unreached vertex $w$ with any connected graph of compatible
+pairs on its incidences, we can find an ear taking a compatible pair
+there. Without the compatibility condition this is the two-path fan
+form of Menger's theorem. With just the parent reached, use two
+internally disjoint paths to it with distinct incidences, as $w$
+and the parent lie on a common cycle.
+
+To impose compatibility, delete $w$ and create one source leaf for
+each incidence, adjacent to the corresponding neighbor. Stop paths
+at the first reached vertex, using distinct reached vertices as
+targets. For the first ear replace the parent by separate target
+copies at each of its incidences, including direct edges from $w$.
+Each source can reach a target, by connectivity on deleting $w$.
+Call a pair of sources blocked if it has no vertex-disjoint paths
+to distinct targets. By the vertex form of Menger's theorem,
+a blocked pair has a single vertex blocking both sources from all
+targets, allowing a target itself as blocker.
+
+Being blocked is transitive on distinct sources. If $i,j$ have
+blocker $x$ and $j,k$ have blocker $y$, both occur on any simple
+path from $j$ to a target. If $x$ comes first, every path from $x$
+to a target must use $y$, by concatenation with the prefix from $j$.
+Then $y$ blocks $i,k$. The other order is symmetric. The case
+$x=y$ is immediate. There are at least two classes since an
+unconstrained ear exists. A connected compatibility graph therefore
+has an edge across two classes. We can find it by trying pairs and
+using two-path flows with vertex capacities.
+
+\paragraph{First stage.}
+Process the $s$ pieces of type \Ssplit. At an unreached one, take
+an ear turning between its two sides by the preceding argument
+with complete bipartite compatibility. If a reached one has only
+one side represented, start there along an edge on the missing side
+and go to another reached vertex. Such a path exists by connectivity
+on deletion of the start, and may be a single edge. We use at most
+one ear per piece of type \Ssplit. After this stage, splitting each
+such vertex as described above puts its split edge on a cycle.
+Indeed, before splitting, deleting that vertex leaves a connected
+graph joining neighbors on the two sides. Other splits retain their
+connecting edges and so preserve this property.
+
+\paragraph{Second stage.}
+We want to use few ears to reach all the pieces of type \Ppair,
+while preserving many compatible turns at vertices of degree two.
+Keep an ordered list of ears after the first stage. Each ear in the
+list introduces at least one new \Ppair{} vertex and takes a compatible
+turn at one of the new ones. Its \emph{class} is the number of new
+\Ppair{} vertices capped at three. For classes one and two, put a
+mark at one new compatible turn. The classes must be nonincreasing.
+
+A proposed ear can be extended back to any earlier prefix of the list,
+preserving all its internal turns. In the currently reached subgraph
+route its two ends disjointly to distinct vertices reached at the prefix,
+stopping at the first hits. These paths exist by Menger's theorem and
+two-vertex-connectivity, allowing paths of length zero. If the prefix
+reaches just the parent, use two paths meeting only there by the fan
+property, or one path if an end is already the parent. The extension
+has as new internal vertices any old ends not reached at the prefix.
+It is an ear relative to that prefix because the original proposal has
+new interior and uses no edge of the currently reached subgraph.
+
+Whenever a \Ppair{} vertex is still unreached, propose an ear with
+a compatible turn there. Before appending it, apply the following
+tests in order, restarting after any change. Always extend before
+discarding a suffix, and discard all marks of discarded ears.
+\begin{enumerate}
+\item If the proposal has higher class than the last ear, go back
+to the prefix preceding the suffix of strictly lower classes.
+\item If its class is one or two and an end is marked by an ear of
+the same class, go back to just before that ear. The extension gains
+the marked vertex as an internal \Ppair{} vertex and its class rises.
+\item If its class is one and both ends carry class-two marks,
+go back to just before the earlier of their ears. Both marks become
+internal, raising the class to three.
+\end{enumerate}
+During these tests the original compatible turn survives and the class
+never decreases. Every discarded ear has strictly lower class than
+the final proposal. Each append therefore increases the counts
+$(a_3,a_2,a_1)$ of ears of the three classes in lexicographic order.
+Each count is at most $p$, so there are at most $(p+1)^3$ appends.
+Every change before an append shortens the list. This proves polynomial
+termination with all \Ppair{} vertices reached.
+
+A mark survives if its vertex has degree two at the end. On the final
+list a mark can be lost only when a later ear uses it as an end.
+The tests ensure that all class-one marks survive and that each
+class-one ear can destroy at most one class-two mark. Only a class-one
+ear can destroy a class-two mark. Thus for $t$ surviving marks and
+$r$ ears in the two stages together,
+\[
+ t\ge\max(a_1,a_2),\qquad
+ r\le s+a_1+a_2+a_3,\qquad p\ge a_1+2a_2+3a_3.
+\]
+Since $\min(a_1,a_2)\le (a_1+2a_2)/3$, it follows that
+\begin{equation}\label{eq:earcount}
+                    s+p/2+t-r\ge p/6 .
+\end{equation}
+
+\paragraph{Realization and payment.}
+If the reached subgraph contains $m>0$ nonparent vertices, it has
+$m+r$ edges and is connected on deleting the parent. Make its
+nonparent vertices one variable group. Choose a spanning tree on
+them and designate any one edge to the parent. Expand the parity
+networks, splitting each \Ssplit{} vertex. Represent each \Ppair{}
+vertex by a single vertex, subtracting at a surviving mark the
+indicator of one of its two incident edges from the cost bound.
+The two bits agree by parity and the pair is compatible. The network
+with the parent identified is bridgeless. Cycles of the reached
+subgraph lift through the connected networks, each split edge lies
+on a cycle, and all other internal networks were bridgeless.
+
+Pass the selected block-edge bits to the pieces, giving all unused
+incidences bit zero. Realize each piece and use every selected
+block edge once at its actual ports. This makes all group vertices
+even. Double absent edges of the chosen tree and the designated
+edge if absent. This connects the group internally and to the
+parent. The last doubling is optional if another link is selected.
+
+At the comparison vector the $m+r$ edges cost $2(m+r)/3$ for
+single uses and the $m$ reserved edges cost $2m/3$ for doubling. The piece budgets exceed their network values
+by at least $4m/3+2s/3+p/3+2t/3$. The difference is
+$2(s+p/2+t-r)/3\ge p/9$ by \eqref{eq:earcount}.
+
+All unreached pieces are of type \A. Take a forest attaching them
+to the reached set, with one reached vertex per tree. Use their even
+solutions and double the attaching edges, paying at most their
+budgets. Include those attached to nonparent reached vertices in
+the variable group as fixed additions. Those attached to the parent
+form fixed groups. This also covers $m=0$, when there is no variable
+group.
+\end{proof}
+
+% --------------------------------------------------------------------------
+\section{Closing a circle with attached groups}\label{sec:ring}
+Consider a unit of length $k\ge4$ and all groups returned by its
+child blocks. Write $F$ for the sum of their charges, including
+the actual costs of fixed groups. Combine the circle network with
+all the variable groups at their sites. Each cycle of a group's
+network with the parent identified lifts through the circle, so
+the resulting network is bridgeless. The contributions at each
+site and the prescribed external bits add modulo two. The circle
+realization and all the groups together therefore give a parity
+network of value at most
+\begin{equation}\label{eq:generic}
+                        4k/3+F-4/3 .
+\end{equation}
+We want to close it with no external edges at cost at most
+$4k/3+F-2$. We first simplify the groups, then study exactly
+when this additional saving can fail.
+
+\subsection{Simplifying the groups}
+A group using one site has even parity there. Identify its
+parent ends, minimize its affine bound and fix its realization.
+
+For a group using exactly two sites $x,y$, their parities agree. Write $C_0,C_1$ for achievable costs at common parity
+zero and one. If the group has charge $F_i$, we can ensure
+\begin{equation}\label{eq:binary}
+                 (C_0+2C_1)/3\le F_i .
+\end{equation}
+Add an auxiliary edge $xy$ of zero cost to this group's network,
+with the two sites distinct. The graph is bridgeless. The new
+edge lies on a cycle by internal connectivity, and cycles before
+separating the two sites lift using the edge if necessary.
+Minimize with each fixed bit for $xy$, and take the actual costs
+of the two returned solutions. A convex combination from
+Lemma~\ref{lem:uniform} uses bits zero and one with probabilities
+$1/3$ and $2/3$. Comparing the two minima with the corresponding
+conditional averages gives \eqref{eq:binary}.
+
+If $C_0\le C_1$ fix the group at parity zero. Otherwise use a
+\emph{binary link} of cost $C_0-(C_0-C_1)y'$ for bit $y'$.
+Its selected state joins the two sites through the group, as both
+have odd degree into it.
+Whenever binary links form a cycle, including two parallel links,
+fix the whole cycle in its selected state. The combined parity at
+every site is zero and the cost does not exceed the former charge.
+We count such collections as fixed contributions from now on.
+The remaining binary links form a forest, and every remaining
+nonbinary variable group uses at least three sites.
+
+Write $F'\le F$ for the new sum of charges. Formula~\eqref{eq:generic}
+still holds with $F'$ in place of $F$. In particular fixed
+contributions, even if composed of several groups, attach to the
+circle and contribute zero total parity at every site. A site is
+\emph{used} below if incident with a remaining variable group or
+binary link.
+
+\subsection{At least three sites}
+\begin{lemma}\label{lem:ring}
+If there are at least three used sites, there is a connected even
+solution of cost at most $4k/3+F'-2$ without external edges.
+\end{lemma}
+\begin{proof}
+Call the arcs between consecutive used sites \emph{segments}.
+Choose a segment $xy$ whose ends are not joined by a binary link.
+A forest cannot contain the whole cycle of segments. Write $e,f$
+for the preceding and following segments in this order.
+In each remaining
+nonbinary group incident at $x$, designate a link to a site outside
+$\{x,y\}$. This is possible since each uses at least three sites.
+The designation does not affect the charge, since the provision
+for doubling any one absent link is $2/3$ at the comparison vector.
+
+At each used site put a single auxiliary \emph{connector} edge
+from the circle vertex to a new vertex carrying all links there.
+The graph is bridgeless. Each connector lies on a cycle because a
+group or binary link reaches another site. By Lemma~\ref{lem:uniform}
+we may require degree two at every circle vertex with a connector.
+
+Given a feasible selection, let $J$ be the missing circle edges.
+Every segment is entirely present or entirely missing, by parity
+at its internal vertices. Let $s_e$ be the bit on $e$ and $b_y$
+the bit on the connector at $y$. Write $A$ for the total affine
+cost of all groups and binary links, including fixed costs.
+We can always bound the full cost by
+the affine expression
+\begin{equation}\label{eq:keyrank}
+                     A+k+|J|-2\big((1-s_e)+b_y\big).
+\end{equation}
+Initially use each present circle edge once, each missing one twice,
+and realize the groups. We must omit one doubled edge for each of
+the two indicated bits that equals one. If just one equals one,
+$J$ is nonempty, since $b_y=1$ forces a missing incident segment.
+Omit the two copies of any one missing edge. The circle remains
+connected.
+
+Suppose both bits equal one. Since $e$ is missing, degree two
+forces the segment $xy$ and the connector at $x$ to be present.
+Then $b_y=1$ forces $f$ to be missing. Parity at the link end of
+the connector at $x$ gives a selected link there.
+\begin{itemize}
+\item If its group also has a selected link outside $\{x,y\}$,
+omit the two copies of one edge in each of $e$ and $f$. The two
+remaining arcs are joined through that group, which is connected
+without the parent. A selected binary link at $x$ always gives this
+case, by our choice of $xy$.
+\item Otherwise the group is nonbinary and its designated link
+is absent. Omit the doubled designated link, since the group is
+already attached at $x$. Also omit one doubled circle edge.
+\end{itemize}
+Figure~\ref{fig:ring} illustrates the two choices.
+Both preserve parity and connectivity. This proves
+\eqref{eq:keyrank}. Its minimum is at most its value at $2/3$.
+At that vector $A=F'$, $|J|$ evaluates to $k/3$, and
+$(1-s_e)+b_y$ evaluates to one, as required.
+\end{proof}
+
+\begin{figure}[!ht]
+\centering\small
+\begin{tikzpicture}[xscale=.80,yscale=.7,
+  site/.style={circle,fill=white,draw=black,inner sep=1.7pt},
+  keep/.style={line width=1.1pt},
+  omit/.style={line width=1pt,rust,densely dashed},
+  link/.style={teal,line width=1.2pt}]
+\foreach \dx in {0,8.4}{
+  \begin{scope}[xshift=\dx cm]
+    \draw[keep] (0,0)--(3.4,0) (0,-2.2)--(3.4,-2.2);
+    \draw[omit] (0,0)--node[left,black] {$e$} (0,-2.2);
+    \node[above] at (0,.06) {$x$};
+    \node[above] at (3.4,.06) {$y$};
+    \node[below] at (3.4,-2.26) {$z$};
+    \node[below] at (0,-2.26) {$w$};
+  \end{scope}
+}
+\draw[omit] (3.4,0)--node[right,black] {$f$} (3.4,-2.2);
+\draw[link] (0,0) to[bend left=46] (0,-2.2)
+            (3.4,0) to[bend right=46] (3.4,-2.2);
+\draw[keep,double,double distance=1.6pt] (11.8,0)--node[right] {$f$} (11.8,-2.2);
+\node[draw=teal,fill=white,circle,inner sep=2pt] (g) at (10.1,-.92) {$G_i$};
+\draw[link] (8.4,0)--(g)--(11.8,0);
+\draw[omit] (g)--(11.8,-2.2);
+\draw[link] (8.4,-2.2) to[bend left=22] (11.8,-2.2);
+\foreach \dx in {0,8.4}{
+  \begin{scope}[xshift=\dx cm]
+    \foreach \a/\b in {0/0,3.4/0,0/-2.2,3.4/-2.2}
+       \node[site] at (\a,\b) {};
+  \end{scope}
+}
+\end{tikzpicture}
+\caption{Omit both copies of each dashed edge. On the left a binary
+link joins $x$ to $w$. On the right $G_i$ stays attached without
+its designated link to $z$, and $f$ stays doubled.}
+\label{fig:ring}
+\end{figure}
+
+\subsection{At most two sites}
+At most one binary link remains. Thus $F'$ is a multiple of $1/3$
+regardless of the initial charges. Put $B'=4k/3+F'$.
+
+\begin{lemma}\label{lem:twosite}
+With at most two used sites we can close at an integral cost bound
+$C$. Either $C\le B'-2$ or the table below applies. In every row
+all prescriptions cost at most $C$ and those indicated cost at most
+$C-1$.
+\[
+\begin{array}{@{}lll@{}}
+\toprule
+\text{Configuration} & B'-C & \text{Discount applies to}\\
+\midrule
+\text{No link},\ k=4 & 4/3 & \text{adjacent pairs}\\
+\text{No link},\ k=5 & 5/3 & \text{adjacent pairs}\\
+\text{Opposite link},\ k=4 & 5/3 & \text{adjacent pairs}\\
+\text{Link at distance }d\ge3 & 4/3\text{ or }5/3
+                                    & \text{every nonempty odd set}\\
+\bottomrule
+\end{array}
+\]
+The prescription is for the piece, including the contribution of the link.
+\end{lemma}
+
+\begin{proof}
+With no link, take $C=k+F'$. The assertion follows from the circle
+construction, since for $k\le5$ the shorter join has size at most two
+and an adjacent pair admits a spanning path.
+
+Otherwise let the link join $x,y$ at circle distance $d$. Write
+$k=2d+z$, $z\ge0$. Let $D_0,D_1$ be the total cost off the circle
+with this link off and on, respectively. Then $a=D_0-D_1\ge1$ is
+an integer and $F'=D_0-2a/3$. Closing with the better of the two
+states gives
+\[
+ C=k+\min(D_0,D_1+d-2).
+\]
+Putting $h=d-a$ yields
+\begin{equation}\label{eq:two}
+       3(C-B'+2)=\min(6-2h,h)-z .
+\end{equation}
+If this is positive then $h\in\{1,2\}$, $z\le1$, $d\ge2$,
+and the active choice attains $C$. The right side is one or two.
+
+If $d=2$, necessarily $h=1$, $z=0$, $k=4$ and $B'-C=5/3$.
+Keep the link active. On a square, toggling an opposite pair in an
+adjacent pair gives another adjacent pair. This gives the third row.
+
+Suppose $d\ge3$ and keep the link active. For a nonempty prescribed
+odd set $X$ we need odd set $X\triangle\{x,y\}$ on the circle.
+If this is empty, the whole circle costs $k\le k+d-3$. Otherwise
+take its shorter join $J$, of size at most $d$. If $|J|<d$ the
+basic circle construction costs at most $k+d-3$.
+
+If $|J|=d$ and $J$ meets both $x$--$y$ arcs, its complement has
+$|J|$ components and separates $x,y$. The link connects two of
+these components. Doubling at most $|J|-2$ edges of $J$ now gives
+connectivity at circle cost at most $k+d-4$. Finally if $J$ lies
+in just one arc it cannot be that entire arc, since $X$ is nonempty.
+Then $z=1$ and the complementary join of size $d+1$ meets both arcs.
+Applying the same argument to that join costs at most $k+d-3$.
+This proves the last row.
+\end{proof}
+
+% --------------------------------------------------------------------------
+\section{The port test at a square or pentagon}\label{sec:checks}
+We next translate the circle discounts into the guarantees
+\Ssplit{} and \Ppair{} on the actual ports. In the last row of
+Lemma~\ref{lem:twosite}, all nonempty odd sets save one. We can
+therefore use any nontrivial partition of the distinct ports for
+\Ssplit{}, keeping all incidences at a port together. For \Ppair{}
+we may take all pairs of incidences at distinct ports. In the
+first three rows, some ports may be missing from the circle, so
+adjacency alone need not give the required discounts.
+
+\begin{lemma}[Port test]\label{lem:shortcheck}
+Let $W$ be a nonroot piece without exceptional units whose central
+unit is a square or a pentagon. Let $L_W$ be the sum of the lengths
+in $W$ and $B=4L_W/3$. Suppose all boundary prescriptions can be
+realized for cost at most an integer $C$ and adjacent port pairs
+for at most $C-1$. Assume
+\[
+              B-C\in\{4/3,5/3,2\}.
+\]
+For $B-C=4/3$ assume the central unit is a square. For $B-C=2$
+at a pentagon assume $L_W\ne9$.
+
+Either $c_W(\varnothing)<C$, or the following discounts hold
+at the bound $C$. For $B-C=4/3$ one can save one on odd sums on
+the sides of a partition as in \Ssplit. Otherwise one can save one
+on a connected graph of compatible pairs as in \Ppair.
+\end{lemma}
+
+\begin{proof}
+There are at least two ports. Also $|W|\le30$ by
+Lemma~\ref{lem:small}, so we can compute the costs $c_W(X)$ exactly.
+Assume $c_W(\varnothing)=C$. For \Ssplit{} at a square take the two
+colors when both occur among the ports. If the prescribed bit sum
+on each color is odd, exactly one site of each color is odd, and they
+are adjacent. If only two opposite ports occur, splitting them works
+provided their pair costs at most $C-1$.
+
+For \Ppair{} use the graph on the ports with edges those pairs
+costing at most $C-1$. If connected, it lifts to a connected graph
+on incidences by replacing each port by all its incidences and
+each edge by all pairs across it. At a square the only possible
+failure is two opposite ports. At a pentagon adjacency gives
+connectivity except for a nonadjacent pair or three ports $0,1,3$
+up to symmetry, numbering cyclically from zero.
+
+\paragraph{Two ports.}
+Suppose their pair costs $C$. Then $\ell(W)\ge C-2$. A minimizer
+for $\ell(W)$ has at most two components, and if necessary doubling
+one edge connects them without changing the odd set. If there is
+a child unit then $L_W\ge8$ and $C\ge9$ by integrality. Thus
+$u(W)\le C\le(9/7)\ell(W)$, contradicting the contraction condition.
+
+If the square is alone, its two nonports are nonadjacent in $G$,
+since their chord gives a spanning path between the ports.
+If the pentagon is alone with ports $0,2$, the three nonports
+$1,3,4$ cannot form a triangle, since then $0,4,1,3,2$ is a spanning
+path. In either case two nonadjacent nonports each require degree
+at least two in a solution for $\ell(W)$, forcing $\ell(W)\ge4$.
+Here $u(W)\le C\le5$, so contraction again applies.
+
+\paragraph{Three ports.}
+Suppose the only ports are $0,1,3$ on a pentagon and both pairs
+involving $3$ cost $C$. Then $\ell(W)\ge C-3$. Indeed, if a
+minimizer for $\ell(W)$ is even, add the path $3,2,1,0$, reaching all
+three ports and giving odd pair $3,0$. If its odd set is $\{0,1\}$,
+these two vertices are in the same component, and adding $1,2,3$
+suffices. For the other two odd pairs there are at most two components,
+so one doubled edge suffices.
+
+With children, $L_W\ge9$. If $B-C=5/3$, integrality implies
+$L_W\equiv2\pmod3$, hence $L_W\ge11$. If $B-C=2$ then $L_W$
+is divisible by three and $L_W\ge12$ by hypothesis. In either case
+$C\ge13$ and $u(W)\le C\le (13/10)\ell(W)$, again impossible.
+Without children the chord $24$ would give a spanning path
+$3,4,2,1,0$. Thus the nonports are nonadjacent, forcing
+$\ell(W)\ge4$, and contraction applies. This proves the test.
+\end{proof}
+
+% --------------------------------------------------------------------------
+\section{Saving on repeats and pentagons}\label{sec:strictpieces}
+We now keep track of the savings from the preceding constructions.
+We first handle nonsimple walks, then prove the induction for small
+pieces. The charges of all groups at the current unit sum to $F$
+before simplification.
+
+\subsection{A walk with repeated vertices}
+There is a useful alternative to the circle network. On the $n_v$
+actual vertices, take the $k$ walk edges with multiplicity. This is
+a connected bridgeless network, since the walk is closed. Keep the
+selected edges and double the absent edges of a fixed spanning tree.
+Attaching incidences at their actual ends gives value
+\begin{equation}\label{eq:treecredit}
+   \tfrac23 k+\tfrac23(n_v-1)
+                  =\tfrac43 k-\tfrac23(d+1),\qquad d=k-n_v .
+\end{equation}
+This works even for an exceptional unit. Combining with the groups
+adds $F$ to the value.
+
+\begin{lemma}[Repeated visits]\label{lem:repeated}
+At a nonroot nonexceptional unit with $d>0$, set $B=4k/3+F$.
+If $n_v\le5$ suppose that no descendant is exceptional.
+We can give either \A{} at budget $B-1/9$ or \Ppair{} at budget $B$.
+If $n_v\ge6$, the first alternative gives budget $B-d/9$ and the
+second is needed only for $d=1$.
+\end{lemma}
+\begin{proof}
+For $d\ge3$ use \eqref{eq:treecredit} and
+$2(d+1)/3\ge2+d/9$. The network itself gives the required closed
+solution by Lemma~\ref{lem:uniform}. Assume $d\in\{1,2\}$.
+
+\paragraph{Splitting the walk.}
+Split the walk into edge-disjoint simple cycles, allowing two
+parallel edges as a cycle of length two. At their common vertices
+identify the auxiliary vertices. A cycle of length $j$ has a network
+of value at most $4j/3-\min(4,j)/3$. Use \eqref{eq:circle} for
+$j\ge4$ and the constant bound $j$ for a triangle or a doubled edge.
+The latter bounds hold for every odd set of even size on these
+cycles. In the combined network each constituent cycle need only
+realize the odd set of its own selected edges. These parities add
+correctly at common vertices, and the union is connected. Thus if
+$\sum\min(4,j)\ge7$ we have \A{} at budget $B-d/9$.
+
+The number of cycles is at least two and at most the cycle rank
+$d+1$, since edge-disjoint cycles are independent. For $d=2$
+and three cycles the test succeeds unless all three are doubled
+edges, giving a doubled tree on four vertices. For $d=2$ and two
+cycles, they have exactly two common vertices. There are four
+internally disjoint paths between these two vertices. If two
+are single edges, delete those two. What remains is a spanning
+cycle of length $k-2\ge4$, and \eqref{eq:circle} on this cycle
+suffices. Otherwise we can pair the paths into cycles of lengths
+at least three and at least four, respectively, passing the test.
+
+For $d=1$ there are two cycles with one common vertex.
+The only cases failing the test are two triangles or a doubled
+pendant edge attached to a cycle of length at least three, since
+$n_v\ge4$.
+
+\paragraph{Three small configurations.}
+Consider the doubled tree, two triangles sharing a vertex, or a
+triangle with a doubled pendant edge. The central unit can realize
+any required parity at cost at most $k$, and any nonempty odd
+set saves at least one. On a tree use a prescribed join once
+and all other edges twice. At a common vertex of two cycles,
+distribute parity to make the requirement even in each cycle.
+A nonempty requirement on a triangle is met by a two-edge path
+and on a doubled edge by one copy.
+
+Here $k=5$ or $6$. A single-vertex network for the central unit,
+combined with the groups, has value at most $k+F\le B-5/3$.
+Identify the parent sites of the groups and minimize to obtain
+realizations of total cost at most $F$. Let $Z$ be their combined
+odd set at the actual sites. If $Z$ is nonempty, the central discount
+gives a closed solution of cost at most $k+F-1$, hence \A{} at
+budget $B-1/9$. If $Z$ is empty, use the same groups for every
+external prescription. All distinct port pairs save one, giving
+\Ppair{} at budget $B$.
+
+\paragraph{A doubled pendant edge on a longer cycle.}
+Write this edge as $xz$ with $x$ on a cycle of length $j=k-2\ge4$.
+In a generic network send all contacts at $z$ to $x$, reserving two
+for the pendant edge. Use one copy when the parity required at $z$
+by all its contacts is odd and two otherwise. The network has value
+at most
+\[
+                     F+4j/3-4/3+2=B-2.
+\]
+It remains to give a cheaper closed solution or a compatible pair
+system. If some variable group before simplification has links at
+both $z$ and another vertex, keep $z$ separate and use an auxiliary
+edge $xz$ of cost $2-y_{xz}$ for its bit $y_{xz}$. This network
+is bridgeless since the group connects the two sides. Its value is
+at most $B-2-2/3$, giving the first alternative.
+
+Otherwise make all groups with links only at $z$ fixed. They have
+even parity there. Apply Section~\ref{sec:ring} to the $j$-cycle
+with the other groups, including all fixed costs in $F'\le F$.
+We may add two copies of $xz$. Lemma~\ref{lem:ring} gives the
+first alternative when there are at least three used sites.
+With at most two, write $B'=4j/3+F'$. Any closed cost at most
+$B'-5/3$ before adding $xz$ also suffices, since
+$B'-5/3+2\le B-2-1/3$.
+
+It remains to consider $C=B'-4/3$ in Lemma~\ref{lem:twosite}.
+We have either a square with fixed groups or an active link
+at distance at least three. Every parity for the full piece
+costs at most $C+2\le B-2$. A pair involving $z$ and a different
+port saves one on $xz$. On the cycle, every distinct pair saves
+one in the active-link case, and every adjacent pair does in the
+square case. These discounts give \Ppair{} except possibly when
+the only ports are two opposite square sites.
+
+In that last case $n_v=5$ and $|W|\le30$ by Lemma~\ref{lem:small}.
+Compute the two costs exactly. If the closed cost is below $C+2$
+we have \A{} at the lower budget by integrality. If the pair cost
+is below $C+2$ we have \Ppair. Suppose both equal $C+2$.
+With a child unit we have $C+2\ge |W|\ge9$ since the closed
+solution spans $W$. Then $\ell(W)\ge C$ by the two-port
+argument of Lemma~\ref{lem:shortcheck}, so contraction applies.
+
+Without a child, $z$ has another neighbor on the square by
+two-vertex-connectivity and the port assumption. If this neighbor
+is adjacent to $x$ we have a spanning five-cycle, contradicting
+the closed cost of six. Otherwise the graph contains $K_{2,3}$
+with $x$ and the vertex opposite it on the side of size two.
+If the ports are the other opposite pair, a spanning path joins
+them. If the ports form the side of size two, an edge among
+the other three vertices gives a spanning five-cycle. In its
+absence these three nonports force at least six edges in $\ell(W)$,
+so contraction applies. This completes the proof.
+\end{proof}
+
+\subsection{Passing one saving through a small piece}
+In the walk case call a nonexceptional unit \emph{marked} if it
+has a repeated visit. In the cycle case mark the pentagons. These
+labels are independent of the temporary ear marks of
+Lemma~\ref{lem:block}.
+
+\begin{lemma}[Small pieces]\label{lem:prop}
+Consider a nonroot piece on $W$ with $|W|\le30$ and no exceptional
+units. Write $B=4L_W/3$ for its original budget.
+It can be given one of the three types at budget $B$.
+If it contains a marked unit, we can give either
+\A{} at budget $B-1/9$ or \Ppair{} at budget $B$.
+In the cycle case a piece without marks can be given \A.
+\end{lemma}
+\begin{proof}
+Induct upwards, writing $B_{\rm ch}$ for the sum of original
+budgets of all strict descendants of the central unit.
+Lemma~\ref{lem:block} gives $F\le B_{\rm ch}$. In fact
+\begin{equation}\label{eq:chi}
+ F\le B_{\rm ch}-1/9
+             \quad\text{if a strict descendant is marked}.
+\end{equation}
+For the child piece containing that mark, either its budget was
+already decreased by $1/9$, or it is of type \Ppair{} and earns
+$1/9$ in the child block. When the central walk has a repeat,
+Lemma~\ref{lem:repeated} now gives the assertion.
+
+So the central unit is a simple cycle of length $k$. In the cycle
+case without marks, all lengths are at least six. The child pieces
+can all be given \A{} by induction. Use their even solutions and
+doubled attaching trees, giving only fixed groups. The central
+cycle then gives \A{} as well. We make this same choice of fixed
+groups if the only mark is the central pentagon.
+
+In all other cases apply Section~\ref{sec:ring}, and in the fixed
+case take $F'$ to be the fixed costs. Put $B'=4k/3+F'\le B$.
+We have a network of value at most $B'-4/3$ by
+\eqref{eq:generic}. If there is any mark we have value at most
+$B-4/3-1/9$, either by \eqref{eq:chi} or by the constant bound
+five for all parities at the lone marked pentagon.
+With at least three used sites Lemma~\ref{lem:ring} suffices,
+since any mark in that case implies \eqref{eq:chi}.
+
+With at most two sites let $C$ be as in Lemma~\ref{lem:twosite}.
+If $C<B-2$, the difference is at least $1/3$ by integrality, so
+we have the required \A. If $C=B-2$ and there are no marks,
+we likewise have \A. In all remaining cases $C>B'-2$.
+Indeed a marked strict descendant gives this by \eqref{eq:chi},
+and for the lone marked pentagon we have $C=B'-5/3$.
+
+We are thus in the table of Lemma~\ref{lem:twosite}. Since $B$
+is a multiple of $1/3$,
+\[
+    B-C\in\{4/3,5/3,2\},\qquad
+    B-C\ge 5/3\ \text{if there is a mark}.
+\]
+For the second assertion use $B>B'$ in \eqref{eq:chi}, or the
+pentagon row for a lone mark. For $B-C=4/3$ use \Ssplit{},
+and otherwise use \Ppair. The last row needs only the distinctness
+of two ports. In the other rows Lemma~\ref{lem:shortcheck} applies.
+Its exclusion at $B-C=2$ is satisfied because this case has a
+mark, and a pentagon with $L_W=9$ could only have a single square
+as its descendant. That is impossible in the cycle case and has
+no mark in the walk case. If the port test instead gives
+$c_W(\varnothing)<C$, this is a closed solution of cost at most
+$C-1\le B-2-1/3$, giving the required \A.
+\end{proof}
+
+% --------------------------------------------------------------------------
+\section{The rounding bound}\label{sec:mass}
+For a small piece a single saving of $1/9$ can pay for every mark
+in it. For larger pieces we need to retain all savings already
+obtained. The key point is that the local three-type guarantee
+works with the actual sum of the child charges, even if that sum
+is not a multiple of $1/3$.
+
+\begin{lemma}[Passing all child savings]\label{lem:pass}
+At a nonroot nonexceptional unit with $n_v\ge6$ let $F$ be the
+sum of the child group charges and set $B=4k_v/3+F$.
+For $d_v=0$ we can give one of the three types at budget $B$.
+For $d_v>0$ we can give \A{} at budget $B-d_v/9$ or, only when
+$d_v=1$, \Ppair{} at budget $B$.
+\end{lemma}
+\begin{proof}
+For $d_v>0$ use Lemma~\ref{lem:repeated}. For a simple cycle use
+Section~\ref{sec:ring}. The generic network and Lemma~\ref{lem:ring}
+give \A{} with at least three used sites. With at most two, use
+Lemma~\ref{lem:twosite} at the simplified budget
+$B'=4k_v/3+F'\le B$. If $C\le B'-2$, we have \A. Otherwise
+only the last row of the table can apply since $k_v\ge6$.
+It gives \Ssplit{} or \Ppair{} at $B'$ because there are at least
+two distinct parent ports.
+\end{proof}
+
+\newpage
+\begin{theorem}[Rounding a cover]\label{thm:mass}
+Let a reduced graph have either of the covers in
+Section~\ref{sec:cover}, of total length $L$ after shortening,
+with at most $h$ exceptional units and at most $4h$ artificial edges.
+In the cycle case let $p$ count the nonexceptional pentagons.
+In deterministic polynomial time one can find a partial solution
+on the original graph with at most $16h$ odd vertices and size at most
+\begin{equation}\label{eq:mass}
+ \frac43 L+37h-
+ \begin{cases}
+    (L-n)/270 &\text{in the walk case},\\
+    p/36      &\text{in the cycle case}.
+ \end{cases}
+\end{equation}
+\end{theorem}
+\begin{proof}
+Assign each unit its share of the desired saving. In the walk case
+it is $d_v/270$, since $\sum_v d_v=L-n$. In the cycle case it is
+$1/36$ for each nonexceptional pentagon and zero otherwise.
+Before removing artificial edges allow a surcharge of $21$ per
+exceptional unit.
+
+\paragraph{Small subtrees.}
+Among nonroot units on at most five distinct vertices, take those
+with no strict nonroot ancestor on at most five distinct vertices.
+Their subtrees are disjoint. Each has at most thirty actual vertices
+by Lemma~\ref{lem:small} and the centroid choice.
+
+First consider such a subtree without exceptional units. In the walk
+case shortening gives $d_v\le n_v$, so the sum of the $d_v$ in the
+subtree is at most thirty. In the cycle case its central unit is a
+pentagon, so Lemma~\ref{lem:small} bounds the subtree by $21$ vertices
+and hence four pentagons. Either way its total share is at most
+$1/9$. If positive, the subtree has a marked unit, so its share is
+covered by Lemma~\ref{lem:prop}, with \Ppair{} earning $1/9$ in
+the parent block by Lemma~\ref{lem:block}. If no saving is required,
+use any of the three guarantees.
+
+For such a subtree containing an exception, take a spanning tree
+on its $m\le30$ actual vertices in $G$. Use the edges of a prescribed
+join once and all others twice. This is a single-vertex network
+of cost at most $2(m-1)$ and gives \A{} at budget $2m$. The total
+share is at most one, since every $k_v\le4n_v$ and the pentagons
+are disjoint. As $2m\le4m/3+20$, one surcharge suffices.
+
+\paragraph{The rest of the tree.}
+Apply Lemma~\ref{lem:block} at every remaining block. At each
+nonroot nonexceptional unit Lemma~\ref{lem:pass} applies.
+It retains every lower saving and earns the unit's own share,
+either immediately or in the parent block. More explicitly, at
+a unit of type \Ppair{} we may count its budget minus $1/9$ when
+bounding the sum of charges returned by its parent block. The
+block lemma permits this deduction simultaneously for all such
+units.
+
+At any remaining nonroot exceptional unit use
+\eqref{eq:treecredit}. With child charges $F$ this gives
+\A{} at budget $4k_v/3+F+4/3-2d_v/3$, within the surcharge even
+after deducting the unit's own share. At the root we only need an
+even solution. By \eqref{eq:treecredit} and Lemma~\ref{lem:uniform}
+we save $2(d_v+1)/3$ from the root's $4k_v/3$, enough also for
+a pentagon. Removing artificial edges and reconnecting costs at
+most $16h$ by Section~\ref{sec:cover}. Together with the $21h$
+surcharge this proves \eqref{eq:mass}.
+
+\paragraph{Running time.}
+All networks can be kept as explicit graphs with instructions
+for realizing selections. Fixed solutions and the two states of
+a binary link can be stored as edge lists. When building a larger
+network, combine disjoint networks, or replace one by its simplified
+description. At any step the total size is polynomial. A circle
+contributes its length, a split contributes one edge and one vertex,
+and each quotient edge is introduced in just one block.
+Edge costs use integers and the rational coefficients of
+\eqref{eq:circle}. Sums and evaluations at $2/3$ have polynomial
+bit length, since the number of operations and the total bit length
+of the denominators introduced are polynomial. Realizing a selection
+uses a traversal of the pieces. Exact computations on at most
+thirty vertices and all the indicated flow and join operations
+take polynomial time.
+\end{proof}
+
+\newpage
+\section{Proof of the approximation theorem}\label{sec:final}
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+On reduced graphs, for every fixed $0<\eta<1$ we will obtain
+a partial solution of size at most $4T/3-\nu n+\eta n$ with at most
+$\eta n$ odd vertices. Here $\nu>0$ is independent of $\eta$ and $K$.
+Solve graphs with fewer than five vertices exactly.
+
+Take $t,\sigma>0$ from Theorem~\ref{thm:six}, decreasing $t$ to
+at most $10^{-3}$. In order choose
+\[
+  a=t/20,\quad g=a/36,\quad q=g/200,\quad
+  \delta=\frac{g}{4(84+320C_q)},\quad
+  \nu=\min\{\delta/270,g/2,\sigma\},
+\]
+where $C_q\ge1$ is from Lemma~\ref{lem:bands}. Run both
+procedures below and keep the cheapest answer with at most
+$\eta n$ odd vertices. The walk procedure always supplies one.
+Skip a cycle candidate if a coverage or search test fails.
+We never need to know $T$.
+
+\paragraph{Walk cover.}
+Use the first part of Lemma~\ref{lem:covers} with $\zeta=\eta/44$.
+Then $h\le\zeta n$ and $L\le T+5\zeta n$. Theorem~\ref{thm:mass}
+bounds the odd count by $16\zeta n$ and the cost by
+\[
+   (4/3-1/270)L+n/270+37h
+      \le 4T/3-D/270+\eta n .
+\]
+This suffices whenever $D\ge\delta n$.
+
+\paragraph{Cycle cover.}
+For the analysis assume $D<\delta n$. Use the second part of
+Lemma~\ref{lem:covers} with $\zeta=\delta$. Thus the number $h$
+of paths is at most $D+\delta n\le 2\delta n$.
+
+If there are $p\ge an$ pentagons, close and pad the paths as in
+Section~\ref{sec:cover}. Now $L\le n+3h$ and
+Theorem~\ref{thm:mass} gives size at most $4n/3-gn+41h$ and
+at most $16h$ odd vertices. Corollary~\ref{cor:repair} converts
+this to a tour of size at most $4n/3-gn/2$, since
+\[
+  41h+2D+50qn+160C_qh
+       \le ((84+320C_q)\delta+50q)n=gn/2 .
+\]
+
+Suppose $p<an$. Let $v_0$ count vertices on paths, $c$ count
+cycles and $Y=\sum_C(|C|-6)_+$ over the cycles.
+As $6c=n-v_0+p-Y$, the matching has price
+\[
+  n-h+2(c+h-1)=4n/3+h+(p-Y-v_0)/3-2 .
+\]
+If $Y+v_0\ge2an$, this gives a tour of size at most $4n/3-gn/2$
+after the same repair, since there are at most $2h$ odd vertices
+and $a/3\ge g$. Otherwise at most $5p+7Y+v_0\le19an\le tn$
+vertices are outside the six-cycles, using $j\le7(j-6)$ for
+$j\ge7$. We have $D\le tn$, so Theorem~\ref{thm:six} supplies a
+tour of size at most $(4/3-\sigma)n$. These bounds prove the
+assertion on reduced instances.
+
+\paragraph{Removing the last two errors.}
+Since $T\le2n$, we have the ratio $\alpha=4/3-\nu/2$ with
+additive error $\eta n$ on reduced instances. Here
+$\alpha\ge131/100$. For any desired error $\rho>0$, take
+$4\eta\le\rho/2$ and $930/K\le\rho/2$ with $K\ge500$.
+Lemma~\ref{lem:reduce} gives on every connected graph a partial
+solution of size at most $\alpha T+\rho n$ with at most $\rho n$
+odd vertices. This is precisely the hypothesis of
+Theorem~\ref{thm:parity}. Apply it with $\xi=\nu/4$. The resulting
+tour has size at most $(4/3-\eps)T$ for $\eps=\nu/4>0$.
+All parameters used by the resulting algorithm are independent of
+the input size. All searches are deterministic and polynomial for
+these fixed parameters.
+\end{proof}
+
+\clearpage
+\appendix
+
+% --------------------------------------------------------------------------
+\section{From few odd vertices to an Eulerian tour}\label{sec:parity}
+
+Recall that $\price(F)=|F|+2(c(F)-1)$, with isolated vertices included
+in $c(F)$. A tree of doubled edges connects the components at
+this price without changing the odd set.
+
+\begin{theorem}[Parity transfer]\label{thm:parity}
+Let $1\le \alpha\le 2$. Suppose that for every fixed $\eta>0$ a
+polynomial-time algorithm, on each connected simple unweighted graph $A$,
+returns a spanning multigraph $F$ supported on $A$ with
+\[
+    |\odd(F)|\le \eta |V(A)|,\qquad
+    \price(F)\le \alpha\,\OPT(A)+\eta |V(A)|.
+\]
+Then for every $\xi>0$ there is a polynomial-time
+$(\alpha+\xi)$-approximation for graphic TSP.
+\end{theorem}
+
+Two odd vertices can be far apart, so adding edges alone can cost
+a linear amount. We isolate bounded parts with two boundary sets.
+We solve each part exactly for each possible parity across it.
+A minimum join coordinates the choices globally. On what remains,
+a short forest lets us correct a small number of odd vertices cheaply.
+
+\subsection{Decomposing the graph}
+\begin{lemma}[Decomposition]\label{lem:bands}
+For each $0<q<1/10$ there is a constant $C_q$. Given a connected
+$n$-vertex graph $G$, one can compute an integer $1\le r\le C_q$, a
+collection of disjoint vertex sets $I_j$, and a subforest $D$ of $G$,
+possibly with isolated vertices, with the following properties.
+\begin{enumerate}
+\item $|I_j|\le C_q$. Each $I_j$ has two disjoint nonempty boundary sets
+$B_j^-,B_j^+$. No vertex of $I_j\setminus (B_j^-\cup B_j^+)$ has a
+neighbor outside $I_j$. Put $B=\bigcup_j(B_j^-\cup B_j^+)$,
+$b=|B|$, and $R=(V(G)\setminus\bigcup_j I_j)\cup B$.
+Then $rb\le qn$.
+\item $|E(D)|\le qn$, and $D$ has at most $1+b$ components.
+\item Each $v\in R$ has a specified path of length at most $10r$
+to a vertex $d(v)$ of $D$. For each boundary set separately, all its
+vertices are assigned to the same component of $D$.
+\end{enumerate}
+The running time is polynomial for fixed $q$. The paths and $D$ are
+allowed to use vertices of the sets $I_j$.
+\end{lemma}
+
+\begin{proof}
+We will replace long portions of a tree by the parts $I_j$.
+A long tree path could have many shortcuts in $G$. We first modify
+the tree until distance along each unbranched segment is controlled
+by graph distance. Choose the least positive integers
+$K,D_0,H$ satisfying the following bounds, in that order, and set
+$\delta$ as indicated.
+\[
+ K\ge 100/q,\qquad D_0\ge 1000 K/q,\qquad
+ H\ge 1000D_0/q,\qquad \delta=q/(1000D_0).
+\]
+For example $C_q=K D_0(H+1)^{\lceil1/\delta\rceil}$ will suffice.
+
+\paragraph{Producing a tree with controlled segments.}
+Begin with a spanning tree $T$ and $r=1$. At the beginning of a round
+every vertex is within graph distance $r$ of $T$. Choose a maximal
+set $Z$ of vertices of $T$ at pairwise tree distance greater than $Hr$.
+If $|Z|\ge2$, disjoint tree balls of radius $\lfloor Hr/2\rfloor$
+show that $|Z|\le 2n/(Hr)$. Take the minimal subtree of $T$ spanning $Z$
+and shorten it as follows. In a tree $S$ spanning $Z$, mark the vertices
+in $Z$ and those of degree at least three. Every leaf is in $Z$, after
+pruning unnecessary leaves. A segment is a maximal path between marked
+vertices with unmarked interior. If for two vertices $x,y$ of $S$ the
+$x$--$y$ tree path runs for $a>2\operatorname{dist}_G(x,y)$ consecutive
+edges on a single segment, delete those $a$ edges and discard the interior
+of that subpath. Retain its ends. Since the deleted interior contains neither
+a branch nor a vertex of $Z$, the two remaining subtrees contain
+$x$ and $y$ respectively and together contain $Z$. Add a shortest $x$--$y$ path in $G$,
+take a spanning tree of the resulting connected graph, and prune unnecessary
+leaves. This preserves $Z$ and decreases the size by at least
+$a-\operatorname{dist}_G(x,y)>a/2$. Repeat to exhaustion and call
+the resulting tree $S$. All tests are polynomial. In particular, on
+every segment $P$ of $S$,
+\begin{equation}\label{eq:segment}
+ |E(P)\cap E(S[x,y])|\le 2\operatorname{dist}_G(x,y)
+ \qquad (x,y\in V(S)).
+\end{equation}
+
+If $|E(T)|-|E(S)|>\delta n$, take $S$ as the next $T$ and replace $r$
+by $(H+1)r$. The distance invariant follows from maximality of $Z$.
+There are at most $1/\delta$ such changes. In the first round without
+such a decrease, keep both trees. Then
+\begin{equation}\label{eq:lost}
+ |E(T)\setminus E(S)|\le 2\delta n.
+\end{equation}
+Indeed in each shortening the number of newly inserted edges
+is at most $\operatorname{dist}_G(x,y)$, less than the net decrease.
+The number lost in that step is the net decrease plus the number
+inserted. The initial subtree selection inserts no edges. Summing
+gives \eqref{eq:lost}.
+
+\paragraph{Accounting for vertices far from the new tree.}
+Use a forest $J\subseteq T$ rooted at $V(T)\cap V(S)$ to attach the
+vertices of $T$ outside $S$ to $S$, with one root per tree of $J$.
+It can be obtained by a search from all roots at once, using no edge
+of $S$. Thus $|E(J)|\le 2\delta n$. Mark the roots of its trees of
+at least $r$ edges, of which there are at most $2\delta n/r$.
+
+Call a vertex ordinary if its graph distance to $S$ is at most $2r$.
+Assign each ordinary $v$ to a nearest vertex $z(v)$ of $S$. For every
+other vertex $v$ choose $y(v)\in V(T)$ within distance $r$. This vertex
+has distance greater than $r$ from $S$, so its tree in $J$ has a marked
+root. Among the vertices $y(v)$ choose a maximal set $Y$ at pairwise
+$T$-distance greater than $r$. The disjoint tree balls of radius
+$\lfloor r/2\rfloor$ around them lie outside $S$ and each have at
+least $r/2$ vertices, by the path to a root.
+There are at most $2\delta n$ vertices of $T$ outside $S$,
+as every such vertex has a parent edge in $J$. Thus $|Y|\le 4\delta n/r$.
+If an ordinary vertex $v$ has a nonordinary neighbor, $z(v)$ is within
+graph distance $2r+1+r+r\le 5r$ of a member of $Y$.
+
+\paragraph{Choosing blocks.}
+Divide each segment into consecutive blocks of $L=D_0r$ edges, leaving
+a remainder of fewer than $L$ edges per segment. There are fewer than
+$2|Z|$ segments when $|Z|\ge2$, and none otherwise. Leave the
+remainders in $D$. Also leave in $D$ the following blocks.
+\begin{itemize}
+\item Leave a block if one of its vertices is a marked root or within
+graph distance $5r$ of $Y$.
+\item Leave a block if more than $KL$ ordinary vertices project by $z$
+to its strict interior.
+\end{itemize}
+On any one segment the intersection with a graph ball of radius
+$5r$ has tree diameter at most $20r$ by \eqref{eq:segment}.
+A ball can meet arbitrarily many segments near branch vertices.
+To account for this, also leave the first and last full block of
+\emph{every} segment. Among the other blocks a given ball can meet
+at most two blocks in total. Indeed a point in one of these blocks
+is at least $L$ from either segment end along the segment, so
+\eqref{eq:segment} precludes any point of the ball on another segment.
+The same count applies to a marked root.
+The remainders and the two end blocks cost at most $6|Z|L$
+when $|Z|\ge2$. The balls and marked roots cost at most
+$2L(|Y|+2\delta n/r)$ more. The blocks with too many projections
+cost at most $n/K$ since their strict interiors are disjoint.
+The total length left by these rules is therefore at most
+\[
+  12D_0 n/H+12\delta D_0 n+n/K .
+\]
+If $S$ is a singleton the same estimate holds with no blocks.
+
+\paragraph{Cutting out the parts.}
+For each remaining block $P$ use the coordinate $0,1,\ldots,L$ along it.
+Extend this function to $V(S)$ by constant values on the two sides.
+This is well defined since the block has no internal branch vertex.
+The absolute difference of two coordinates is the number of edges of the block
+on the tree path between the two vertices.
+Thus the coordinate is $2$-Lipschitz for graph distance by \eqref{eq:segment}.
+Extend it to an integer-valued $2$-Lipschitz function $f_P$ on $V(G)$
+by taking the minimum of $f_P(x)+2\operatorname{dist}_G(x,v)$ over
+$x\in V(S)$ and truncating at $L$. In particular
+$|f_P(v)-f_P(z(v))|\le 4r$ for ordinary $v$.
+
+Put $s=\lfloor L/K\rfloor\ge 999r/q$.
+Choose integer levels $a\in[s,2s]$ and $b'\in[L-2s,L-s]$.
+Use only ordinary vertices projecting to the strict interior of $P$.
+Of these, take the vertices with $a\le f_P\le b'$ as $I_j$, with
+the two sets at levels $\{a,a+1\}$ and $\{b'-1,b'\}$ as its boundaries.
+Each contains a vertex of the block. A vertex in $I_j$ projects
+more than $10r$ from either end of $P$. All its neighbors are ordinary
+by the first rule, and their projections are in the same block since
+\eqref{eq:segment} bounds the change in coordinate by $2(4r+1)\le10r$.
+The Lipschitz property now proves the boundary assertion.
+Choose the two levels independently to minimize the respective
+boundary sizes. Each eligible vertex is counted at most twice in
+the sum over choices for each side, and it is eligible for only
+one block. By averaging, $b\le 4n/s$, so $rb\le qn$.
+Also $|I_j|\le KL$ by the projection bound.
+
+Delete from $S$ the open subpaths between levels $a$ and $b'$ in
+the selected blocks, retaining both ends but no edges of these subpaths.
+Include in $D$ the remaining parts of $S$ and the trees of $J$ with
+marked roots. All marked roots were retained. The edge count is at most
+\[
+ (12D_0/H+12\delta D_0+1/K+4/K+2\delta)n \le qn .
+\]
+The number of components is at most one plus the number of selected
+blocks. A nonordinary vertex is within $r$ of its assigned $y(v)$ in
+the included part of $J$. An ordinary vertex in $R$ reaches $z(v)$
+in at most $2r$ steps. If that projection was deleted, it is within
+$4r+1$ steps along the block of a retained end, by the choice of levels.
+Assign every boundary vertex to its respective retained end, also within
+$2r+4r+1$ steps in total. This proves all assertions, since $r$ and
+$KL$ are bounded by constants depending only on $q$.
+\end{proof}
+
+\subsection{Choosing the parities and repairing the core}
+\begin{proof}[Proof of Theorem~\ref{thm:parity}]
+Choose $q$ small enough that $100q\le \xi$, use
+Lemma~\ref{lem:bands}, and set $\eta=q/(10C_q)$.
+\paragraph{Two choices in each part.}
+Give each edge with an endpoint in $I_j\setminus B$ to part $j$.
+Its other end is in $I_j$ by Lemma~\ref{lem:bands}. Give all remaining
+edges, including all edges between boundary vertices, to the core
+on $R$. In each part $j$ compute
+the minimum number $t_j(p)$ of edge copies for each bit $p\in\{0,1\}$
+subject to the following conditions on the spanning graph on $I_j$.
+\begin{itemize}
+\item Each component meets its boundary, and all interior degrees are even.
+\item The sum of the degrees on each of the two boundary sets has parity $p$.
+\end{itemize}
+Infeasible costs are infinite. Enumerating multiplicities $0,1,2$ suffices
+by deletion of pairs, so this is a constant-size computation. The
+restriction of an optimum tour is feasible for one of the two bits,
+since an interior component disjoint from the boundary could not connect
+to the rest of the graph.
+
+\paragraph{Coordinating the bits.}
+Form a graph whose vertices are the components of $D$, identifying
+the two assigned components of $d(v),d(w)$ whenever $vw$ is a core
+edge. Realize these identifications by a forest of at most $b$ links,
+each costing at most $20r+1$ edges in $G$ via the assigned paths.
+Write $D'$ for $D$ with those paths and links added, so
+$|E(D')|\le qn+21rb$. Further intersections of the paths can only
+identify additional components. For the parity calculation retain the
+abstract identifications just described. Put one edge for each part
+between the two assigned nodes of its boundaries, allowing loops.
+Choose the bits of minimum total cost $\sum_j t_j(p_j)$ such that
+the edges with bit one are even at every node. This is feasible for
+the bits of an optimum tour, by summing the degrees at all core vertices
+assigned to a node. Indeed every core edge contributes zero
+modulo two to each sum, and each incident boundary set contributes
+the bit of its part. The optimization is a minimum join computation. Start at each
+edge's cheaper feasible bit, and toggle a minimum-cost join to correct
+the resulting odd set, paying the nonnegative cost differences on
+edges with both bits available. Thus the total chosen cost is at most
+the number of edges of the optimum tour assigned to the parts.
+
+\paragraph{Approximating the core.}
+Add a clique on $B$ to the core, calling the resulting simple graph
+$A$. If there are parts, every component of the restricted optimum
+on $R$ meets $B$, and its odd vertices lie in $B$. We can pair these
+odd vertices and double a tree on the boundary for a cost of at most
+$3b$. If there are no parts, $A=G$. In either case $A$ is connected
+and $\OPT(A)\le m_R+3b$, where $m_R$ counts the optimum tour's core
+edge copies. Apply the hypothesized algorithm to $A$ and delete all
+copies of artificial edges. This increases the component count by at
+most $b$, since every piece split off by the deletions meets $B$.
+Adding the chosen parts does not increase the component count because
+all their components meet $B$. The resulting multigraph $U$ on $G$
+therefore satisfies
+\[
+  \price(U)\le \alpha\OPT(G)+(3\alpha+2)b+\eta n.
+\]
+\paragraph{Finishing the join.}
+At most $\eta n+b$ vertices are odd and they all lie in $R$,
+since away from $B$ the core parities are unchanged and the
+interiors of the parts are even.
+The number assigned to each abstract node is even, by the parity
+choice and the identification of ends of every core edge. Add the
+assigned path of each odd vertex. The remaining odd vertices are
+in $D'$, with an even number in each component, since any further
+identifications in $D'$ only merge abstract nodes. Correct them
+by a join in a spanning forest of $D'$. The total added cost
+is at most $10r(\eta n+b)+qn+21rb$. Adding edges cannot increase the
+component count. Double a tree between the remaining components.
+Since $\alpha\le2$, $rb\le qn$ and $10r\eta\le q$, the final
+size is at most $\alpha\OPT(G)+100qn$, as required for
+$n\ge2$ since $\OPT(G)\ge n$. The one-vertex case is immediate.
+\end{proof}
+
+\begin{corollary}[Repair of a given solution]\label{cor:repair}
+For $n\ge2$ and any fixed $0<q<1/10$, in polynomial time one can convert
+\emph{any} spanning multigraph $U$ on $G$ into a tour of length at most
+\[
+ \price(U)+2(\OPT(G)-n)+50qn+10C_q |\odd(U)|.
+\]
+\end{corollary}
+\begin{proof}
+Use the same parts, minimum parity choices and forest. Keep the core
+edges of $U$, without any clique construction. Let $J_0=V(G)\setminus R$,
+and let $z$ be the number of components of $U$ entirely in $J_0$.
+The number of edges discarded is at least $|J_0|-z$, by taking a
+forest in each component rooted at all its core vertices, or at one
+arbitrary vertex if there is none. The number of core components is at
+most $c(U)-z+b$, since every piece of a split component meets $B$.
+For a fixed optimum tour, all its part edges together have size at most
+\[
+ \tfrac12\deg_{\rm opt}(J_0)+\tfrac12\deg_{\rm opt}(B)
+ \le |J_0|+b+\OPT(G)-n.
+\]
+Here $\deg_{\rm opt}(X)$ denotes the sum of optimum degrees on
+$X$. Every part edge has both ends in $J_0\cup B$, and the total
+excess of degrees over two is $2(\OPT(G)-n)$. The parity choice
+costs no more than these optimum part edges. Thus the new parts
+increase the price relative to $\price(U)$ by at most
+$3b+\OPT(G)-n$. There are at most $|\odd(U)|+b$ odd vertices
+after replacement, all in $R$. Their number at each abstract node
+is even by the same bit calculation, which works for any core edge
+multiset. The forest repair adds at most
+$10r(|\odd(U)|+b)+qn+21rb$ to the price. This proves the claim,
+even with coefficient one in place of two on $\OPT(G)-n$.
+\end{proof}
+
+\clearpage
+
+% --------------------------------------------------------------------------
+\section{Paths through six-cycles}\label{sec:paths}
+
+Joining a collection of disjoint six-cycles by doubled edges
+costs almost four thirds of their total order. To do better we
+try to pass through many of them in sequence. A turn at a cycle
+is profitable unless the entry and exit ports are opposite.
+
+\subsection{A path lemma}
+Consider a graph in which the incidences at each vertex are labelled
+by elements of $\mathbb Z/6\mathbb Z$. The labels at the
+two ends of an edge are unrelated. At an internal vertex of a simple
+path, call the turn \emph{good} if the two labels do not differ by three
+modulo six. In every triple of incidences at a vertex there is a good pair.
+
+\begin{lemma}[Paths or a sparse cut]\label{lem:flight}
+Fix a positive $d<1$ and an integer $D\ge 2$. There is a computable
+constant $\gamma=\gamma(d,D)>0$ with the following property.
+For any sufficiently large integer $L$, there is an integer $K=K(d,D,L)$.
+In any nonempty simple graph $Q$ of maximum degree at most $D$
+with incidences labelled as above, at least one of the following holds.
+\begin{enumerate}
+\item A nonempty vertex set $S$ of size at most $K$ has at most
+$d|S|$ edges to its complement.
+\item A simple path of at most $L$ edges has at least $\gamma L$ good turns.
+\end{enumerate}
+In particular $\gamma$ is independent of $L$.
+\end{lemma}
+
+\begin{proof}
+We use a lazy random walk only to prove existence. The reason
+for adding a third arm at a point of the walk will be that among
+three possible pairs of arms at least one gives a good turn.
+
+\paragraph{Return probabilities.}
+Set $K=\lceil 200D(L+1)^2\rceil$ and assume the first conclusion
+fails. In particular there are no isolated vertices. Write $P$ for
+the transition matrix of the lazy simple random walk, with holding
+probability $1/2$. With $\theta=1-d^2/(4D^2)$ we claim
+\begin{equation}\label{eq:decay}
+ P^j(x,x)\le \theta^{\lfloor j/2\rfloor}+2D/K\qquad (j\ge0).
+\end{equation}
+Use degree measure for inner products and norms, so that
+$\|g\|_2^2=\sum_x\deg(x)g(x)^2$. For $g$ supported
+on at most $K$ vertices, integrate the edge boundaries of the level
+sets of $g^2$ over all nonnegative thresholds to obtain
+\[
+ \sum_{uv\in E(Q)} |g(u)^2-g(v)^2|
+ \ge d\sum_u g(u)^2\ge(d/D)\|g\|_2^2.
+\]
+Cauchy--Schwarz and $\sum_{uv}(g(u)+g(v))^2\le2\|g\|_2^2$ give
+$\langle g,(I-P)g\rangle=\tfrac12\sum_{uv}(g(u)-g(v))^2
+\ge (1-\theta)\|g\|_2^2$. For $f\ge0$ with $\|f\|_1=1$, apply
+this to $g=(f-1/K)_+$. Its support has size at most $K$, since
+all degrees are at least one. The truncation can only decrease the edge
+differences, and $\|g\|_2^2\ge\|f\|_2^2-2/K$. As the lazy matrix is
+self-adjoint with spectrum in $[0,1]$,
+\[
+ \|Pf\|_2^2\le\langle f,Pf\rangle
+ \le \theta\|f\|_2^2+2(1-\theta)/K.
+\]
+Iterate starting at $f=\mathbf1_x/\deg(x)$, using
+$P^{2i+1}(x,x)\le P^{2i}(x,x)=\deg(x)\|P^i f\|_2^2$,
+to get \eqref{eq:decay}.
+
+\paragraph{A walk with extra arms.}
+Choose an integer $T\ge2$ depending only on $d,D$ with
+\[
+     20\sum_{j\ge T}(j+1)^3\theta^{\lfloor j/2\rfloor}<1/25.
+\]
+For $L\ge32T$ put $m=\lfloor L/(8T)\rfloor-1$. Take a tree consisting
+of a main path of length $4T(m+1)$ with an extra arm of length $2T$
+at distances $4T,8T,\ldots,4Tm$ from its start. Call these $m$ vertices
+forks. Map the tree randomly to $Q$. At one tree vertex draw from
+the stationary distribution proportional to degree, then take
+conditionally independent transitions $P$ away from it.
+By reversibility the choice of start makes no difference.
+Two tree vertices at distance $j$ have the same image with probability
+at most \eqref{eq:decay}, by starting at one of them.
+
+Call a fork $v$ separated when both of the following hold.
+\begin{enumerate}
+\item Tree vertices at distances at least $T$ from $v$ in different
+components of the tree minus $v$ have different images.
+\item No image of a tree vertex within distance $T$ of $v$ occurs
+at distance at least $2T$ from $v$.
+\end{enumerate}
+The failure probability is at most $1/20$. Indeed the tree has
+at most $L+1$ vertices, so the $2D/K$ term costs at most $1/100$.
+For the geometric term, both tests concern only pairs of mutual
+distance $j\ge T$ with one vertex within distance $j$ of $v$.
+About any vertex of this tree there are at most $4(i+1)$ vertices
+at distance $i$, by counting possible attachment points on the main
+path. Thus there are at most $4(j+1)^2\cdot4(j+1)$ pairs to test
+for each $j$, and the choice of $T$ suffices.
+
+\paragraph{Rerouting a turn.}
+At a fork consider first just the three arms up to distance $2T$.
+The local tests are the two separation conditions restricted to
+these arms. They are symmetric under permuting the arms.
+Let $H$ be the connected graph traced by their first $T$ steps,
+omitting holding steps. Choose a spanning tree of $H$ by a fixed
+rule depending only on $H$. If both separation tests hold locally,
+the last visits of the three arms to $H$ are at distances in $[T,2T)$,
+and their images $x_1,x_2,x_3$ are distinct. In the chosen spanning tree
+let $y$ be the common vertex of the three pairwise paths between the
+$x_i$. From $y$ follow the tree routes to the $x_i$, continuing each
+with the step out of $H$ at its last visit. The three first edges
+are distinct, even if $y$ is one of the $x_i$. Some pair gives a good
+turn. Rooting the random map at this fork makes the three local arms
+exchangeable. The rule for choosing the tree of $H$ also respects
+that symmetry. The probability that the local tests hold and the
+two main-path arms give a good turn is therefore at least
+$(1-1/20)/3$. Subtracting $1/20$ for failure of global separation,
+each fork is separated and gives such a turn with probability at least
+$1/4$.
+
+\paragraph{Keeping the good turns.}
+By linearity of expectation, in one realization at least $m/4$ forks
+have both properties. At all these forks replace the portion of the main walk between the two last
+visits by the tree path in $H$ between their images. The open windows of
+radius $2T$ are disjoint. Each replacement uses at most $3T$ edges,
+so the walk has length at most $4T(m+1)+3Tm\le L$. For each replaced
+fork, the walk before and after its new tree path misses $H$ by the
+last-visit rule and the second separation test. These two portions
+also miss each other by the first test. Both statements hold after all
+the other replacements, since the vertices they use are images of
+tree vertices within $T$ of those other forks. Consequently
+the new path in $H$ is simple, is disjoint from
+the walk outside it, and has disjoint portions of the walk on its
+two sides. Erasing closed subwalks and holding steps therefore
+preserves the turn at $y$, including its incident exit edge if
+$y$ is an endpoint of the new path. The resulting simple path has at least
+$m/4\ge L/(64T)$ good turns. This proves the lemma with
+$\gamma=1/(64T)$.
+\end{proof}
+
+\subsection{From paths or sparse cuts to a tour}
+\begin{theorem}[Graphs almost covered by six-cycles]\label{thm:six}
+There are computable constants $t>0$ and $\sigma>0$ with the following
+property. Let $G$ be connected, $\OPT(G)\le (1+t)n$, and suppose a family
+of $N$ disjoint six-cycles covering at least $(1-t)n$ vertices is given.
+A deterministic polynomial-time algorithm finds a tour of length at most
+$(4/3-\sigma)n$. The cycles need not be induced.
+\end{theorem}
+
+\begin{proof}
+Give a six-cycle a budget of eight, and each remaining vertex a budget of
+two. The sum $A=8N+2(n-6N)$ is at most $4n/3+2tn/3$.
+A replacement $R$ on $s$ cycles is a spanning multigraph on their
+$6s$ vertices. Its charge is $\chi(R)=|R|+2c(R)$.
+For any collection of replacements, keep the original cycles not covered
+by any replacement, and take the union with multiplicities of all the
+replacements, leaving the other vertices isolated. The resulting $U$
+satisfies
+\begin{equation}\label{eq:prize}
+ \price(U)\le A-8\,|\{\text{cycles covered by at least one replacement}\}|
+              +\sum_R\chi(R).
+\end{equation}
+This follows by subadditivity of the component count on the union of the
+vertex sets. The number of odd vertices is at most the sum of their
+counts in the replacements. In particular, the replacements can overlap.
+This will allow
+a greedy search for small improvements without having to find
+a partition into disjoint improving sets.
+
+We specify two searches. All constants used are independent of $n$.
+Use Corollary~\ref{cor:repair} with $q_0=10^{-6}$, and set
+\[
+   u=10^{-6}/C_{q_0},\qquad d=u/1000,\qquad h=u/1000.
+\]
+Use Lemma~\ref{lem:flight} with $d$ and $D=12$ to get $\gamma$,
+and put $g=\gamma h/20$. For the second repair use $q_1=g/1000$.
+Choose $L$ large enough for Lemma~\ref{lem:flight} and for
+$20 C_{q_1}/(\gamma L)\le g/10$. Fix the resulting $K$.
+Take $0<t\le\min\{g/100,u/10^4,10^{-4}\}$.
+Handle $n\le6K$ exactly. The optimum itself meets the claimed
+bound with the value of $\sigma$ below. All these parameters are
+fixed before the input is seen. In particular $\gamma$ does not
+depend on the large path length $L$.
+
+\paragraph{Many paths.}
+Form a simple graph on the given cycles, joining two if there is a
+graph edge between them. Choose any one joining edge as a representative
+for each pair, labelling its two ends by the positions on the two cycles.
+While possible take a simple path of at most $L$ edges with at least
+$\gamma L$ good turns, deleting its vertices. This search uses only
+enumeration of bounded length paths.
+
+A selected path on $s$ cycles gives one open walk. Use the representative
+edges along the path. At an internal cycle, let $j$ be the cycle distance
+between the two ports. If $j=0$, use the cycle. If $j>0$, use the longer
+arc once and double all but one edge of the shorter arc. This gives
+a spanning walk between the ports of length $6+j-2$, at most seven,
+and at most six at a good turn. At either end of the path take a
+five-edge spanning path with the specified port as an endpoint.
+Including the $s-1$ joining edges and the charge of two for the one
+component, we have
+$\chi(R)\le 7(s-2)-\gamma L+10+(s-1)+2\le8s-\gamma L$.
+There are at most two
+odd vertices. If at least $hN$ cycles were selected, the total saving
+in \eqref{eq:prize} is at least
+$\gamma LhN/(L+1)\ge gn$, since $N\ge n/7$.
+There are at most $2n/(\gamma L)$ odd vertices. By
+Corollary~\ref{cor:repair} with $q_1$, the final length is at most
+\[
+  4n/3+2tn/3-gn+2tn+50q_1n+gn/10
+    \le (4/3-g/2)n.
+\]
+
+\paragraph{Few paths.}
+Suppose fewer than $hN$ cycles were selected. For the analysis, fix a
+shortest closed spanning walk. Omit the selected cycles and every cycle
+containing a vertex visited more than once in this walk. Also omit
+vertices outside the given cycles. At most $hN+tn$ cycles have been
+omitted, and at most $6hN+8tn$ visits have been omitted, counting also
+the vertices outside the cycles and all repeat visits. Indeed,
+at most $tn$ cycles contain a repeated vertex, at most $tn$ vertices
+are outside the cycles, and there are at most $tn$ excess visits.
+On the remaining cycles form the simple graph of transitions of the
+optimum walk between distinct cycles. Give its edges the representative
+labels from the algorithm, even if the walk used a different edge.
+This graph has maximum degree at most twelve, and it is a subgraph of
+the remaining labelled graph. There is no path as in the second
+conclusion of Lemma~\ref{lem:flight}. Applying its first conclusion
+to the graph left after deleting each part gives a partition into
+parts of at most $K$ cycles, with at most $dN$ edges between parts.
+Each edge between parts is counted once, at the first removal.
+At most twelve walk transitions use each such edge, since each
+cycle has six singly visited vertices. Hence there are at most
+$12dN$ transitions on these edges.
+
+Consider the restriction of the optimum walk to each part, keeping its
+edges with both ends in the part. Since $n>6K$ the walk cannot
+be contained in one part. The restriction to a part of $s$ cycles
+is therefore a spanning linear forest of $a$ paths, counting
+isolated vertices. It has $6s-a$ edges, charge $6s+a$ and at most
+$2a$ odd vertices. Each path starts after an omitted visit or a
+transition between parts. Thus
+\[
+   \sum a \le 6hN+8tn+12dN\le uN/20.
+\]
+Here $n\le7N$ and $6h+56t+12d\le u/20$.
+Parts with $a>us$ contain in total at most $N/20$ cycles.
+Together with the omitted cycles this excludes at most
+$N/20+hN+tn<N/2$. Consequently we have disjoint witness
+replacements covering at least $N/2$ cycles, each on $s\le K$
+cycles with charge at most $(6+u)s$
+and at most $2us$ odd vertices.
+
+\paragraph{Finding replacements.}
+To find sufficient savings without knowing the partition, start anew
+with no replacements, and enumerate all spanning linear forests on
+sets of $1\le s\le K$ given cycles with at most $us$ components
+in the forest. Allow a replacement $R$ if eight times the number
+of its newly covered cycles minus $\chi(R)$ is at least $s$. As long as the sum of selected sizes is
+less than $N/50$, one such replacement exists. Indeed, sum the available
+savings over the disjoint witnesses. At most $N/50$ of their
+cycles were already covered. For total witness size $W\ge N/2$ the
+sum is at least $8(W-N/50)-(6+u)W>W$, so some witness qualifies.
+Stop at total size at least $N/50$. The sum of sizes is at most $8N$,
+since the successive savings are at least the respective sizes and sum
+to at most $8N$. Hence \eqref{eq:prize} gives $\price(U)\le A-N/50$
+and there are at most $16uN$ odd vertices. Corollary~\ref{cor:repair}
+with $q_0$ gives length at most
+\[
+  4n/3+2tn/3-n/350+2tn+50q_0 n+160C_{q_0}un
+   \le (4/3-10^{-3})n.
+\]
+We may therefore take $\sigma=\min\{g/2,10^{-3}\}$.
+All path and replacement searches use enumeration of bounded sets.
+If run without the promise on $\OPT(G)$, the procedure can report
+failure when a required replacement is unavailable.
+\end{proof}
+
+% --------------------------------------------------------------------------
+\clearpage
+\section{The two matching subroutines}\label{sec:matching}
+This appendix gives direct proofs of the additive forms used in
+Lemma~\ref{lem:covers}, adapting Bosch-Calvo, Grandoni, Kobayashi
+and Noguchi~\cite{bcgn} for weights and Noguchi and Terao~\cite{nt}
+for cardinality. The first argument arranges the triangle reductions into
+a single system of pairs. The second uses the degree exchange from
+\cite{nt} and a count of the steps needed for one improvement.
+Throughout, a $2$-matching on a simple graph is an edge set of maximum
+degree two. Vertices of degree zero are allowed.
+
+\subsection{Weighted, excluding triangles}\label{sec:wt}
+\begin{proposition}\label{prop:wt}
+Let edge weights be integers in $[0,M]$. For fixed $M\ge1$ and
+$\lambda>0$ one can find, in polynomial time, a triangle-free
+$2$-matching of weight at least the maximum minus $\lambda n$.
+\end{proposition}
+\begin{proof}
+Let $F,O$ be a current and an optimum triangle-free $2$-matching. Retain the common
+edges, color $F\setminus O$ red and $O\setminus F$ blue. Switching
+a colored edge means deleting it if red, inserting it if blue.
+We will group switches into bundles so that certain small
+combinations avoid triangles. Each bundle has one
+\emph{representative} colored edge, possibly a loop. Switching
+this representative has the same effect on degrees as the
+bundle. Initially every colored edge represents itself.
+
+Keep a list of forbidden triangles, initially all triangles of the
+union. At all stages both color classes separately, with the common
+edges, have maximum degree two and avoid the triangles still listed.
+A loop counts twice in the degree and belongs to no listed triangle.
+Nonloop edges stay simple. We reserve pairs of opposite-colored edge
+ends incident to the same vertex. Each end may be paired at most once.
+The condition at a pair is that switching the blue edge requires
+switching the red edge. Equivalently, the two edges may never be
+present together. No remaining listed triangle uses an edge
+of a reserved pair. We reduce the list by the following rules.
+For correctness we require that any $2$-matching after a rule
+which includes all common edges, respects all reserved pairs and
+avoids all remaining listed triangles can be lifted to such a
+matching before the rule. This will be checked separately for
+each rule.
+
+\paragraph{A common edge.}
+If a listed triangle has a common edge, reserve the pair where its
+red and blue edges meet. Remove all triangles using either of those
+two edges from the list. Indeed at most one of them will be present.
+Either, if present, would form a two-edge path with the common
+edge. In a $2$-matching a triangle using that edge would have to
+complete the path, which is impossible.
+
+\paragraph{A triangle with a unique two-edge path.}
+Now each remaining triangle has two edges of one color and one of
+the other. Suppose that $xy,yz$ are red and $xz$ blue, and no
+other listed triangle has $xz$ blue and the other two edges red.
+Make $xz$ common and replace $xy,yz$ by a red loop at $y$.
+It represents the simultaneous switch of the three original edges.
+All three were singletons, since previously created loops are never
+in triangles. Delete all triangles using $xy$ or $yz$ from the list.
+The two color degrees including common edges are unchanged.
+No remaining triangle becomes forbidden in the red matching, by
+the uniqueness assumption. The blue matching is unchanged.
+Use the color-symmetric operation as well.
+
+To undo this reduction, take both $xy,yz$ in place of $xz$ and the
+loop when the loop is present, and keep just $xz$ when it is absent.
+The degrees are unchanged. A triangle restored to the list cannot
+occur, since when $xy,yz$ are both present they saturate $y$ and
+$xz$ is absent. All other triangles could only lose edges.
+Repeat from the common-edge rule whenever possible.
+
+\paragraph{The remaining triangles.}
+If neither rule applies, any listed triangle with two red edges
+lies in a red square $abcd$ with a blue diagonal $ac$. Indeed the
+second two-edge red path from $a$ to $c$ completes this square.
+Every listed triangle using a square edge must use a second square
+edge. Otherwise that red edge would be the only red edge in a
+triangle with two blue edges, hence would have to admit two blue
+two-edge paths between its ends. This is impossible, since the end
+in $\{a,c\}$ already has the blue diagonal and the other end is
+red-adjacent to both $a$ and $c$.
+
+A listed triangle containing the blue diagonal must use a red
+edge incident to $a$ or $c$. That edge is on the square, so its
+triangle uses two square edges as just proved. Pair the two ends
+of $ac$ with those of $ab,cd$ at $a,c$
+respectively. If $bd$ is blue, pair its ends with the other ends
+of $ab,cd$ as well, provided it occurs in a listed triangle.
+The two triangles through $ac$ are blocked at $a$ and $c$.
+Any listed triangles through $bd$ are blocked at $b$ and $d$.
+These pairs are available since the two triangles through $ac$
+are still listed, as are both triangles through $bd$ if either is.
+Drop all these triangles. Interchanging the colors gives
+the same rule, since the pair condition simply forbids joint
+presence. This exhausts the list.
+
+\paragraph{Obtaining small moves.}
+Complete the reserved pairs arbitrarily to a maximum pairing of
+opposite colors at each vertex. Any switch set respecting the
+conditions gives a $2$-matching. Indeed each paired blue insertion
+has a red deletion at that end, and unpaired blue ends fit by the
+degree bound of $O$. Undoing the rules in reverse order then gives
+a triangle-free $2$-matching by the preceding arguments.
+
+Form the graph on representatives whose edges are the pairs.
+Its components are alternating paths, isolated vertices or even
+cycles, allowing parallel edges. The gain of a representative is
+the net change in original weight on switching its bundle. The gains of all representatives
+sum to $w(O)-w(F)$, and each has absolute gain at most $3M$.
+The only nonsingleton bundles are the triples represented by loops.
+Fix $s\ge2$. For each component with at most $s$ vertices take the
+whole component as one move. Cut each longer one into intervals
+of at most $s$ vertices in path or cyclic order, using at most
+twice its size divided by $s$ intervals. In each interval omit
+every blue vertex paired outside it. This removes at most two
+vertices, and what remains is an allowed move. In total, since
+there are at most $2n$ representatives, the moves have combined
+gain at least $w(O)-w(F)-24Mn/s$. Thus, for
+$s=\max\{2,\lceil24M/\lambda\rceil\}$, some move switching at most
+$3s$ original edges improves $F$ whenever the additive target fails.
+The algorithm starts with the empty set and enumerates such
+changes until none improves the weight. There are at most $Mn$
+improvements, since the weights are integral.
+\end{proof}
+
+\subsection{Unweighted, excluding triangles and squares}\label{sec:unwt}
+\begin{proposition}\label{prop:unwt}
+For fixed $\lambda>0$ one can find, in polynomial time, a $2$-matching
+with no cycle of length less than five, of cardinality at least the
+maximum minus $\lambda n$.
+\end{proposition}
+\begin{proof}
+Compare an arbitrary feasible $F$ to a maximum one $O$, supposing
+$|O|-|F|>\lambda n$. Work in $H=F\cup O$ of maximum degree four.
+Starting at $F$, consider a sequence of feasible sets $X$ of the
+same size in $H$. Call $u$ deficient if $\deg_X(u)<\deg_O(u)$.
+There are more than $\lambda n$ deficient vertices since
+$\sum_v(\deg_O(v)-\deg_X(v))>2\lambda n$ and each summand is at
+most two. At each deficient $u$ there is either a feasible
+single-edge addition or an exchange adding $uv\in O\setminus X$ and
+dropping $vw\in X$, strictly increasing
+\[
+ \Phi(X)=|X\cap O|+\#\{v:\deg_{X\cap O}(v)=2\}.
+\]
+
+Indeed, if some $uv\in O\setminus X$ creates no short cycle,
+add it, dropping an edge at $v$ outside $O$ if $v$ is saturated.
+Such an edge exists since $O$ has degree at most two. The exchange
+increases the first term and cannot decrease the second.
+Otherwise $u$ is the end of an $X$-path starting $p_0=u,p_1,\ldots$ and every candidate
+$v$ is $p_2$ or $p_3$. One can drop the edge just preceding $v$ on
+the path, which reverses a prefix. If some such edge is outside
+$O$, this suffices. If all are in $O$, there is only one candidate,
+as otherwise $p_2$ has degree at least three in $O$. Then $up_1$
+is in $O$ and the candidate must be $p_3$, since $O$ avoids triangles.
+Now $p_1p_2$ is outside $O$ since $O$ avoids squares. The exchange
+keeps the first term of $\Phi$ fixed and gains one in the second
+at $u$, with no loss at $p_2$.
+
+If no addition is possible, choose a maximal set of deficient vertices
+at pairwise distance at least seven in $H$. Each radius-six ball
+has size at most $c=2\cdot3^6-1$, so a round of simultaneous
+exchanges gives a gain of at least $\lambda n/c$ in $\Phi$.
+Indeed the radius-three balls are disjoint, and each constraint
+(degree bound or excluded cycle) involving a changed edge is wholly
+in its ball. As $\Phi\le2n$, after at most $\lceil 2c/\lambda\rceil$
+rounds a feasible addition exists.
+
+For clarity, a changed edge in an exchange at $u$ has both ends
+within distance two of $u$, and every vertex of a triangle or
+square containing it is adjacent to one of its ends or is an end.
+This proves the radius-three assertion for all constraints.
+
+An improvement in $H$ by $s$ edge changes after one round can be realized
+by at most $3s$ changes before that round. Include just the exchanges
+whose radius-three balls contain one of the $s$ edges, then perform
+the improvement. All omitted exchanges are independent of these
+changes, since no degree or cycle constraint contains both an omitted
+exchange edge and an improvement edge. Their omission has zero
+effect on the gain. At most $s$ exchanges were included. Iterating
+backwards proves the existence of an improvement to $F$ changing at
+most $3^{\lceil 2c/\lambda\rceil}$ edges. Starting with the empty
+set, search the input graph for changes of this bounded size that
+strictly improve cardinality while preserving feasibility.
+After at most $n$ improvements this gives the proposition.
+\end{proof}
+
+% --------------------------------------------------------------------------
+\begin{thebibliography}{9}
+\small
+\bibitem{sub}
+Anonymous.
+\emph{A $(4/3-\varepsilon)$-Approximation for Graphic TSP on
+Subcubic Graphs}. Supplied manuscript.
+
+\bibitem{bcgn}
+M. Bosch-Calvo, F. Grandoni, Y. Kobayashi and T. Noguchi.
+\emph{A PTAS for Weighted Triangle-free 2-Matching}.
+Preprint, 2026, Theorem 1.
+\href{https://arxiv.org/abs/2603.09144}{arXiv:2603.09144}.
+
+\bibitem{ej}
+J. Edmonds and E. L. Johnson.
+\href{https://doi.org/10.1007/BF01580113}{Matching, Euler tours
+and the Chinese postman}.
+\emph{Mathematical Programming} \textbf{5} (1973), 88--124.
+
+\bibitem{gst}
+S. Gupta, M. Sohrabi and L. Tun\c{c}el.
+\emph{Approximating graphic TSP by $b$-matchings}.
+Preprint, 2026.
+\href{https://arxiv.org/abs/2611.13585}{arXiv:2611.13585}.
+
+\bibitem{nt}
+T. Noguchi and T. Terao.
+\emph{A Simple PTAS for Square-Free 2-Matching}.
+Preprint, 2026, Theorem 1.
+\href{https://arxiv.org/abs/2612.02081}{arXiv:2612.02081}.
+
+\end{thebibliography}
+\end{document}

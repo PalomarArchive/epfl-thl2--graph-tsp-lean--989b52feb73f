@@ -1,0 +1,789 @@
+\section{The formalization}\label{app:lean}
+
+The formalization is the folder \lean{GraphicTSP} of the repository
+\url{https://github.com/epfl-thl2/graph-tsp-lean}, about $130{,}000$ lines of Lean~4
+in $312$ files, written with Mathlib~\cite{Mathlib}. Machines and running times are those of CSLib
+and cslib-frontier, and the input and output encodings are those of
+\lean{Background/Encoding.lean}. \Cref{thm:main} is stated in \lean{GraphicTSP/Challenge.lean} and
+proved in \lean{GraphicTSP/Solution.lean}. The command
+\begin{verbatim}
+lake comparator --inadvisably-no-sandbox --config comparator.json
+\end{verbatim}
+checks that the proof establishes exactly the stated theorem, and it uses only the axioms
+\lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}. A reader who wants to know what is
+proved needs to read only \lean{Challenge.lean}, the multitape Turing machines of CSLib, and
+Mathlib. \lean{Challenge.lean} imports nothing else: it restates the definitions of
+\lean{Model.lean} and the encodings of \lean{Background/Encoding.lean}, and \lean{lake comparator}
+checks that these copies are identical to the definitions the proof uses.
+
+\paragraph{The statement.} \Cref{thm:main} is \lean{GraphicTSP.approximation}: there are a real
+$\eps>0$ and a function \lean{A} from inputs to lists of natural numbers with
+\lean{RunsInPolyTime encGraphInput encVertexList A}, such that for every $n\ge2$ and every
+connected \lean{G : SimpleGraph (Fin n)} the output \lean{A (graphInput G)} is a tour of
+\lean{G} (\lean{IsTourOutput}) of length at most $(4/3-\eps)\,\lean{tsp G}$. The input
+\lean{graphInput G} is $n$ together with one adjacency bit for each pair $i<j$. A tour
+(\lean{IsTour}) is a nonempty list of vertices that contains every vertex and in which
+consecutive entries, cyclically, are adjacent; it describes a closed walk whose length is the
+length of the list, and \lean{tsp G} is the least such length. \lean{RunsInPolyTime} asks for a
+binary multitape Turing machine with finitely many states that computes \lean{A} within
+$c(N+2)^d$ steps and work-tape cells on inputs of encoded length $N$, for constants $c,d$.
+
+\paragraph{Organization.} The proof is divided into parts that match the sections of this
+paper: \lean{Found} (\cref{sec:prelim}), \lean{Reduce} (\cref{sec:red}), \lean{Covers}
+(\cref{sec:cov}), \lean{Block} (\cref{sec:blk}), \lean{Ring} (\cref{sec:ring}), \lean{Mass}
+(\cref{sec:mass1,sec:mass2}), \lean{Parity} (\cref{sec:par}), \lean{Six} (\cref{sec:six}) and
+\lean{Main} (\cref{sec:final}). Each part states what it provides in a file \lean{Spec.lean},
+as a proposition such as \lean{ReduceSpec} or \lean{MassSpec}; \lean{Main} derives the statement
+of \cref{thm:main} from these propositions (\lean{approximation_of_specs}), and
+\lean{Solution.lean} supplies the theorems that prove them. Inside the proof a graph is a
+multigraph given by a list of vertex numbers and a list of edges, and a multiset of edges is a
+list of multiplicities aligned with the edges.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+Part & Files & Lines & Content \\
+\midrule
+\lean{Found} & 75 & 30{,}400 & model, tools of \cref{sec:prelim}, Edmonds' algorithm \\
+\lean{Reduce} & 18 & 5{,}400 & reductions \\
+\lean{Covers} & 31 & 10{,}500 & covers and $2$-matchings \\
+\lean{Block} & 23 & 18{,}700 & parity networks, rounding one block \\
+\lean{Ring} & 22 & 14{,}000 & closing a walk with its groups \\
+\lean{Mass} & 79 & 28{,}100 & the rounding theorem \\
+\lean{Parity} & 36 & 14{,}000 & transfer and repair \\
+\lean{Six} & 25 & 8{,}300 & six-cycles \\
+\lean{Main} & 4 & 1{,}000 & the final combination \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{What is proved there and cited here.} The formalization proves its own versions of
+the algorithmic tools of \cref{sec:prelim}: Edmonds' weighted perfect matching algorithm with a
+dual certificate and costs in binary, minimum $X$-joins with signed weights and fixed edges built
+on it, the $2/3$ theorem, disjoint paths for a bounded number of terminals, the tree of blocks,
+Euler tours, and the exact solvers for constant-size instances. Its running-time proofs are
+certificates of polynomial time on multitape Turing machines for every function of the
+algorithm, on every input, with vertex numbers, multiplicities and counts in unary and weights in
+binary. In a few places the algorithm contains a safeguard whose only purpose is to make the
+running time provable on every input, such as a clamp on the size of a result or a check with a
+fallback; these are mentioned in the running-time paragraphs of the sections.
+
+\paragraph{Correspondence.} \Cref{tab:lean} lists the Lean declarations that prove the statements
+of this paper. Names are relative to the namespace \lean{GraphicTSP}.
+
+\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.22\textwidth}
+    >{\raggedright\arraybackslash}p{0.75\textwidth}@{}}
+\caption{Statements of the paper and their Lean declarations.}\label{tab:lean}\\
+\toprule
+Statement & Lean declarations \\
+\midrule
+\endfirsthead
+\toprule
+Statement & Lean declarations \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\cref{thm:main} & \lean{approximation} (statement in \lean{Challenge.lean}, proof in
+  \lean{Solution.lean}), \lean{approximation_of_specs} \\
+Model & \lean{IsTour}, \lean{tsp}, \lean{graphInput}, \lean{IsTourOutput},
+  \lean{RunsInPolyTime} \\
+Constants, \eqref{eq:final-facts} & \lean{Main.tC}, \lean{Main.aC}, \lean{Main.gC},
+  \lean{Main.qC}, \lean{Main.δC}, \lean{Main.νC}, \lean{Main.αC}, \lean{Main.Chain},
+  \lean{Main.chain} \\
+\cref{def:final-solver} & \lean{Main.SolverAlgs.cands}, \lean{Main.SolverAlgs.reducedSolver},
+  \lean{Main.okB}, \lean{Main.pickBest}, \lean{Main.SolverAlgs.reducedSolver_polytime} \\
+\cref{lem:final-select,lem:final-alpha} & \lean{Main.boxGuarantee_pickBest},
+  \lean{Main.SolverAlgs.le_alpha} \\
+\cref{lem:final-count} & \lean{Main.cycleVerts_add_pathVerts}, \lean{Main.cycleVerts_add_pent},
+  \lean{Main.cycleVerts_le}, \lean{TwoMatching.toSol_spec}, \lean{Main.isSixFamily_hexes} \\
+\cref{prop:final-solver} & \lean{Main.SolverAlgs.boxGuarantee_reducedSolver} \\
+\cref{sec:final-proof} & \lean{Main.reduce_err_le}, \lean{Main.finalAlg}, \lean{Main.finalAlg_spec},
+  \lean{Main.finalAlg_polytime} \\
+\midrule
+% Lean table rows for sec:prelim (Model.lean, Challenge.lean, Found/).
+\cref{def:tour} & \lean{MGraph.IsTour}, \lean{MGraph.tsp},
+  \lean{IsTour}, \lean{tsp}, \lean{IsTourOutput},
+  \lean{MGraph}, \lean{MGraph.WF}, \lean{ofSimpleGraph},
+  \lean{MGraph.NoBridge}, \lean{MGraph.IsBridgeless},
+  \lean{MGraph.Nonsep} \\
+\cref{lem:euler} & \lean{MGraph.exists_isTour_iff_exists_isTourWalk},
+  \lean{MGraph.IsTourWalk.exists_isTour}, \lean{MGraph.eulerWalk},
+  \lean{MGraph.isTourWalk_eulerWalk}, \lean{MGraph.length_eulerWalk},
+  \lean{MGraph.isWalk_eulerWalk}, \lean{tsp_ofSimpleGraph},
+  \lean{isTourOutput_iff_isTourWalk}, \lean{isTourOutput_eulerWalk},
+  \lean{PolyTime.eulerWalk_polytime_binary} \\
+\cref{lem:prelim-two} & \lean{MGraph.reduce}, \lean{MGraph.IsTour.reduce},
+  \lean{MGraph.exists_isTour_size_eq_tsp_le_two} \\
+\cref{lem:prelim-tspbounds} & \lean{MGraph.card_le_tsp},
+  \lean{MGraph.tsp_le_two_mul} \\
+\cref{def:price} & \lean{MGraph.price}, \lean{MGraph.oddSet},
+  \lean{MGraph.numComponents}, \lean{MGraph.IsPartial} \\
+\cref{lem:prelim-price} & \lean{MGraph.size_le_price},
+  \lean{MGraph.price_eq_size_iff}, \lean{MGraph.price_add_le},
+  \lean{MGraph.mem_oddSet_add}, \lean{MGraph.oddSet_add_two_smul},
+  \lean{MGraph.even_oddCount}, \lean{MGraph.card_le_price_add_one},
+  \lean{MGraph.price_zero}, \lean{MGraph.connectAtPrice},
+  \lean{MGraph.size_connectAtPrice}, \lean{MGraph.oddSet_connectAtPrice},
+  \lean{MGraph.isPartial_connectAtPrice},
+  \lean{MGraph.connectAtPrice_le_two}, \lean{MGraph.tsp_le_price} \\
+\cref{def:prelim-cw} & \lean{MGraph.IsConnOdd}, \lean{MGraph.cW} \\
+\cref{sec:prelim-time} & \lean{graphInput}, \lean{adjBits},
+  \lean{encGraphInput}, \lean{encVertexList},
+  \lean{RunsInPolyTime}, \lean{runsInPolyTime_of_computableInPolyTime},
+  \lean{encMGraph}, \lean{encSol}, \lean{Input.numVerts},
+  \lean{Input.mgraphOfInput}, \lean{Input.mgraphOfInput_graphInput},
+  \lean{Input.mgraphOfInput_polytime}, \lean{Tree.evalTree},
+  \lean{Tree.evalTree_spec}, \lean{Tree.evalTree_polytime} \\
+\cref{lem:prelim-weakdual} & \lean{Matching.IsDualFeasible},
+  \lean{Matching.IsCertFor}, \lean{Matching.total_le_weight},
+  \lean{Matching.IsCertFor.weight_le}, \lean{Matching.three_mul_total_le},
+  \lean{Matching.IsCertFor.three_mul_weight_le} \\
+\cref{thm:prelim-edmonds} & \lean{Matching.edmondsAlg},
+  \lean{Matching.edmondsAlg_spec}, \lean{Matching.edmondsAlg_polytimeBin},
+  \lean{Matching.edmondsAlg_isCertPMAlgBin}, \lean{IsCertPMAlgBin} \\
+\cref{thm:join} & \lean{JoinQuery}, \lean{JoinQuery.Feasible},
+  \lean{IsMinJoinAlg}, \lean{minJoin}, \lean{isMinJoinAlg_minJoin},
+  \lean{joinCandidate_spec}, \lean{minJoin_polytime},
+  \lean{isMinJoinAlg_minJoin_edmondsAlg}, \lean{exists_isMinJoinAlg} \\
+\cref{lem:prelim-signs} & \lean{TJoin.baseB}, \lean{TJoin.freeGraph},
+  \lean{TJoin.target}, \lean{TJoin.tJoin_restrictJ},
+  \lean{TJoin.cost_eq_restrictJ}, \lean{TJoin.feasible_outList},
+  \lean{TJoin.cost_outList}, \lean{TJoin.feasibleB_iff} \\
+\cref{lem:prelim-gadget} & \lean{TJoin.gadget}, \lean{TJoin.parity_restrictG},
+  \lean{TJoin.isPerfectMatching_extendG}, \lean{TJoin.weight_gadgetCost} \\
+\cref{thm:twothirds} & \lean{TwoThirdsSpec}, \lean{twoThirdsSpec},
+  \lean{MGraph.EvenOn}, \lean{MGraph.IsEvenSet},
+  \lean{MGraph.wsum},
+  \lean{TwoThirds.exists_even_le}, \lean{TwoThirds.exists_evenOn_le},
+  \lean{TwoThirds.exists_evenOn_bit}, \lean{TwoThirds.exists_fix} \\
+\cref{lem:prelim-trunc} & \lean{Matching.trunc},
+  \lean{Matching.trunc_isCubic},
+  \lean{Matching.isVJoin_restrict},
+  \lean{Matching.exists_isPerfectMatching_trunc},
+  \lean{TwoThirds.three_le_card_crosses'} \\
+\cref{lem:prelim-cubic} & \lean{TwoThirds.exists_vJoin_ge},
+  \lean{TwoThirds.exists_even_cubic} \\
+\cref{lem:prelim-inflate} & \lean{TwoThirds.inflate},
+  \lean{TwoThirds.deg_ne_one},
+  \lean{TwoThirds.inflate_isCubic}, \lean{TwoThirds.noBridge_inflate},
+  \lean{TwoThirds.even_restrict} \\
+\cref{cor:prelim-mineven} & \lean{Net.minSel}, \lean{Net.minSel_spec},
+  \lean{Net.minSel_cost_le_value}, \lean{Net.minSel_polytime} \\
+\cref{thm:paths} & \lean{MGraph.PathFrom}, \lean{MGraph.Separates},
+  \lean{IsDisjointPathsAlg}, \lean{MGraph.exists_disjoint_pathFrom_iff},
+  \lean{Paths.disjointPaths}, \lean{Paths.disjointPaths_spec},
+  \lean{Paths.prune_spec}, \lean{Paths.readOff_spec},
+  \lean{Paths.disjointPaths_polytime},
+  \lean{Paths.isDisjointPathsAlg_disjointPaths} \\
+\cref{lem:prelim-blocks} & \lean{BlocksOK}, \lean{IsBlocksAlg},
+  \lean{blocks}, \lean{isBlocksAlg_blocks}, \lean{Blocks.Dom},
+  \lean{Blocks.dom_total}, \lean{Blocks.idom}, \lean{Blocks.cls},
+  \lean{Blocks.nonsep_block} \\
+\cref{lem:prelim-bfs} & \lean{IsShortestPathAlg}, \lean{IsCompLabelAlg},
+  \lean{bfsPath}, \lean{isShortestPathAlg_bfsPath},
+  \lean{compLabels}, \lean{isCompLabelAlg_compLabels},
+  \lean{MGraph.mem_ball}, \lean{MGraph.dist}, \lean{MGraph.tdist},
+  \lean{MGraph.tdist_eq_min}, \lean{MGraph.bfsPath_length} \\
+\cref{lem:prelim-exact} & \lean{IsExactConnAlg}, \lean{exactConn},
+  \lean{isExactConnAlg_exactConn}, \lean{exactConn_polytime},
+  \lean{size_exactConn_eq_cW}, \lean{Exact.isConnOdd_reduce},
+  \lean{Exact.exists_isConnOdd_size_eq_cW}, \lean{Search.capMin},
+  \lean{Search.capMin_spec} \\
+\cref{lem:prelim-search} & \lean{Search.lsStep}, \lean{Search.localSearch},
+  \lean{Search.IsLocalOpt}, \lean{Search.localSearch_spec},
+  \lean{Search.localSearch_spec_nat}, \lean{Search.localSearch_spec_of_inv},
+  \lean{Search.localSearch'}, \lean{Search.localSearch_hamming'},
+  \lean{Enum.hammingBall}, \lean{Enum.mem_hammingBall} \\
+\cref{sec:prelim} & \lean{FoundSpec}, \lean{foundSpec} \\
+\midrule
+% Lean table rows for the section on reductions (key red). Every name was checked with #check
+% in check-red.lean.
+\cref{def:red-prices} & \lean{MGraph.bdry}, \lean{MGraph.ConnSet},
+  \lean{MGraph.IsConnOdd}, \lean{MGraph.cW}, \lean{MGraph.uW},
+  \lean{MGraph.ellW}, \lean{Reduce.EllFeas} \\
+\cref{lem:red-prices} & \lean{Reduce.exists_isConnOdd_le},
+  \lean{Reduce.cW_le_two_mul}, \lean{Reduce.uW_le_two_mul},
+  \lean{Exact.isConnOdd_reduce}, \lean{Reduce.EllFeas.reduce},
+  \lean{Reduce.exists_ellFeas}, \lean{Reduce.ellW_le_uW},
+  \lean{Reduce.card_le_ellW_add}, \lean{Reduce.uW_le_ellW_add},
+  \lean{Reduce.uW_le_ellW_of_bdry_subset} \\
+\cref{def:reduced} & \lean{ReducedProps} \\
+\cref{def:red-box} & \lean{BoxGuarantee} \\
+\cref{lem:reduce} & \lean{ReduceSpec}, \lean{Reduce.spec},
+  \lean{Reduce.reduceSolve}, \lean{Reduce.boxGuarantee_reduceSolve},
+  \lean{Reduce.reduceSolve_polytime} \\
+\cref{def:red-contract} & \lean{MGraph.contract} \\
+\cref{lem:red-contract} & \lean{Reduce.card_contract},
+  \lean{Reduce.isSimpleConn_contract}, \lean{Reduce.ellFeas_inside_of_isTour},
+  \lean{Reduce.tsp_contract_le}, \lean{Reduce.liftC},
+  \lean{Reduce.lift_contract}, \lean{Reduce.lift_contract_of_le} \\
+\cref{def:red-split} & \lean{Reduce.IsSplit}, \lean{Reduce.NoSplit},
+  \lean{Reduce.NoCheapContraction} \\
+\cref{lem:red-split} & \lean{Reduce.isSimpleConn_induce_split},
+  \lean{Reduce.card_induce_split}, \lean{Reduce.tsp_side_le},
+  \lean{Reduce.tsp_split_le}, \lean{Reduce.unionLift},
+  \lean{Reduce.union_split} \\
+\cref{lem:red-greedy} & \lean{Reduce.greedySplit},
+  \lean{Reduce.greedySplit_spec}, \lean{Reduce.greedy_exact} \\
+\cref{lem:red-cut} & \lean{Reduce.le_length_compOf},
+  \lean{Reduce.twoConn_of} \\
+\cref{lem:smallbdry} & \lean{Reduce.smallBdry_of} \\
+\cref{cor:red-stop} & \lean{Reduce.reducedProps_of} \\
+\cref{lem:red-search} & \lean{exactConn}, \lean{isExactConnAlg_exactConn},
+  \lean{Reduce.ellVal_eq}, \lean{Reduce.uVal_eq},
+  \lean{Reduce.findContraction}, \lean{Reduce.findContraction_some},
+  \lean{Reduce.findContraction_none}, \lean{Reduce.compsOf},
+  \lean{Reduce.findSeparator}, \lean{Reduce.findSeparator_some},
+  \lean{Reduce.findSeparator_none} \\
+\cref{sec:red-proof} (algorithm) & \lean{Reduce.redExpand},
+  \lean{Reduce.redApply}, \lean{Reduce.normL},
+  \lean{Reduce.mult_normL}, \lean{Reduce.sanitize},
+  \lean{Reduce.exactConn_tour}, \lean{MGraph.connectAtPrice},
+  \lean{MGraph.isPartial_connectAtPrice}, \lean{Tree.evalTree} \\
+\cref{lem:red-tree} & \lean{Reduce.expand_inv}, \lean{Reduce.split_sq_lt},
+  \lean{Reduce.redExpand_sq} \\
+\cref{lem:red-invariant} & \lean{Reduce.pot}, \lean{Reduce.beta},
+  \lean{Reduce.NodeSpec}, \lean{Reduce.exact_leaf},
+  \lean{Reduce.reduced_leaf}, \lean{Reduce.contract_node},
+  \lean{Reduce.split_node}, \lean{Reduce.apply_spec},
+  \lean{Reduce.nodeSpec_reduceSolve} \\
+Proof of \cref{lem:reduce} & \lean{Reduce.final_bound},
+  \lean{Tree.nodes_le_sq}, \lean{Reduce.nodes_le} \\
+\midrule
+% Lean table rows for sec:cov (Covers/).
+\cref{def:cov-cover} & \lean{UnitW}, \lean{UnitW.nv},
+  \lean{UnitW.d}, \lean{Cover}, \lean{Cover.L},
+  \lean{Cover.pent}, \lean{Cover.artEdges}, \lean{CoverOK},
+  \lean{WalkCaseOK}, \lean{CycleCaseOK},
+  \lean{CoverUnits.mkUnit}, \lean{CoverUnits.artOf} \\
+\cref{lem:cov-basic} & \lean{CoverOK.k_le_four_mul_nv},
+  \lean{CoverOK.four_le_nv_of_exc_eq_false},
+  \lean{CoverOK.d_le_nv_of_exc_eq_false}, \lean{CoverOK.walkCaseOK},
+  \lean{CoverOK.sum_nv}, \lean{CoverOK.sum_d},
+  \lean{CoverOK.card_le_L} \\
+\cref{lem:cov-dropart} & \lean{IsDropArtAlg}, \lean{CoverUnits.dropArt},
+  \lean{CoverUnits.dropArt_spec}, \lean{Covers.isDropArtAlg_dropArt},
+  \lean{Covers.dropArt_polytime} \\
+\cref{sec:cov-search} & \lean{Search.localSearch}, \lean{Search.IsLocalOpt},
+  \lean{Search.localSearch_spec_nat_of_inv},
+  \lean{Search.localSearch_hamming'}, \lean{Enum.hammingBall} \\
+\cref{prop:cov-tf2m} & \lean{Weighted.TF2M}, \lean{Weighted.wsum},
+  \lean{Weighted.exists_moves}, \lean{Weighted.tf2m_localOpt_bound},
+  \lean{Weighted.card_le_length_of_tf2m}, \lean{Weighted.part_closed} \\
+\cref{lem:cov-init} & \lean{Weighted.Inv}, \lean{Weighted.Good},
+  \lean{Weighted.OKset}, \lean{Weighted.inv_init} \\
+\cref{lem:cov-drop} & \lean{Weighted.Inv.step_pairs} \\
+\cref{lem:cov-reduce} & \lean{Weighted.rule1}, \lean{Weighted.R2pre},
+  \lean{Weighted.rule2}, \lean{Weighted.rule3},
+  \lean{Weighted.Sq.tri_ab}, \lean{Weighted.step} \\
+\cref{lem:cov-final} & \lean{Weighted.exists_final},
+  \lean{Weighted.exists_maxPairs}, \lean{Weighted.deg_le_two_of_closed},
+  \lean{Weighted.good_of_closed} \\
+\cref{lem:cov-cut} & \lean{Weighted.exists_cut} \\
+\cref{lem:cov-closure} & \lean{WalkMatch.wClos},
+  \lean{WalkMatch.exists_order}, \lean{WalkMatch.exists_closure} \\
+\cref{lem:cov-walkmatch} & \lean{WalkMatch.walkMatch_bound},
+  \lean{WalkMatch.walkMatch_zeta}, \lean{WalkMatch.Mζ},
+  \lean{WalkMatch.sζ} \\
+\cref{lem:cov-walkunits} & \lean{CoverUnits.walkCover},
+  \lean{CoverUnits.walkUnit}, \lean{CoverUnits.unitPos},
+  \lean{CoverUnits.expGraph}, \lean{CoverUnits.WHyp.ldeg_expGraph_mod},
+  \lean{CoverUnits.WHyp.four_le_of_all_two},
+  \lean{CoverUnits.WHyp.connSet_comp}, \lean{CoverUnits.walkCover_spec},
+  \lean{Covers.walkCover_polytime} \\
+\cref{prop:walkcover} & \lean{Covers.wcSearch}, \lean{Covers.wcPairs},
+  \lean{Covers.wcAlg}, \lean{Covers.wcCover},
+  \lean{Covers.wcSearch_spec}, \lean{Covers.wcAlg_spec},
+  \lean{CoverUnits.walkCover_zeta}, \lean{Covers.wcCover_spec},
+  \lean{Covers.wcCover_polytime} \\
+\cref{lem:cov-exchange} & \lean{Feas4}, \lean{SquareFree.phi},
+  \lean{SquareFree.phi_le}, \lean{SquareFree.card_deficient},
+  \lean{SquareFree.feas4_insert}, \lean{SquareFree.feas4_drop_tri},
+  \lean{SquareFree.feas4_drop_sq}, \lean{SquareFree.exchange} \\
+\cref{lem:cov-indep} & \lean{SquareFree.Indep}, \lean{SquareFree.feas4_four},
+  \lean{SquareFree.phi_four}, \lean{SquareFree.indep_of_zone} \\
+\cref{lem:cov-rounds} & \lean{SquareFree.card_ball_le},
+  \lean{SquareFree.exists_separated}, \lean{SquareFree.ExchAt},
+  \lean{SquareFree.round}, \lean{SquareFree.pullback} \\
+\cref{lem:cov-improve} & \lean{SquareFree.improve} \\
+\cref{prop:cov-sqlocal} & \lean{SquareFree.radius},
+  \lean{SquareFree.localOpt_bound}, \lean{feas4_localOpt_bound} \\
+\cref{lem:cov-forest} & \lean{SquareFree.walkForest},
+  \lean{SquareFree.feas4_walkForest}, \lean{SquareFree.card_walkForest},
+  \lean{exists_linearForest} \\
+\cref{prop:sqfree} & \lean{TwoMatching}, \lean{TwoMatching.Valid},
+  \lean{Covers.sqSearch}, \lean{Covers.sqAlg},
+  \lean{SquareFree.localOpt_deficit}, \lean{SquareFree.localSearch_sqFree},
+  \lean{CoverUnits.extract}, \lean{CoverUnits.extract_spec},
+  \lean{Covers.sqAlg_spec}, \lean{Covers.extract_polytime},
+  \lean{Covers.sqAlg_polytime} \\
+\cref{lem:cyclecover} & \lean{CoverUnits.cycUnit},
+  \lean{CoverUnits.pathUnit}, \lean{CoverUnits.pad4},
+  \lean{CoverUnits.cycleCover}, \lean{CoverUnits.cycleCover_spec},
+  \lean{Covers.cycleCover_polytime} \\
+\cref{lem:cov-price} & \lean{TwoMatching.toSol},
+  \lean{TwoMatching.toSol_spec}, \lean{Covers.toSol_polytime} \\
+\cref{sec:cov} & \lean{CoversSpec}, \lean{Covers.spec} \\
+\midrule
+% Lean table rows for the section on parity networks and rounding one block (key blk). Every
+% name was checked with #check in check-blk.lean.
+\cref{def:blk-rules} & \lean{Clause}, \lean{Clause.holds},
+  \lean{Clause.atMost}, \lean{Rule}, \lean{Rule.fires},
+  \lean{evalRules} \\
+\cref{def:network} & \lean{Net}, \lean{Net.WF}, \lean{Net.EvenSel},
+  \lean{Net.cost}, \lean{Net.value}, \lean{Net.Sound},
+  \lean{Net.closeAt}, \lean{Net.evenSel_iff_isEvenSet},
+  \lean{Net.realizeList_polytime} \\
+\cref{lem:blk-opt} & \lean{Net.minSel}, \lean{Net.minSel_spec},
+  \lean{Net.minSel_cost_le_value}, \lean{Net.minSel_zero_cost_le},
+  \lean{Net.minSel_zero_cost_le_value},
+  \lean{Net.minSel_polytime} \\
+\cref{def:blk-glue} & \lean{Net.glue}, \lean{Net.GlueOK},
+  \lean{Net.onceGlue}, \lean{Net.onceRules} \\
+\cref{lem:blk-glue} & \lean{Net.GlueOK.evenSel_glue_iff},
+  \lean{Net.GlueOK.cost_glue}, \lean{Net.GlueOK.value_glue},
+  \lean{Net.GlueOK.glue_sound}, \lean{Net.GlueOK.glue_sound_once},
+  \lean{Net.GlueOK.value_glue_once} \\
+\cref{lem:blk-gluebridge} & \lean{Net.GlueOK.closeAt_bridgeless_of_glue},
+  \lean{Net.LocalPic.linked} \\
+\cref{lem:blk-circle} & \lean{Circle.net}, \lean{Circle.sound_net},
+  \lean{Circle.cost_net_missing}, \lean{Circle.value_net},
+  \lean{Circle.mult}, \lean{Circle.sum_mult_le},
+  \lean{Circle.net_bridgeless}, \lean{Circle.OK.closedSol_spec},
+  \lean{Circle.OK.valid_res}, \lean{Circle.OK.beta_res},
+  \lean{Circle.ownRes}, \lean{Circle.OK.valid_ownRes} \\
+\cref{def:blk-result} & \lean{Res}, \lean{Res.Valid},
+  \lean{Res.beta}, \lean{Res.eff}, \lean{Net.IsSplit},
+  \lean{Net.IsPair} \\
+\cref{def:blk-group} & \lean{Group}, \lean{Group.Valid},
+  \lean{Group.charge} \\
+\cref{lem:blocktree} & \lean{IsBlockTreeAlg}, \lean{BTree.OK},
+  \lean{BTree.piece}, \lean{blockTree},
+  \lean{isBlockTreeAlg_blockTree}, \lean{BlockTree.blockTree_ok},
+  \lean{BlockTree.treeAt}, \lean{BlockTree.rootOf},
+  \lean{BlockTree.centroidOK}, \lean{BlockTree.descSet},
+  \lean{BlockTree.desc_iff}, \lean{BlockTree.exists_centroid},
+  \lean{BlockTree.cut_subset}, \lean{BlockTree.cross_block},
+  \lean{BlockTree.two_le_bdry}, \lean{BlockTree.blockTree_polytime} \\
+\cref{def:blk-blockin} & \lean{BlockIn}, \lean{BlockIn.OK} \\
+\cref{lem:block} & \lean{IsRoundBlockAlg}, \lean{BlockSpec},
+  \lean{Block.spec}, \lean{Block.blockAlg},
+  \lean{Block.blockAlg_correct}, \lean{Block.blockAlg_growth},
+  \lean{Block.RPT.blockAlg_polytime}, \lean{Round.roundBlock},
+  \lean{Round.roundBlock_correct}, \lean{Round.groups} \\
+\cref{lem:blk-sq} & \lean{Ears.conn2_nodesQ}, \lean{Round.conn_quot} \\
+\cref{def:blk-ear}, \cref{lem:blk-ear} & \lean{Ears.IsEar}, \lean{Ears.RInv},
+  \lean{Ears.IsEar.conn2}, \lean{Ears.RInv.add},
+  \lean{Ears.RInv.count_add} \\
+\cref{lem:blk-blocked} & \lean{Ears.Blocked}, \lean{Ears.Blocked.trans},
+  \lean{Ears.routeCore}, \lean{Ears.routeCore_spec} \\
+\cref{lem:blk-turn} & \lean{Ears.turnEar}, \lean{Ears.turnEar_spec},
+  \lean{Ears.turnEar_exists}, \lean{Ears.exists_unblocked},
+  \lean{Ears.exists_compat_unblocked} \\
+\cref{lem:blk-extend} & \lean{Ears.extendEar_spec},
+  \lean{Ears.extendEar_exists} \\
+\cref{lem:blk-complete} & \lean{Ears.completeEar_spec},
+  \lean{Ears.completeEar_exists} \\
+\cref{lem:blk-stage1} & \lean{Ears.stage1}, \lean{Ears.stage1_spec} \\
+\cref{lem:blk-settle} & \lean{Ears.firing}, \lean{Ears.settle},
+  \lean{Ears.AppOK}, \lean{Ears.Good}, \lean{Ears.firing_cls},
+  \lean{Ears.settle_spec} \\
+\cref{lem:blk-stage2} & \lean{Ears.stage2}, \lean{Ears.phi},
+  \lean{Ears.phi_lt}, \lean{Ears.stage2_spec} \\
+\cref{lem:blk-count} & \lean{Ears.survB}, \lean{Ears.markB},
+  \lean{Ears.Good.count_inv}, \lean{Ears.Good.sum_cls_le},
+  \lean{Ears.Good.surv_le}, \lean{Ears.Good.earcount} \\
+\cref{lem:blk-reach} & \lean{Ears.reach}, \lean{Ears.reach_spec},
+  \lean{Ears.reach_nil} \\
+\cref{lem:blk-part} & \lean{Ears.spanT_spec}, \lean{Ears.forestT_spec},
+  \lean{Round.partNet}, \lean{Round.mkOf},
+  \lean{Round.partNet_sound}, \lean{Round.pair_cost},
+  \lean{Round.closeAt_noBridge'}, \lean{Round.RF.part_noBridge},
+  \lean{Round.RF.kid_bound}, \lean{Round.RF.ty_unreached} \\
+\cref{lem:blk-var} & \lean{Round.varNet}, \lean{Round.varGroup},
+  \lean{Round.RF.var_sound}, \lean{Round.RF.var_bridgeless},
+  \lean{Round.RF.var_H_conn}, \lean{Round.RF.var_valid} \\
+\cref{lem:blk-fix} & \lean{Round.fixGroup}, \lean{Round.RF.fix_valid} \\
+\cref{sec:blk-charge} & \lean{Round.RF.count_edges},
+  \lean{Round.RF.count_res},
+  \lean{Round.RF.count_even}, \lean{Round.RF.slack_sum},
+  \lean{Round.RF.groups_charge}, \lean{Round.roundBlock_allA} \\
+\cref{sec:blk-time} & \lean{Block.safeP}, \lean{Block.safeIn},
+  \lean{Block.isDisjointPathsAlg_safeP}, \lean{Block.safeIn_of_ok} \\
+\midrule
+% Lean table rows for the section on closing a circle (key ring). Every name was checked with
+% #check in check-ring.lean.
+\cref{def:ring-input} & \lean{RingIn}, \lean{RingIn.OK},
+  \lean{RingIn.W}, \lean{RingIn.F}, \lean{RingIn.ports},
+  \lean{Group.charge} \\
+\cref{lem:ring-attach} & \lean{Ring.grpReal}, \lean{Ring.grpReal_size},
+  \lean{Ring.grpReal_mod_two}, \lean{Ring.grpReal_attOn} \\
+\cref{lem:ring-circle} & \lean{RingIn.joinOf}, \lean{RingIn.oddJ_joinOf},
+  \lean{RingIn.circA}, \lean{RingIn.sum_circA},
+  \lean{RingIn.circMin}, \lean{RingIn.sum_circMin},
+  \lean{RingIn.circMin_connOn},
+  \lean{RingIn.circ_connOn}, \lean{RingIn.circOne},
+  \lean{RingIn.twoArc}, \lean{RingIn.sum_twoArc},
+  \lean{RingIn.twoArc_connOn} \\
+\cref{lem:ring-circlenet} & \lean{Circle.ownNet}, \lean{Ring.genUnit},
+  \lean{Circle.realizeOn_net}, \lean{Circle.mult},
+  \lean{Circle.sum_mult_le}, \lean{RingIn.circMin_size_le} \\
+\cref{def:ring-config} & \lean{Ring.FixPiece}, \lean{Ring.Bin},
+  \lean{Ring.Bin.OK}, \lean{Ring.Cfg}, \lean{Ring.Cfg.OK},
+  \lean{Ring.Cfg.F}, \lean{Ring.Cfg.Simple} \\
+\cref{lem:ring-onesite} & \lean{Ring.selOne_spec}, \lean{Ring.one_fix} \\
+\cref{lem:ring-bin} & \lean{Ring.noBridge_splitAt}, \lean{Ring.selTwo_spec},
+  \lean{Ring.twoBin_cost}, \lean{Ring.twoBin_ok},
+  \lean{Ring.two_fix0} \\
+\cref{lem:ring-simplify} & \lean{Ring.addGroup}, \lean{Ring.normCfg_ok},
+  \lean{Ring.pairOff_spec}, \lean{Ring.fixPicks_spec},
+  \lean{Ring.binLoop}, \lean{Ring.binLoop_spec},
+  \lean{Ring.simplify_spec}, \lean{Ring.us_ne_one},
+  \lean{Ring.simplifyN}, \lean{Ring.simplifyN_spec} \\
+\cref{lem:ring-generic} & \lean{Ring.genUnit}, \lean{Ring.genNet},
+  \lean{Mass.combine}, \lean{Ring.GenOK}, \lean{Ring.GenOK.combOK},
+  \lean{Ring.GenOK.valid_genericRes}, \lean{Ring.GenOK.value_genericRes},
+  \lean{Ring.binNet}, \lean{Ring.binNet_spec} \\
+\cref{def:ring-connector} & \lean{Ring.conH}, \lean{Ring.conNet},
+  \lean{Ring.Cfg.caseA}, \lean{Ring.Cfg.caseB},
+  \lean{Ring.real51} \\
+\cref{lem:ring} & \lean{Ring.conNet_value}, \lean{Ring.conH_noBridge},
+  \lean{Ring.deg_kc}, \lean{Ring.real51_size},
+  \lean{Ring.real51_even}, \lean{Ring.real51_connOn},
+  \lean{Net.minSel_zero_cost_le_value}, \lean{Ring.closed51},
+  \lean{Ring.lemma51}, \lean{Ring.lemma51_simplify} \\
+\cref{lem:twosite} & \lean{Ring.Cfg.twoC}, \lean{Ring.Cfg.closedReal},
+  \lean{Ring.closed_spec}, \lean{Ring.twoSite_arith},
+  \lean{Ring.twoSite_rat}, \lean{Ring.presc_le_small},
+  \lean{Ring.adj_le}, \lean{Ring.square_adj},
+  \lean{RingIn.farCirc}, \lean{RingIn.arc_of_not_meets},
+  \lean{Ring.farRow}, \lean{Ring.Cfg.FarRow},
+  \lean{RingIn.RowFacts}, \lean{Ring.lemma52} \\
+\cref{def:ring-far} & \lean{Ring.Far.jF}, \lean{Ring.Far.guards},
+  \lean{Ring.Far.net}, \lean{Ring.Far.res} \\
+\cref{lem:ring-far} & \lean{Ring.Far.joinOf_far}, \lean{Ring.Far.rowsVal_eq},
+  \lean{Ring.Far.farCirc_eq}, \lean{Ring.Far.realizeOn_far},
+  \lean{Ring.Far.sound_far}, \lean{Ring.Far.valid_far},
+  \lean{Ring.farAlg}, \lean{Ring.FarOK}, \lean{Ring.farOK} \\
+\cref{lem:ring-walks} & \lean{RingPort.cW_le_extend},
+  \lean{RingPort.cW_pair_le_of_cover}, \lean{RingPort.four_le_size},
+  \lean{RingPort.le_size_add_two}, \lean{RingPort.le_size_add_three} \\
+\cref{lem:porttest} & \lean{PortTest}, \lean{portTest},
+  \lean{RingPort.setup_of}, \lean{RingPort.Setup.false_of_le},
+  \lean{RingPort.Setup.two_false}, \lean{RingPort.Setup.three_false},
+  \lean{RingPort.sq_classify}, \lean{RingPort.pent_classify},
+  \lean{RingPort.sq_color}, \lean{RingPort.sq_opp},
+  \lean{RingPort.square_core}, \lean{RingPort.pentagon_core} \\
+\cref{thm:ring-outcome} & \lean{RingOutcome}, \lean{IsRingAlg},
+  \lean{RingSpec}, \lean{Ring.ringAlg}, \lean{Ring.ringCandsCf},
+  \lean{Ring.genC}, \lean{Ring.c51}, \lean{Ring.binCand},
+  \lean{Ring.c52}, \lean{Ring.genChk}, \lean{Ring.genChk_of_ok},
+  \lean{Ring.farB}, \lean{Mass.normSol},
+  \lean{Ring.ringAlg_correct}, \lean{Ring.ringAlg_polytime},
+  \lean{Ring.ringAlg_growth}, \lean{Ring.isRingAlg_ringAlg},
+  \lean{Ring.spec} \\
+\midrule
+% Lean table rows for the section on rounding a cover (key mass1). Every name was checked with
+% #check in check-mass1.lean and check-mass-review.lean.
+\cref{thm:rounding} & \lean{IsRoundAlg}, \lean{MassSpec},
+  \lean{Mass.spec}, \lean{Mass.spec_of_parts},
+  \lean{Mass.spec_ofK}, \lean{Mass.roundCoverK},
+  \lean{Mass.roundCoverK_ok}, \lean{Mass.round_bound},
+  \lean{Mass.saving}, \lean{Mass.CaseOK}, \lean{IsDropArtAlg} \\
+\cref{lem:mass1-unitfacts} & \lean{Mass.UnitFacts.d_le_three_nv},
+  \lean{Mass.UnitFacts.d_le_nv_of_nonexc} \\
+\cref{lem:mass1-piececonn} & \lean{Mass.connSet_piece} \\
+\cref{lem:mass1-fold} & \lean{Mass.pendOf}, \lean{Mass.bstep},
+  \lean{Mass.groupsOf}, \lean{Mass.kidB},
+  \lean{Mass.gsAt_pendOf}, \lean{Mass.UOut}, \lean{Mass.UIn},
+  \lean{Mass.fold_ok} \\
+\cref{def:mass1-combine} & \lean{Mass.combine} \\
+\cref{lem:mass1-combine} & \lean{Mass.CombOK}, \lean{Mass.CombOK.wf_combine},
+  \lean{Mass.CombOK.value_combine}, \lean{Mass.CombOK.sound_combine},
+  \lean{Mass.CombOK.inc_combine}, \lean{Mass.CombOK.incOK_combine},
+  \lean{Mass.CombOK.cExt_combine}, \lean{Mass.CombOK.isBridgeless_combine},
+  \lean{Mass.SmallCfg.cmb_cost_congr}, \lean{Mass.SmallCfg.cmb_size_slack} \\
+\cref{lem:mass1-close} & \lean{Mass.closedRes},
+  \lean{Mass.closed_closedRes_le}, \lean{Mass.normM},
+  \lean{Mass.normRes} \\
+\cref{def:mass1-tcnet} & \lean{Mass.treeNet}, \lean{Mass.fvFlags} \\
+\cref{lem:mass1-tcnet} & \lean{Mass.sound_treeNet},
+  \lean{Mass.isBridgeless_treeNet}, \lean{Mass.value_treeNet_le} \\
+\cref{lem:treecredit} & \lean{Mass.tcNet}, \lean{Mass.tcRes},
+  \lean{Mass.uout_tcRes}, \lean{Mass.closed_tcRes_le},
+  \lean{Mass.reqTop_tcRes} \\
+\cref{def:mass1-shares} & \lean{Mass.share}, \lean{Mass.marked},
+  \lean{Mass.subShare} \\
+\cref{lem:mass1-shares} & \lean{Mass.subShare_root_walk},
+  \lean{Mass.subShare_root_cycle}, \lean{Mass.UnitFacts.share_le_nv},
+  \lean{Mass.UnitFacts.share_le_nv'}, \lean{Mass.UnitFacts.share_le_exc},
+  \lean{Mass.UnitFacts.share_le_top}, \lean{Mass.UnitFacts.share_le_root},
+  \lean{Mass.UnitFacts.marked_of_share_pos} \\
+\cref{def:mass1-classes} & \lean{Mass.small}, \lean{Mass.inner},
+  \lean{Mass.sroot}, \lean{Mass.top}, \lean{Mass.top_root} \\
+\cref{lem:mass1-classes} & \lean{Mass.nv_of_top},
+  \lean{Mass.top_or_sroot_kid}, \lean{Mass.subNv_le_30} \\
+\cref{def:mass1-req} & \lean{Mass.ReqTop}, \lean{Mass.ReqSmall},
+  \lean{Mass.ReqSmallExc}, \lean{Mass.reqTop_mono} \\
+\cref{def:mass1-menu} & \lean{Mass.unitRes}, \lean{Mass.ringCands},
+  \lean{Mass.groupsB}, \lean{Mass.cleanG}, \lean{Mass.mixA},
+  \lean{Mass.mixMenu}, \lean{Mass.splitCands} \\
+\cref{lem:mass1-menuadm} & \lean{Mass.PendOK}, \lean{Mass.SmallOK},
+  \lean{Mass.uout_unitRes} \\
+\cref{lem:pass} & \lean{Mass.reqTop_unitRes}, \lean{Mass.reqTop_ring},
+  \lean{Mass.pass_simple}, \lean{Mass.reqTop_simple},
+  \lean{Mass.exists_mixA}, \lean{Mass.reqTop_split_unit} \\
+\cref{lem:mass1-small} & \lean{Mass.reqSm_unitRes} \\
+\cref{thm:mass1-accounting} & \lean{Mass.bound}, \lean{Mass.invariant},
+  \lean{Mass.root_bound}, \lean{Mass.bound_root} \\
+\cref{lem:mass1-size} & \lean{Mass.resMu}, \lean{Mass.grpMu},
+  \lean{Mass.skelU}, \lean{Mass.resMu_unitResP_le_BT} \\
+\cref{sec:mass1-proof} & \lean{Mass.normG}, \lean{Mass.uIn_normG},
+  \lean{Mass.res0}, \lean{Mass.unitResK},
+  \lean{Mass.unitResK_eq_unitRes}, \lean{Mass.rootClosed},
+  \lean{Mass.rootClosedNK} \\
+\cref{sec:mass1-time} & \lean{Mass.resMu_unitResK_le},
+  \lean{Mass.pendOf_size_K}, \lean{Mass.roundCoverK_polytime} \\
+\midrule
+% Lean table rows for the section on saving on repeated visits and in small pieces (key mass2).
+% Every name was checked with #check in check-mass2.lean and check-mass-review.lean.
+\cref{sec:mass2-setting} & \lean{RingOutcome}, \lean{RingIn.RowFacts},
+  \lean{Mass.ReqSm} \\
+\cref{lem:mass2-decomp} & \lean{Mass.decomp}, \lean{Mass.decomp_facts},
+  \lean{Mass.swok_decomp} \\
+\cref{lem:mass2-circle} & \lean{Circle.mult},
+  \lean{Mass.CycOK.degOf_lift_mult}, \lean{Mass.sum_mult_le_three_sub},
+  \lean{Mass.SmallCfg.sum_mult_four_odd} \\
+\cref{lem:mass2-swnet} & \lean{Mass.swNet}, \lean{Mass.SWOK},
+  \lean{Mass.wf_swNet}, \lean{Mass.sound_swNet},
+  \lean{Mass.isBridgeless_swNet}, \lean{Mass.cExt_swNet},
+  \lean{Mass.value_swNet} \\
+\cref{def:mass2-split} & \lean{Mass.splitD}, \lean{Mass.splitCands},
+  \lean{Mass.swokB_iff} \\
+\cref{lem:splitwalk} & \lean{Mass.splitNet_bound},
+  \lean{Mass.split_or_pendant}, \lean{Mass.split_or_pendant'},
+  \lean{Mass.split_of_min}, \lean{Mass.PendantOK},
+  \lean{Mass.pendPair}, \lean{Mass.uout_splitCands},
+  \lean{Mass.reqTop_closedRes_split}, \lean{Mass.reqTop_split_unit} \\
+\cref{def:mass2-P} & \lean{Mass.PendU.pCands}, \lean{Mass.PendU.pCore},
+  \lean{Mass.Pend.pendCands}, \lean{Mass.Pend.bNet},
+  \lean{Mass.Pend.mixedB}, \lean{Mass.PendU.pendOKB_iff} \\
+\cref{lem:mass2-pendab} & \lean{Mass.Pend.reqTop_unitRes_fixed},
+  \lean{Mass.Pend.isBridgeless_combine_bUnit},
+  \lean{Mass.Pend.reqTop_bRes} \\
+\cref{lem:mass2-ringc} & \lean{Mass.PendC.zRes}, \lean{Mass.PendC.zL},
+  \lean{Mass.PendC.auxHost}, \lean{Mass.PendC.ringInC},
+  \lean{Mass.PendC.trRes}, \lean{Mass.PendC.spRes},
+  \lean{Mass.PendC.xCore}, \lean{Mass.PendC.X},
+  \lean{Mass.PendC.Ctx.zRes_le}, \lean{Mass.PendC.TrOK.valid_trRes},
+  \lean{Mass.PendC.TrOK.valid_spRes} \\
+\cref{lem:pendant} & \lean{Mass.PendOK}, \lean{Mass.PendU.pendOK_pCands},
+  \lean{Mass.PendU.uout_pCore}, \lean{Mass.Pend.pendant_req},
+  \lean{Mass.PendC.restReq_gen}, \lean{Mass.PendC.restOK} \\
+\cref{lem:mass2-exact} & \lean{Mass.suCap}, \lean{Mass.suTab},
+  \lean{Mass.exactMenu}, \lean{Mass.valid_of_mem_exactMenu},
+  \lean{Mass.exactMenu_A}, \lean{Mass.exactMenu_A'},
+  \lean{Mass.exactMenu_S}, \lean{Mass.exactMenu_P} \\
+\cref{lem:mass2-table} & \lean{PortTest}, \lean{Mass.small_table_step},
+  \lean{Mass.small_of_rowFacts} \\
+\cref{lem:mass2-rows} & \lean{Mass.SmallCfg.unit_rows},
+  \lean{Mass.SmallCfg.exists_closedSel}, \lean{Mass.SmallCfg.exists_real} \\
+\cref{lem:mass2-three} & \lean{Mass.SmallCfg.partI} \\
+\cref{lem:mass2-square} & \lean{Mass.SmallCfg.partII},
+  \lean{Mass.SmallCfg.tight_false}, \lean{Mass.SmallCfg.lone_false},
+  \lean{RingPort.Setup.two_false}, \lean{Mass.SmallCfg.hsmall_of} \\
+\cref{def:mass2-smallmenu} & \lean{Mass.suMenu}, \lean{Mass.suRingCands},
+  \lean{Mass.cycFixRes}, \lean{Mass.suExactCands},
+  \lean{Mass.suTabB}, \lean{Mass.suArtOutB}, \lean{Mass.suReqB} \\
+\cref{lem:mass2-smalladm} & \lean{Mass.uout_suMenu} \\
+\cref{lem:smallpieces} & \lean{Mass.small_of_ring},
+  \lean{Mass.small_cycle_fixed}, \lean{Mass.small_pentagon_fixed},
+  \lean{Mass.sd0_chi}, \lean{Mass.suStep_d0},
+  \lean{Mass.sd12_small}, \lean{Mass.suStep_d12},
+  \lean{Mass.suD12Gap_of}, \lean{Mass.SuStepK},
+  \lean{Mass.suStepK_of_low} \\
+\cref{def:mass2-S} & \lean{Mass.smallCands}, \lean{Mass.suExcCands},
+  \lean{Mass.suExcRes}, \lean{Mass.suSmallCands},
+  \lean{Mass.suGs}, \lean{Mass.suUnit} \\
+\cref{lem:smallsubtree} & \lean{Mass.SmallOK}, \lean{Mass.uout_suExcRes},
+  \lean{Mass.suExcB_of_sroot}, \lean{Mass.reqSmallExc_suExcRes},
+  \lean{Mass.subNv_le_30}, \lean{Mass.su_req_descK},
+  \lean{Mass.smallOK_of_stepK}, \lean{Mass.smallOKK},
+  \lean{Mass.smallOK_of_gap}, \lean{Mass.small_parts},
+  \lean{Mass.suBlocks_eq_take}, \lean{Mass.suGs_eq},
+  \lean{Mass.smallOK_out} \\
+\cref{rem:mass2-time} & \lean{Mass.PendU.pCands_polytimeR},
+  \lean{Mass.PendC.X_polytime}, \lean{Mass.smallCands_polytimeR},
+  \lean{Mass.smallCands_sizeR}, \lean{Mass.smallSize_smallCandsR},
+  \lean{Mass.PendU.resMu_pCands_le},
+  \lean{Mass.PendC.sizeShape_X} \\
+\midrule
+% Lean table rows for sec:par (Parity/).
+\cref{sec:par} & \lean{ParitySpec}, \lean{Parity.spec},
+  \lean{Parity.spec_of}, \lean{Parity.joinAlg},
+  \lean{Parity.isMinJoinAlg_joinAlg} \\
+\cref{thm:transfer} & \lean{TransferSpec}, \lean{BoxGuarantee},
+  \lean{Parity.transferSpec_of}, \lean{Parity.transferWith},
+  \lean{Parity.transferWith_bound}, \lean{Parity.transferWith_congr},
+  \lean{Parity.transferWith_polytime}, \lean{Parity.boxCall},
+  \lean{Parity.boxCall_of_isSimpleConn} \\
+\cref{thm:repair} & \lean{RepairSpec}, \lean{Parity.repairSpec_of},
+  \lean{Parity.repairWith}, \lean{Parity.repairWith_bound},
+  \lean{Parity.repairWith_polytime}, \lean{Parity.restrictCore},
+  \lean{Parity.card_le_size_resCore}, \lean{Parity.ncls_resCore_le},
+  \lean{Parity.numComponents_resCore},
+  \lean{Parity.size_resCore_add_le}, \lean{Parity.card_odd_resCore_le},
+  \lean{Parity.two_mul_length_parts_le} \\
+\cref{def:par-decomp} & \lean{Part}, \lean{PDec},
+  \lean{PDec.Valid}, \lean{PDec.tgt}, \lean{PDec.skel},
+  \lean{Parity.DecompValid} \\
+\cref{lem:par-decomp} & \lean{DecompSpec}, \lean{Decomp.decomp},
+  \lean{Decomp.decompOf}, \lean{Decomp.decompC},
+  \lean{Decomp.cK}, \lean{Decomp.cD0}, \lean{Decomp.cH},
+  \lean{Decomp.cδ}, \lean{Decomp.cR},
+  \lean{Parity.one_le_decompC}, \lean{Decomp.decomp_valid},
+  \lean{Decomp.decompOf_valid}, \lean{Decomp.decomp_polytime},
+  \lean{Decomp.part_valid}, \lean{Decomp.parts_disj},
+  \lean{Decomp.sealed_valid}, \lean{Decomp.averaging_a},
+  \lean{Decomp.averaging_b}, \lean{Decomp.length_B_le},
+  \lean{Decomp.rb_valid}, \lean{Decomp.D_on_valid},
+  \lean{Decomp.D_size_valid}, \lean{Decomp.card_eset_S_le},
+  \lean{Decomp.length_near_le}, \lean{Decomp.heavy_le},
+  \lean{Decomp.segs_le}, \lean{Decomp.D_comp_valid},
+  \lean{Decomp.linked_S}, \lean{Decomp.linked_J},
+  \lean{Decomp.marked_not_delV}, \lean{Decomp.walkOf_valid},
+  \lean{Decomp.tgt_Bm}, \lean{Decomp.tgt_Bp} \\
+\cref{lem:par-step} & \lean{Decomp.shortenStep},
+  \lean{Decomp.shortenStep_spec} \\
+\cref{lem:par-shorten} & \lean{Decomp.shorten}, \lean{Decomp.SInv},
+  \lean{Decomp.shorten_spec} \\
+\cref{lem:par-segment} & \lean{Decomp.RunFree}, \lean{Decomp.runs_sub},
+  \lean{Decomp.segment_bound} \\
+\cref{lem:par-rounds} & \lean{Decomp.stree}, \lean{Decomp.greedyZ},
+  \lean{Decomp.span}, \lean{Decomp.roundOf},
+  \lean{Decomp.roundsAux}, \lean{Decomp.rounds},
+  \lean{Decomp.FinalSpec}, \lean{Decomp.stree_spec},
+  \lean{Decomp.span_spec}, \lean{Decomp.greedyZ_spec},
+  \lean{Decomp.greedyZ_packing}, \lean{Decomp.IsTr.gdist_le_tdist},
+  \lean{Decomp.near_step}, \lean{Decomp.roundOf_spec},
+  \lean{Decomp.roundsAux_spec}, \lean{Decomp.rounds_spec} \\
+\cref{lem:par-far} & \lean{Decomp.length_outS_le_delta},
+  \lean{Decomp.markedRoots_mul_le}, \lean{Decomp.marked_of_far},
+  \lean{Decomp.Yset_spec}, \lean{Decomp.Yset_packing},
+  \lean{Decomp.near_Y_of_nonordinary_nbr} \\
+\cref{lem:par-segs} & \lean{Decomp.segs_spec} \\
+\cref{lem:par-coord} & \lean{Decomp.crd_lip} \\
+\cref{lem:par-inner} & \lean{Decomp.innerBlocks_pairwise},
+  \lean{Decomp.inner_le}, \lean{Decomp.block_par},
+  \lean{Decomp.near_pair}, \lean{Decomp.card_near_le_two} \\
+\cref{lem:par-fP} & \lean{Decomp.fC_lip}, \lean{Decomp.fC_eq} \\
+\cref{lem:par-edges} & \lean{Parity.IsCoreE}, \lean{Parity.IsPartE},
+  \lean{Parity.IsPartE.ends_mem_I}, \lean{Parity.IsPartE.unique},
+  \lean{Parity.isCoreE_or_isPartE}, \lean{Parity.isCoreE_of_incident},
+  \lean{Parity.eq_resCore_add_sum} \\
+\cref{lem:par-tourparts} & \lean{Parity.PFeas}, \lean{Parity.bitOf},
+  \lean{Parity.pfeas_resPE} \\
+\cref{lem:par-table} & \lean{Parity.bestPart}, \lean{Parity.bestPart_spec},
+  \lean{Parity.bestPart_le}, \lean{Parity.length_partEdges_le} \\
+\cref{lem:par-nodeparity} & \lean{Parity.nodeSt}, \lean{Parity.node},
+  \lean{Parity.node_parity} \\
+\cref{lem:par-bits} & \lean{Parity.joinQuery}, \lean{Parity.chooseBits},
+  \lean{Parity.chooseBits_spec} \\
+\cref{lem:par-links} & \lean{Parity.node_links},
+  \lean{Parity.Tools.ncls}, \lean{Parity.Tools.exists_join},
+  \lean{Parity.exists_cheap_join} \\
+\cref{lem:par-complete} & \lean{Parity.complete},
+  \lean{Parity.complete_isTour}, \lean{Parity.complete_le},
+  \lean{Parity.complete_polytime}, \lean{Parity.tourBits_spec},
+  \lean{Parity.assemble}, \lean{Parity.wit_spec},
+  \lean{Parity.mem_R_of_odd_assembled},
+  \lean{Parity.card_odd_assembled_le},
+  \lean{Parity.numComponents_assembled_le}, \lean{Parity.addWalks},
+  \lean{Parity.degOf_addWalks_mod}, \lean{Parity.size_addWalks_le},
+  \lean{Parity.addJoin}, \lean{Parity.addJoin_spec},
+  \lean{Parity.finish}, \lean{MGraph.connectAtPrice},
+  \lean{MGraph.isTour_connectAtPrice}, \lean{MGraph.size_connectAtPrice},
+  \lean{MGraph.isTourB_iff}, \lean{MGraph.doubledTree} \\
+\cref{lem:par-clique} & \lean{Parity.coreClique},
+  \lean{Parity.coreClique_adj}, \lean{Parity.coreClique_isSimpleConn},
+  \lean{Parity.exists_pairJoin}, \lean{Parity.tsp_coreClique_le},
+  \lean{Parity.pull}, \lean{Parity.size_pull_le},
+  \lean{Parity.card_odd_pull_le}, \lean{Parity.ncls_pull_le} \\
+\midrule
+% Lean table rows for the section on paths through six-cycles (key six). Every name was checked
+% with #check in check-six.lean.
+\cref{thm:six} & \lean{SixSpec}, \lean{IsSixFamily},
+  \lean{Six.spec}, \lean{SixPrize.six_main},
+  \lean{SixPrize.sixAlg}, \lean{SixPrize.SixParams},
+  \lean{SixPrize.sixAlg_polytime}, \lean{SixPrize.sixAlg_cases},
+  \lean{SixPrize.size_sixAlg_le}, \lean{SixPrize.many_arith},
+  \lean{SixPrize.few_arith}, \lean{SixPrize.few_final} \\
+\cref{def:six-labeled} & \lean{goodTurn}, \lean{goodTurns},
+  \lean{Flight.bdry}, \lean{Flight.Expands},
+  \lean{Flight.MaxDeg} \\
+\cref{lem:pathlemma} & \lean{Flight.pathLemma}, \lean{Flight.bigK},
+  \lean{Flight.card_combV_le}, \lean{Flight.comb_size_le},
+  \lean{Flight.fork_count} \\
+\cref{lem:six-energy} & \lean{Flight.walkP}, \lean{Flight.energy},
+  \lean{Flight.norm_mulVec_sq_le}, \lean{Flight.coarea},
+  \lean{Flight.energy_ge} \\
+\cref{lem:six-decay} & \lean{Flight.step}, \lean{Flight.decay} \\
+\cref{def:six-comb}, \cref{def:six-spider} & \lean{Flight.CombV},
+  \lean{Flight.combDist}, \lean{Flight.combWt},
+  \lean{Flight.spWt}, \lean{Flight.spiderAt} \\
+\cref{lem:six-comb} & \lean{Flight.sum_combWt},
+  \lean{Flight.sum_combWt_mul_mul}, \lean{Flight.sum_combWt_eq},
+  \lean{Flight.sum_combWt_spider}, \lean{Flight.sum_spWt_perm},
+  \lean{Flight.lazy_of_combWt} \\
+\cref{def:six-sep} & \lean{Flight.Sep}, \lean{Flight.Local},
+  \lean{Flight.local_of_sep} \\
+\cref{lem:six-sep} & \lean{Flight.sep_fail}, \lean{Flight.main_step},
+  \lean{Flight.card_ball_le}, \lean{Flight.sum_pairs_le},
+  \lean{Flight.exists_T} \\
+\cref{lem:six-tree} & \lean{Flight.hSet}, \lean{Flight.par},
+  \lean{Flight.par_spec}, \lean{Flight.lastVis_lt},
+  \lean{Flight.xv_ne}, \lean{Flight.zv_not_mem},
+  \lean{Flight.adj_xv_zv}, \lean{Flight.med},
+  \lean{Flight.med_spec}, \lean{Flight.first},
+  \lean{Flight.med_infix}, \lean{Flight.treePath_nodup},
+  \lean{Flight.treePath_isChain}, \lean{Flight.treePath_length_le} \\
+\cref{lem:six-fork} & \lean{Flight.good_cases}, \lean{Flight.good_perm},
+  \lean{Flight.third}, \lean{Flight.fork_good},
+  \lean{Flight.exists_realisation} \\
+\cref{lem:six-erase} & \lean{Flight.loopErase},
+  \lean{Flight.loopErase_nodup}, \lean{Flight.isChain_loopErase},
+  \lean{Flight.loopErase_append₃} \\
+\cref{lem:six-surgery} & \lean{Flight.newWalk},
+  \lean{Flight.newWalk_isChain}, \lean{Flight.length_newWalk_le},
+  \lean{Flight.left_not_mem_hSet}, \lean{Flight.right_not_mem_hSet},
+  \lean{Flight.right_ne_left}, \lean{Flight.hSet_disjoint},
+  \lean{Flight.surgery} \\
+\cref{cor:six-partition} & \lean{PartitionCor}, \lean{Flight.partitionCor},
+  \lean{Flight.peel} \\
+\cref{lem:six-walks} & \lean{SixPrize.chi}, \lean{SixPrize.price_wsMult_le},
+  \lean{SixPrize.oddCount_wsMult_le} \\
+\cref{lem:six-pathwalk} & \lean{SixPrize.portWalk},
+  \lean{SixPrize.portWalk_spec}, \lean{SixPrize.piece},
+  \lean{SixPrize.repPair}, \lean{SixPrize.repPair_swap},
+  \lean{SixPrize.lab}, \lean{SixPrize.pathWalk},
+  \lean{SixPrize.pathWalk_isChain}, \lean{SixPrize.mem_pathWalk},
+  \lean{SixPrize.length_pathWalk_le}, \lean{SixPrize.gtCount_map} \\
+\cref{lem:six-search} & \lean{SixPrize.validate}, \lean{SixPrize.validate_eq},
+  \lean{SixPrize.greedyPaths}, \lean{SixPrize.greedyRepl},
+  \lean{SixPrize.candidates}, \lean{SixPrize.candOK},
+  \lean{SixPrize.manyWalks}, \lean{SixPrize.fewWalks},
+  \lean{SixPrize.findPath_greedyPaths}, \lean{SixPrize.find_greedyRepl},
+  \lean{SixPrize.many_bound}, \lean{SixPrize.few_bound},
+  \lean{SixPrize.greedyPaths_polytime}, \lean{SixPrize.greedyRepl_polytime} \\
+\cref{lem:six-few} & \lean{SixPrize.few_core}, \lean{SixPrize.Dichotomy},
+  \lean{SixPrize.exists_opt_walk}, \lean{SixPrize.Single},
+  \lean{SixPrize.card_rep_add_le}, \lean{SixPrize.stepGraph},
+  \lean{SixPrize.degree_le}, \lean{SixPrize.no_path},
+  \lean{SixPrize.part_bound}, \lean{SixPrize.runsOf},
+  \lean{SixPrize.length_runsOf_le}, \lean{SixPrize.sum_ups_le},
+  \lean{SixPrize.sum_headIn_le}, \lean{SixPrize.sum_cov_le} \\
+\end{longtable}
+\normalsize

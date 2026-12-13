@@ -1,0 +1,1052 @@
+\section{Parity networks and rounding one block}\label{sec:blk}
+
+The rounding of \cref{sec:mass1} works up the tree of blocks of the quotient of a cover. What a
+processed part of the graph hands to the next level is a \emph{parity network}
+(\cref{def:network}): a small auxiliary multigraph with an affine cost, together with explicit
+rules that turn every choice of bits on the auxiliary edges and on the edges leaving the part,
+even at every auxiliary vertex, into a connected multiset of edges inside the part with the
+parities prescribed by the bits and of size at most the cost. \Cref{sec:blk-net} defines networks
+and the language of their rules, and shows how to glue them, how to optimize over them, and how to
+build the circle network of a closed walk. \Cref{sec:blk-results} defines the three types of
+results of a piece and the groups that a block returns to its parent unit. \Cref{sec:blk-tree}
+computes the tree of blocks (\cref{lem:blocktree}), and
+\cref{sec:blk-round,sec:blk-ears,sec:blk-stages,sec:blk-groups,sec:blk-charge,sec:blk-time}
+round one block (\cref{lem:block}).
+
+\paragraph{Conventions.} We use the conventions of \cref{sec:prelim-graphs} for multigraphs,
+multisets of edges, and the notions ``inside'', ``connects'', ``even'', ``has no bridges'',
+``bridgeless'' and ``nonseparable''. Outside \cref{sec:blk-tree}, $G$ denotes any loopless
+multigraph, the \emph{host}, whose edges we call \emph{host edges}; in the application it is the
+host graph of a cover (\cref{sec:mass1}). For a statement $\phi$, $[\phi]\in\{0,1\}$ is its
+truth value.
+
+\subsection{Parity networks}\label{sec:blk-net}
+
+Networks speak about bits through \emph{names}. A \emph{selection} is a map $y$ from names to
+$\{0,1\}$, and a name $s$ is \emph{selected} if $y(s)=1$. Names are global: every auxiliary
+edge and every edge leaving a piece carries one, the name of an edge leaving a piece depends only
+on the host edge, and combining networks never renames anything.
+
+\begin{definition}[Clauses and rules]\label{def:blk-rules}
+Let $y$ be a selection.
+\begin{enumerate}[label=(\roman*)]
+\item An \emph{XOR clause} $(S,b)$ consists of a list $S$ of names and a bit $b$. It \emph{holds}
+  if $\bigoplus_{s\in S}y(s)=b$. A \emph{literal} is an XOR clause with $|S|=1$.
+\item A \emph{threshold clause} $(S,\mathcal T,\theta,b)$ consists of a list $S$ of names, a list
+  $\mathcal T$ of \emph{XOR terms}, each a pair $(L,c)$ of a list $L$ of names and a bit $c$, an
+  integer $\theta\ge1$ and a bit $b$. A term holds if $\bigoplus_{s\in L}y(s)=c$. The clause
+  holds if
+  \[
+    \bigl[\,|\{s\in S:y(s)=1\}|+|\{(L,c)\in\mathcal T:(L,c)\text{ holds}\}|<\theta\,\bigr]=b,
+  \]
+  where both sets are counted with multiplicity.
+\item A \emph{rule} consists of a list of clauses, its \emph{guard}, and a list of pairs
+  $(e,\delta)$ of a host edge $e$ and an integer $\delta$. It \emph{fires} under $y$ if every
+  clause of its guard holds.
+\item The \emph{realization} of a list $\mathcal R$ of rules under $y$ is the map
+  $\mathcal R_y\colon E(G)\to\Z$ whose value at $e$ is the sum of all $\delta$ over the pairs
+  $(e,\delta)$ of the rules of $\mathcal R$ that fire.
+\end{enumerate}
+\end{definition}
+
+The language is small, but it expresses everything the proof needs. A rule with an empty guard
+adds a fixed multiset. A rule guarded by the literal $(s,1)$ with the pair $(e,1)$ uses $e$
+\emph{once if $s$ is selected}; guarded by $(s,0)$ with the pair $(e,2)$ it uses $e$ \emph{twice
+unless $s$ is selected}, which we call a \emph{reservation} of $e$. Guards made of literals are the
+rows of lookup tables, so any map from the bits of a bounded number of names to multisets can be
+tabulated, and two rules guarded by $(s,0)$ and $(s,1)$ switch between two multisets. A single
+threshold clause says that at least half of a list of names are selected; the circle network
+(\cref{lem:blk-circle}) uses it to choose the cheaper of two joins. Thresholds over XOR terms
+count how many of several parities hold; the far network of \cref{sec:ring}
+(\cref{def:ring-far}) uses them to count the positions of a circle at which a join, given by
+prefix parities of the incidence bits, takes a prescribed value. Evaluating a list of rules at a
+selection takes polynomial time, since every clause is a parity or a count.
+
+\begin{definition}[Parity network]\label{def:network}
+A \emph{parity network} $N$ consists of
+\begin{enumerate}[label=(\roman*)]
+\item an \emph{auxiliary} loopless multigraph $H(N)$, each edge $f$ of which has a name and a
+  coefficient $c_f\in\mathbb Q$;
+\item a list of \emph{external incidences}: an incidence $j$ is a host edge $e_j$ with a
+  \emph{port} $p_j$ and a \emph{far end} $q_j$, its two ends, together with an \emph{attachment}
+  $a_j\in V(H(N))$ and a coefficient $c_j\in\mathbb Q$; the name of $j$ is that of $e_j$;
+\item a constant $c_0(N)\in\mathbb Q$ and a list of rules.
+\end{enumerate}
+The names of the auxiliary edges and of the incidences are pairwise distinct. For $W\subseteq
+V(G)$, the incidences are \emph{valid for $W$} if they lie on distinct host edges and each runs
+from a port in $W$ to a far end outside $W$. For a selection $y$ and an incidence $j$ we write
+$y(j)$ for the value of $y$ at the name of $j$, the \emph{bit} of $j$.
+\begin{itemize}
+\item $y$ is \emph{even} if at every vertex $x$ of $H(N)$ the number of selected auxiliary
+  edges at $x$ plus the number of selected incidences attached at $x$ is even.
+\item The \emph{cost} of $y$ is $\cost_N(y)=c_0(N)+\sum_fc_fy(f)+\sum_jc_jy(j)$,
+  the sums running over the auxiliary edges and over the incidences. The \emph{value} of $N$ is
+  the cost at the constant vector $2/3$,
+  \[ \val(N)=c_0(N)+\tfrac23\Bigl(\sum_fc_f+\sum_jc_j\Bigr). \]
+\item The \emph{realization} $R_N(y)$ is the realization of the rules of $N$ under
+  $y$.
+\end{itemize}
+$N$ is \emph{sound on $W$} if for every even selection $y$ the realization $R_N(y)$ is
+a multiset (it has no negative entry) that is inside $W$ and connects $W$, a vertex $v\in W$ has
+odd degree in $R_N(y)$ if and only if an odd number of incidences with port $v$ are
+selected, and $|R_N(y)|\le\cost_N(y)$. The \emph{closure} $\bar H(N)$ is $H(N)$ with one new
+vertex $z$ joined to the attachment $a_j$ of every incidence $j$.
+\end{definition}
+
+The guarantee is pointwise: every even selection is realized within its own cost. The bits of
+the incidences prescribe the parities at the ports: adding the host edge of every selected
+incidence once to $R_N(y)$ makes every degree in $W$ even. The edges of $\bar H(N)$ correspond
+to the names of $N$, an auxiliary edge to its own name and the edge $a_jz$ to the name of $j$.
+Under this correspondence the even selections are exactly the even edge sets of $\bar H(N)$, since
+the degree of $z$ is even once all other degrees are. In the formalization a name is a natural
+number, the incidence along the host edge with index $e$ is named $2e$, and auxiliary names are
+odd numbers derived from an owner tag, so that names never clash when networks are combined.
+
+\begin{lemma}[Parity optimization]\label{lem:blk-opt}
+Let $N$ be a network, $\Phi$ a list of pairs of a name of $N$ and a bit, and $D$ a set of
+vertices of $H(N)$ of degree at most three in $\bar H(N)$. Call an even selection
+\emph{admissible} if it agrees with $\Phi$ and selects exactly two names at every vertex of $D$,
+counting the auxiliary edges at the vertex and the incidences attached to it. There is a
+polynomial-time algorithm that, given $N$, $\Phi$ and $D$, returns an admissible selection of
+least cost whenever an admissible selection exists. Moreover:
+\begin{enumerate}[label=(\alph*)]
+\item if $\bar H(N)$ has no bridges, $\Phi$ is empty, and every vertex of $D$ has degree three
+  in $\bar H(N)$, the algorithm returns an admissible selection of cost at most $\val(N)$;
+\item if $H(N)$ has no bridges, $\Phi$ sets every incidence bit to $0$, and every vertex of $D$
+  has degree three in $H(N)$ and no incidence attached to it, the algorithm returns an
+  admissible selection of cost at most $c_0(N)+\frac23\sum_fc_f$, which is at most $\val(N)$ if
+  all incidence coefficients are nonnegative.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Through the correspondence above, selections restricted to the names of $N$ are edge sets $C$
+of $\bar H(N)$: even selections are even edge sets, a selection agrees with $\Phi$ exactly when
+its edge set agrees with the corresponding fixed bits, and the number of names selected at a
+vertex $x$ of $H(N)$ is $\deg_C(x)$. Weight every edge of $\bar H(N)$ by the coefficient $w$ of its
+name; then $\cost_N(y)=c_0(N)+w(C)$ and $\val(N)=c_0(N)+\frac23w(E)$. So the admissible
+selections are the even edge sets of $\bar H(N)$ that agree with the fixed bits and have degree
+two at every vertex of $D$, and their cost is $c_0(N)$ plus their weight. The algorithm is the one
+of \cref{cor:prelim-mineven} on $\bar H(N)$ with the weights $w$, the set $D$ and the fixed bits
+of $\Phi$: one call of the algorithm of \cref{thm:join} with $X=\emptyset$, the bits of $\Phi$
+fixed, and the weights $w$ lowered by a large constant for every end of an edge in $D$. It returns
+the selection of the edge set it finds.
+
+For (a), the second sentence of \cref{cor:prelim-mineven} gives cost at most
+$c_0(N)+\frac23w(E)=\val(N)$. For (b), every vertex of $D$ has degree three in $\bar H(N)$ as well,
+since no closure edge ends there. \Cref{thm:twothirds} applied to $H(N)$ with the weights $c_f$
+gives an even edge set $C\subseteq E(H(N))$ with degree two at every vertex of $D$ and
+$3\sum_{f\in C}c_f\le2\sum_fc_f$. With all incidence bits $0$ it is an admissible selection, of
+cost $c_0(N)+\sum_{f\in C}c_f\le c_0(N)+\frac23\sum_fc_f$, and the algorithm returns one of at
+most this cost. The last claim follows from the definition of the value.
+\end{proof}
+
+The formalization proves the first statement under the weaker hypothesis that every even
+selection agreeing with $\Phi$ selects at most three names at each vertex of $D$, which is all
+the large constant needs.
+
+\paragraph{Gluing.} Networks of disjoint pieces are combined by concatenation, turning the two
+incidences along a host edge between two pieces into one auxiliary edge.
+
+\begin{definition}[Gluing]\label{def:blk-glue}
+Let $(N_1,W_1),\dots,(N_l,W_l)$ be networks with \emph{pieces} $W_i\subseteq V(G)$ such that the
+pieces are pairwise disjoint, the auxiliary graphs have pairwise disjoint vertex sets, the
+auxiliary names of all $N_i$ are pairwise distinct and differ from all incidence names, and the
+incidences of each $N_i$ are valid for $W_i$. Let $\mathcal G$ be a set of host edges each of
+which carries exactly two incidences of the parts, every other host edge carrying at most one;
+let $\lambda\colon\mathcal G\to\mathbb Q$, $c\in\mathbb Q$, and let $\mathcal R$ be a list of rules.
+The \emph{glued network} has
+\begin{itemize}
+\item as auxiliary graph the disjoint union of the $H(N_i)$ together with, for every
+  $e\in\mathcal G$, an auxiliary edge with the name of $e$ joining the attachments of the two
+  incidences $j,j'$ along $e$, with coefficient $\lambda(e)+c_j+c_{j'}$;
+\item as incidences those of the parts along host edges outside $\mathcal G$, with their
+  attachments and coefficients;
+\item the constant $c+\sum_ic_0(N_i)$, and the rules of $N_1,\dots,N_l$ followed by $\mathcal R$.
+\end{itemize}
+The \emph{standard gluing} with the \emph{reserved} edges $\mathcal S\subseteq\mathcal G$ takes
+$\lambda=-1$ on $\mathcal S$ and $\lambda=1$ on $\mathcal G\setminus\mathcal S$, $c=2|\mathcal S|$,
+and as $\mathcal R$ the rules ``$e$ once if selected'' for $e\in\mathcal G$ and the reservations
+of the edges of $\mathcal S$.
+\end{definition}
+
+An incidence of $N_i$ has its port in $W_i$ and its far end outside, so the two incidences along
+an edge of $\mathcal G$ belong to two different parts. In the standard gluing,
+$\mathcal R_y(e)=y(e)+2[e\in\mathcal S](1-y(e))$ for $e\in\mathcal G$, and
+$\mathcal R_y(e)=0$ for every other host edge.
+
+\begin{lemma}[Gluing]\label{lem:blk-glue}
+In the setting of \cref{def:blk-glue}, let $N$ be the glued network and $W=W_1\cup\dots\cup W_l$.
+\begin{enumerate}[label=(\alph*)]
+\item A selection is even for $N$ if and only if it is even for every $N_i$. For every selection,
+  $\cost_N(y)=\sum_i\cost_{N_i}(y)+c+\sum_{e\in\mathcal G}\lambda(e)y(e)$ and
+  $R_N(y)=\sum_iR_{N_i}(y)+\mathcal R_y$; and
+  $\val(N)=\sum_i\val(N_i)+c+\frac23\sum_{e\in\mathcal G}\lambda(e)$.
+\item Suppose every $N_i$ is sound on $W_i$, and for every selection $y$ that is even for all
+  parts: $\mathcal R_y$ is nonnegative, vanishes outside $\mathcal G$, and has
+  $\mathcal R_y(e)\equiv y(e)\pmod2$ for $e\in\mathcal G$; the parts are connected under
+  the relation ``$N_i$ and $N_{i'}$ carry the two incidences along some $e\in\mathcal G$ with
+  $\mathcal R_y(e)>0$''; and $\sum_{e\in\mathcal G}\mathcal R_y(e)\le
+  c+\sum_{e\in\mathcal G}\lambda(e)y(e)$. Then $N$ is sound on $W$.
+\item A standard gluing of networks $N_i$ sound on $W_i$ whose reserved edges connect the parts
+  (under the relation of (b) restricted to $\mathcal S$) is sound on $W$, and its value is
+  $\sum_i\val(N_i)+\frac23\bigl(|\mathcal G|+|\mathcal S|\bigr)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) At a vertex $x$ of $H(N_i)$, evenness for $N$ counts the auxiliary edges of $H(N_i)$ at
+$x$, the incidences of $N_i$ attached at $x$ along host edges outside $\mathcal G$, and the new
+auxiliary edges at $x$, which carry the names of the incidences of $N_i$ along edges of $\mathcal
+G$ attached at $x$. These are the names that evenness for $N_i$ counts at $x$. The coefficient of
+the new edge for $e$ collects $\lambda(e)$ and the coefficients of the two incidences along $e$,
+which have the same name, so the cost and the value add up as claimed; the realization does
+because the rules of $N$ are those of the parts followed by $\mathcal R$.
+
+(b) Let $y$ be even for $N$, hence for every part, and write
+$F=R_N(y)=\sum_iF_i+\mathcal R_y$ with $F_i=R_{N_i}(y)$. Then $F$ is a multiset.
+Each $F_i$ is inside $W_i$, and an edge $e\in\mathcal G$ joins the ports of its two incidences,
+which lie in $W$; so $F$ is inside $W$. Each $F_i$ connects $W_i$, and an edge $e\in\mathcal G$ with
+$\mathcal R_y(e)>0$ joins the pieces of the two parts carrying it, so $F$ connects $W$ by the
+connectivity hypothesis. Let $v\in W_i$. The multisets $F_{i'}$ with $i'\ne i$ are inside their
+pieces and miss $v$. An edge $e\in\mathcal G$ at $v$ is carried by an incidence of $N_i$ with
+port $v$, because the ports of the two incidences along $e$ are the ends of $e$ and the pieces are
+disjoint; it adds $\mathcal R_y(e)\equiv y(e)$ to the degree of $v$. By soundness of
+$N_i$, $\deg_{F_i}(v)$ is odd if and only if an odd number of incidences of $N_i$ with port $v$
+are selected. Hence $\deg_F(v)$ is odd if and only if an odd number of incidences of $N_i$ with
+port $v$ along host edges outside $\mathcal G$ are selected, and these are the incidences of $N$
+with port $v$. Finally, by (a),
+$|F|=\sum_i|F_i|+\sum_{e\in\mathcal G}\mathcal R_y(e)\le\sum_i\cost_{N_i}(y)+c+
+\sum_e\lambda(e)y(e)=\cost_N(y)$.
+
+(c) The standard rules give $\mathcal R_y(e)=y(e)+2[e\in\mathcal S](1-y(e))$ on
+$\mathcal G$ and $0$ elsewhere: nonnegative, of the parity of $y(e)$, and positive on every
+reserved edge, so the parts are connected. The total is
+$\sum_{e\in\mathcal G}y(e)+2|\mathcal S|-2\sum_{e\in\mathcal S}y(e)=c+\sum_e\lambda(e)
+y(e)$. So (b) applies, and by (a) the value is $\sum_i\val(N_i)+2|\mathcal
+S|+\frac23(|\mathcal G|-2|\mathcal S|)$.
+\end{proof}
+
+\begin{lemma}[Bridgeless gluing]\label{lem:blk-gluebridge}
+In the setting of \cref{def:blk-glue}, let $K$ be the closure of the glued network. Suppose that
+the closure of every part has no bridge, that $K$ is connected, and that for every $i$ any two
+vertices of $K$ outside $V(H(N_i))$ are joined by a walk in $K$ avoiding $V(H(N_i))$. Then $K$
+is bridgeless.
+\end{lemma}
+
+\begin{proof}
+Every edge of $K$ has an end in some $V(H(N_i))$: the auxiliary edges of a part have both ends
+there, a new edge for $e\in\mathcal G$ joins two attachments, and a closure edge joins an
+attachment to the new vertex. Fix a part $i$, let $B=V(H(N_i))$ and let $z_i$ be the new vertex of
+$\bar H(N_i)$. The edges of $K$ with an end in $B$ correspond through their names to the edges of
+$\bar H(N_i)$, and mapping every vertex outside $B$ to $z_i$ maps the ends of each such edge to the
+ends of its partner: an edge of $H(N_i)$ is its own partner, and an edge of $K$ with the name of
+an incidence $j$ of $N_i$, the new edge for $e_j\in\mathcal G$ or the closure edge at $a_j$, joins
+$a_j$ to a vertex outside $B$ and corresponds to $a_jz_i$.
+
+Let $f$ be an edge of $K$ with an end in $B$. Its partner lies on a cycle of $\bar H(N_i)$, so the
+images of the ends of $f$ are joined in $\bar H(N_i)$ by a walk avoiding the partner. Replace every
+step of this walk by its partner in $K$. Where the walk passes through $z_i$, it enters by an edge
+whose end outside $B$ is some $x$ and leaves by an edge whose end outside $B$ is some $y$; join
+$x$ to $y$ by a walk avoiding $B$, which exists by hypothesis. Likewise, if an end of $f$ lies
+outside $B$, join it outside $B$ to the end of the first or last lifted step. The added walks
+avoid $f$, which has an end in $B$, and the lifted steps differ from $f$, so the ends of $f$ are
+joined in $K-f$. Hence no edge of $K$ is a bridge, and $K$ is connected by hypothesis.
+\end{proof}
+
+\paragraph{The circle of a closed walk.} A closed walk is turned into a network whose auxiliary
+graph is the circle of its positions. The realization of a selection uses one of the two joins
+of the circle with the prescribed parities: the set $J$ of unselected circle edges or its
+complement, whichever is smaller.
+
+\begin{lemma}[The circle network]\label{lem:blk-circle}
+Let $x_0,\dots,x_{k-1}$ be a closed walk in $G$ of length $k\ge4$, with step $i$ along a host edge
+$e_i$ from $x_i$ to $x_{i+1}$ (indices modulo $k$; vertices may repeat). Let $W$ be its set of
+vertices and $I$ a list of incidences along distinct host edges with ports in $W$. The
+\emph{circle network} $N$ has as auxiliary graph the $k$-cycle on the positions $0,\dots,k-1$,
+whose edge $i$ joins positions $i$ and $i+1$ and carries a fresh name; every incidence attached
+at the first position of its port, the \emph{site} of the port; the constant $2k-4$; the
+coefficient $4/k-1$ on every circle edge and $0$ on every incidence; and the following rules. Let
+$h$ be the threshold clause ``at least half of the circle edges are selected''. If $h$ holds,
+step $i$ is used once if circle edge $i$ is selected and twice if it is not, except that the
+step of the first unselected circle edge, the one of least index, is not used. If $h$ fails,
+step $i$ is used once if circle edge $i$ is unselected and twice if it is selected, except that
+the step of the first selected circle edge is not used. These are six rules per step, guarded by
+$h$ or its negation and by literals. Then:
+\begin{enumerate}[label=(\alph*)]
+\item for every selection $y$, even or not, $\cost_N(y)=k+(1-4/k)\,j_y$, where $j_y$ is the
+  number of unselected circle edges, and $R_N(y)$ is a multiset with $|R_N(y)|\le\cost_N(y)$;
+  and $\val(N)=\frac43k-\frac43$;
+\item $N$ is sound on $W$, and $H(N)$ is bridgeless;
+\item the \emph{closed circle} $F_C$, which uses every step once, is inside $W$, connects $W$,
+  has even degrees and has size $k$. If the incidences are valid for $W$, then $N$ with the closed
+  solution $F_C$ is a valid result of type (A) for $W$ (\cref{def:blk-result}), and if $k\ge6$
+  its budget is $\frac43k$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) The cost is $2k-4+(4/k-1)(k-j_y)=k+(1-4/k)j_y$, and the value is
+$2k-4+\frac23k(4/k-1)=\frac43k-\frac43$. Let $y_i$ be the bit of circle edge $i$, $s$ the number
+of selected circle edges and $j=k-s=j_y$, and let $m_i\in\{0,1,2\}$ be the number of copies of
+step $i$ that the rules add; then $R_N(y)$ is the sum of $m_i$ copies of the host edge of step
+$i$ over all $i$, a multiset of size $\sum_im_i$. If $2s\ge k$, the size is $s+2(j-1)=k+j-2$ if
+$j\ge1$ and $k$ if $j=0$, and since $j\le k/2$ we have $4j/k\le2$ and the size is at most
+$k+j-4j/k=\cost_N(y)$. If $2s<k$, the size is $j+2(s-1)=2k-j-2$ if $s\ge1$, and then
+$\cost_N(y)-(2k-j-2)=(k-2)(2j/k-1)>0$ because $2j>k$; if $s=0$ the size is $k\le2k-4=
+\cost_N(y)$.
+
+(b) Let $y$ be even, with $y_i$, $s$ and $m_i$ as in (a). If $2s\ge k$, then $m_i\equiv y_i
+\pmod2$, and if $2s<k$, then $m_i\equiv1-y_i$. In both cases at most one step is unused, so the
+support contains a walk through all positions and $R_N(y)$ connects $W$; it is inside $W$. The
+two ends of a step are distinct vertices, since $G$ has no loops, so the degree of $v\in W$ is
+the sum of $m_{i-1}+m_i$ over the positions $i$ with $x_i=v$. In both cases $m_{i-1}+m_i\equiv
+y_{i-1}+y_i$, which by evenness at position $i$ is congruent to the number of selected incidences
+attached at $i$. All incidences with port $v$ are attached at its site, so $\deg(v)$ is odd if
+and only if an odd number of them are selected. A cycle is bridgeless.
+
+(c) Every position has degree two in $F_C$, so every vertex of $W$ has even degree; $F_C$ is
+inside $W$, connects $W$ and has size $k$. The incidence coefficients are $0$ and $H(N)$ is
+bridgeless, so with valid incidences this is a valid result of type (A). For $k\ge6$ we have
+$k+2\le\frac43k$, so its budget is $\max\{\val(N)+\frac43,|F_C|+2\}=\frac43k$.
+\end{proof}
+
+\subsection{Results of pieces and groups}\label{sec:blk-results}
+
+A piece of the graph hands one of three kinds of guarantee to its block.
+
+\begin{definition}[Results]\label{def:blk-result}
+Let $W\subseteq V(G)$. A \emph{result} $r$ for $W$ consists of a \emph{type} (A), (S) or (P),
+a network $N(r)$, and, according to the type, a multiset $Z(r)$ of host edges, the \emph{closed
+solution} (type (A)); a \emph{side} in $\{0,1\}$ for every incidence (type (S)); or a list of
+\emph{compatible pairs} of incidences (type (P)). The result is \emph{valid} for $W$ if $N(r)$ is
+sound on $W$, its incidences are valid for $W$, its incidence coefficients are nonnegative, and:
+\begin{description}
+\item[(A)] $H(N(r))$ is bridgeless, and $Z(r)$ is inside $W$, connects $W$ and has even degree at
+  every vertex of $W$;
+\item[(S)] $H(N(r))$ consists of two vertices $a\ne b$ joined by one edge of coefficient $-1$,
+  every incidence coefficient is $0$, the incidences of side $0$ are attached at $a$ and those of
+  side $1$ at $b$, and both sides are nonempty;
+\item[(P)] $H(N(r))$ is a single vertex, every incidence coefficient is $0$, there are at least
+  two incidences, the two incidences of a compatible pair have different ports, the graph on the
+  incidences whose edges are the compatible pairs is connected, and for every compatible pair
+  $\{j,j'\}$ and every selection $y$ that selects $j$ and $j'$ and no other incidence,
+  $|R_{N(r)}(y)|\le c_0(N(r))-1$.
+\end{description}
+The \emph{budget} of $r$ is
+\[
+  \beta(r)=\max\bigl\{\val(N(r))+\tfrac43,\;|Z(r)|+2\bigr\},\qquad c_0(N(r))+\tfrac43,\qquad
+  c_0(N(r))+\tfrac53
+\]
+for the types (A), (S) and (P), and its \emph{effective budget} is
+$\eff(r)=\beta(r)-\frac19[\text{$r$ has type (P)}]$.
+\end{definition}
+
+For type (S), a selection is even exactly when the auxiliary edge is selected if and only if an
+odd number of incidences of side $0$ are selected, and if and only if an odd number of incidences
+of side $1$ are selected; so the cost is $c_0(N(r))$, or $c_0(N(r))-1$ when the selected
+incidences of each side are odd in number, and the value is $c_0(N(r))-\frac23$. For type (P),
+a selection is even exactly when an even number of incidences are selected, the cost is always
+$c_0(N(r))$, and so is the value; the compatible pairs are the cheaper prescriptions. A piece
+whose block reaches it by ears contributes its network at its value, and one that is not
+reached contributes its closed solution and two copies of an edge; the budgets are what makes
+both possible (\cref{sec:blk-charge}).
+
+A block returns its pieces to its parent unit grouped together. A \emph{variable} group is a
+network whose incidences, the \emph{links}, end at the parent unit; whoever closes the parent unit
+decides which links are used. A \emph{fixed} group is a multiset that needs nothing from the
+parent unit.
+
+\begin{definition}[Groups]\label{def:blk-group}
+Let $V\subseteq V(G)$. A \emph{group at $V$} consists of a nonempty set $U(\gamma)\subseteq
+V(G)\setminus V$ and either
+\begin{itemize}
+\item a network $N(\gamma)$ (the group is \emph{variable}) that is sound on $U(\gamma)$, has at
+  least one incidence, whose incidences, the \emph{links}, are valid for $U(\gamma)$ and have their
+  far ends in $V$, and such that $H(N(\gamma))$ is connected and $\bar H(N(\gamma))$ is
+  bridgeless; or
+\item a multiset $\mathrm{fix}(\gamma)$ of host edges (the group is \emph{fixed}), each edge of
+  which has an end in $U(\gamma)$ and both ends in $U(\gamma)\cup V$, that connects $U(\gamma)$,
+  has even degree at every vertex of $U(\gamma)\cup V$, and contains an edge with an end in $V$.
+\end{itemize}
+The \emph{charge} of a variable group is $\chg(\gamma)=\val(N(\gamma))+\frac23(\ell+1)$, where
+$\ell$ is its number of links, and that of a fixed group is $\chg(\gamma)=|\mathrm{fix}(\gamma)|$.
+\end{definition}
+
+The realizations of a variable group never contain the links themselves. Its user adds every
+selected link once and reserves one link, as in the standard gluing of \cref{def:blk-glue}; by
+\cref{lem:blk-glue}(c) every link adds $\frac23$ to the value and the reserved link another
+$\frac23$, which is the charge.
+
+\subsection{The tree of blocks}\label{sec:blk-tree}
+
+In this subsection $G$ is the input graph and $\mathcal C$ a cover of $G$ (\cref{def:cov-cover}).
+The \emph{quotient} $Q$ has the units as vertices and one edge for every edge of $G$ between
+different units; it is a loopless multigraph, connected because $G$ is.
+
+\begin{lemma}[The tree of blocks]\label{lem:blocktree}
+Let $G$ be a reduced graph (\cref{def:reduced}) and $\mathcal C$ a cover of $G$. One computes in
+polynomial time a root unit $r$ and a list of \emph{blocks}, each with a \emph{parent} unit, a
+nonempty list of \emph{kid} units, all distinct from each other and from the parent, and a set of
+edges of $Q$ between units of the block, such that:
+\begin{enumerate}[label=(B\arabic*)]
+\item\label{it:blk-b1} every nonroot unit is a kid of exactly one block, and the root is a kid
+  of none;
+\item\label{it:blk-b2} the blocks are listed children first: a block whose parent is $u$ comes
+  before the block having $u$ as a kid;
+\item\label{it:blk-b3} the units of each block with its edges form a nonseparable multigraph, and
+  the edge sets of the blocks partition $E(Q)$;
+\end{enumerate}
+and, writing $W_u=\bigcup_xV(x)$ for the \emph{piece} of $u$, the union over the
+\emph{descendants} $x$ of $u$ ($u$ itself and the descendants of the kids of the blocks whose
+parent is $u$), for every nonroot unit $u$:
+\begin{enumerate}[label=(B\arabic*),resume]
+\item\label{it:blk-b4} $2|W_u|\le n$;
+\item\label{it:blk-b5} every edge of $G$ with exactly one end in $W_u$ is an edge of the block
+  having $u$ as a kid and has an end in $V(u)$;
+\item\label{it:blk-b6} if $|W_u|\ge2$, the boundary $\partial W_u$ has at least two vertices.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\emph{The algorithm.} For every unit $r$ in turn, apply \cref{lem:prelim-blocks} to $Q$ with
+root $r$, and turn every block $(a_i,V_i,E_i)$ into a block with parent $a_i$, kids
+$V_i\setminus\{a_i\}$ and edges $E_i$. Compute the descendants of every unit by a closure
+(starting from the unit, add the kids of every block whose parent has been added, as long as
+something changes), and output the first root for which $2|W_u|\le n$ for every nonroot unit
+$u$. We show that such a root exists and that the output has all properties.
+
+\emph{Properties \ref{it:blk-b1}--\ref{it:blk-b3}} hold for every root $r$. Item
+\ref{it:prelim-blk-verts} of \cref{lem:prelim-blocks} gives \ref{it:blk-b1}; the kids of a block
+are nonempty and distinct from the parent because $|V_i|\ge2$ and $a_i\in V_i$. If $a_j=u$ and
+$u\in V_i\setminus\{a_i\}$, then $a_j\in V_i$ and $a_j\ne a_i$, so $j<i$ by
+\ref{it:prelim-blk-order}; this is \ref{it:blk-b2}. Items \ref{it:prelim-blk-nonsep} and
+\ref{it:prelim-blk-edges} give \ref{it:blk-b3}. By \ref{it:blk-b1} and \ref{it:blk-b2} the
+parent relation is a rooted tree on the units, so descendants are well defined, and the closure
+computes them.
+
+\emph{Descendants are separation.} Let $u\ne r$. We claim that the descendants of $u$ are exactly
+the units $x$ such that every path of $Q$ from $x$ to $r$ passes through $u$; call this set
+$D_r(u)$. If $x$ is a kid of a block with parent $y$, every path from $x$ to $r$ passes through
+$y$ by \ref{it:prelim-blk-sep}; and if every path from $x$ to $r$ passes through $y$ and every
+path from $y$ to $r$ through $u$, then every path from $x$ to $r$ passes through $u$. So
+descendants lie in $D_r(u)$. Conversely, let $x\in D_r(u)$ and let $x=a_0,a_1,\dots,a_m=r$ be the
+chain of parents: $a_{i-1}$ is a kid of a block $b_i$ with parent $a_i$. If $u$ is none of
+$a_0,\dots,a_{m-1}$, join $a_{i-1}$ to $a_i$ inside $b_i$ avoiding $u$, which is possible since
+$b_i$ is nonseparable and, if it has only two units, does not contain $u$. This gives a walk from
+$x$ to $r$ avoiding $u$, a contradiction. So $u=a_i$ for some $i$, and $x$ is a descendant of $u$.
+In particular the pieces depend only on the root: $W_u=\bigcup_{x\in D_r(u)}V(x)$.
+
+\emph{A centroid exists.} Write $w(X)=\sum_{x\in X}|V(x)|$ for a set $X$ of units, so that
+$w(\mathcal C)=n$ and $w(X)<w(X')$ whenever $X\subsetneq X'$. Call $D_r(u)$, for units $r\ne u$,
+\emph{heavy} if $2w(D_r(u))>n$. If there is no heavy set, every root works. Otherwise choose a
+heavy $D_r(u)$ of least weight; we show that $u$ is a valid root. Suppose $D_u(v)$ is heavy for
+some $v\ne u$. If $v\notin D_r(u)$, then $D_u(v)$ and $D_r(u)$ are disjoint: a unit $x\in
+D_r(u)$, $x\ne u$, lies in a component of $Q-u$ that avoids $r$, hence avoids $v$ (otherwise $v$
+would be in $D_r(u)$), and $x$ reaches $u$ inside this component and avoids $v$; and $u\notin
+D_u(v)$. Two disjoint heavy sets weigh more than $n$, which is impossible. So $v\in D_r(u)$.
+Then $D_u(v)\subseteq D_r(u)$: let $x\in D_u(v)$ and suppose that some path $\pi$ from $x$ to $r$
+avoids $u$. Take a shortest path $\sigma$ from $r$ to $u$. The walk $\pi\sigma$ from $x$ to $u$
+passes through $v$. If $v$ is on $\pi$, the part of $\pi$ from $v$ to $r$ avoids $u$; if $v$ is
+on $\sigma$, the part of $\sigma$ from $r$ to $v$ avoids $u$. Both contradict $v\in D_r(u)$. As
+$u\notin D_u(v)$, the heavy set $D_u(v)$ is strictly lighter than $D_r(u)$, a contradiction. So
+the algorithm finds a root, and \ref{it:blk-b4} holds.
+
+\emph{Leaving edges.} Let $u\ne r$ and let $e$ be an edge of $G$ from $p\in W_u$ to
+$q\notin W_u$, with $p\in V(x)$, $q\in V(y)$, $x\in D_r(u)$ and $y\notin D_r(u)$. Then $y$ reaches
+$r$ avoiding $u$, and so does $x$ through the edge $e$ unless $x=u$; hence $x=u$ and $p\in V(u)$.
+The edge $e$ of $Q$ lies in some block $b$, which contains $u$ and $y$. If $u$ were the parent of
+$b$, then $y$, a kid of $b$, would be in $D_r(u)$. So $u$ is a kid of $b$, which is
+\ref{it:blk-b5}.
+
+\emph{Two ports.} Let $u\ne r$ with $|W_u|\ge2$. Since $2|W_u|\le n$ and $G$ is connected,
+$\partial W_u$ is nonempty. If it were a single vertex $z$, every edge from $W_u\setminus\{z\}$
+to $V(G)\setminus W_u$ would start at $z$, so $z$ would separate the nonempty sets
+$W_u\setminus\{z\}$ and $V(G)\setminus W_u$, and $z$ would be a cut vertex. This is
+\ref{it:blk-b6}.
+
+\emph{Running time.} The algorithm makes at most one block computation and one closure per unit,
+and each closure runs for at most as many rounds as there are units.
+\end{proof}
+
+The proof uses about $G$ only that it is simple, connected and without a cut vertex
+(\ref{it:red-simple} and \ref{it:red-cut}), and about $\mathcal C$ only that the sets $V(u)$ are
+nonempty and partition $V(G)$.
+
+\subsection{Rounding one block}\label{sec:blk-round}
+
+\begin{definition}[Block inputs]\label{def:blk-blockin}
+A \emph{block input} in the host $G$ consists of a nonempty set $P\subseteq V(G)$, the actual
+vertices of the \emph{parent}; a nonempty list of \emph{kids} $x$, each with nonempty sets
+$V_x\subseteq W_x\subseteq V(G)$, its actual vertices and its \emph{piece}, and a result $r_x$;
+and a list $E_b$ of distinct host edges, the \emph{block edges}. The \emph{members} of the block
+are the parent and the kids, with vertex sets $P$ and $V_x$. We require:
+\begin{enumerate}[label=(\roman*)]
+\item the sets $P$ and $W_x$ are pairwise disjoint;
+\item every $r_x$ is valid for $W_x$, its incidences are the block edges with an end in $V_x$,
+  each once, and every host edge with exactly one end in $W_x$ is a block edge;
+\item every block edge joins vertices of two different members;
+\item the \emph{block multigraph} $Q_b$, with a vertex for every member and an edge for every
+  block edge between the members of its ends, is nonseparable;
+\item the auxiliary names of the kids' networks are distinct and differ from all incidence names
+  and from the fresh names of the block, and every auxiliary vertex of $N(r_x)$ is named after a
+  vertex of $W_x$; in particular, by (i), the auxiliary multigraphs of different kids have
+  disjoint vertex sets.
+\end{enumerate}
+\end{definition}
+
+The last condition is bookkeeping: every block draws fresh names from a tag of its own, and the
+proof below uses only that the names are distinct and that the auxiliary multigraphs of different
+kids are disjoint. In the formalization the naming of the auxiliary vertices is a separate
+hypothesis of the algorithm, next to the validity of the input.
+By (ii), the incidences of $r_x$ have their ports in $V_x$. For the quotient of a cover and its
+tree of blocks, a block of \cref{lem:blocktree} with the pieces of its kids and results valid for
+them, whose incidences are the outer incidences of the pieces, is a block input, by
+\ref{it:blk-b3} and \ref{it:blk-b5}.
+
+\begin{lemma}[Rounding one block]\label{lem:block}
+There is a polynomial-time algorithm that, given a host $G$ and a block input, returns a list of
+groups at $P$ such that:
+\begin{enumerate}[label=(\roman*)]
+\item\label{it:blk-valid} every group is valid at $P$;
+\item\label{it:blk-part} the sets $U(\gamma)$ of the groups partition $\bigcup_xW_x$;
+\item\label{it:blk-links} every link of a variable group is a block edge;
+\item\label{it:blk-charge} the charges satisfy
+  \[
+    \sum_\gamma\chg(\gamma)\le\sum_x\eff(r_x)=\sum_x\beta(r_x)-\frac p9,
+  \]
+  where $p$ is the number of kids of type (P);
+\item\label{it:blk-allA} if every kid has type (A), every group is fixed.
+\end{enumerate}
+The auxiliary names of the variable groups are distinct, differ from their incidence names, and
+are names of the kids' networks or fresh names of the block; the auxiliary vertices of every
+variable group $\gamma$ are named after vertices of $U(\gamma)$; and if the constants and
+incidence coefficients of the kids' networks are multiples of $\frac13$, so are those of the
+variable groups. Finally, measure a list of results or of groups by its encoding length plus
+sixteen times the encoding lengths of the attachment lists of its networks. On every input, valid
+or not, whose kids' networks have constants and incidence coefficients in $\frac13\Z$ and
+auxiliary vertices named after vertices of the kids' pieces, the measure of the output exceeds
+that of the kids' results by at most a polynomial in the encoding length of the rest of the
+input: the host, the parent, the block edges, the tag and the vertex sets of the kids.
+\end{lemma}
+
+The rest of this section proves \cref{lem:block}. We fix a block input and write $Q=Q_b$, with
+the parent as vertex $\rho$; $s$ and $p$ are the numbers of kids of type (S) and (P). The
+algorithm grows \emph{ears} in a subdivision of $Q$, starting from the parent, in two stages. The
+first stage reaches every kid of type (S) with block edges of both of its sides, using at most one
+ear per such kid. The second reaches every kid of type (P), using at most a third of an ear per such
+kid plus one ear per such kid that ends up with exactly a compatible pair of reached edges. The
+reached kids are glued along the reached edges into one variable group; the kids that are not
+reached all have type (A), and they are hung on the reached members by a forest and contribute
+their closed solutions. The kids of type (A) cost their block what their budget allows; every kid
+of type (S) or (P) saves at least $\frac23$ or $\frac29$ against its effective budget, and every
+ear costs $\frac23$. The counting of the second stage, which charges the ears to the savings,
+is where the $\frac19$ per kid of type (P) is earned.
+
+\subsection{Ears}\label{sec:blk-ears}
+
+The \emph{subdivision} $S$ of $Q$ has a \emph{member node} for every member and an \emph{edge
+node} for every block edge, and joins every edge node to the member nodes of its two ends. We use
+the same letters for members and block edges and their nodes. Every edge node has exactly two
+neighbors, since $Q$ is loopless. A set $X$ of nodes is \emph{$2$-connected} if $S[X]$ is
+connected and $S[X]-x$ is connected for every $x\in X$. The edges at a member $w$ are its edge
+nodes; for a kid $x$ they correspond to the incidences of $r_x$, by \cref{def:blk-blockin}(ii).
+
+\begin{lemma}\label{lem:blk-sq}
+If $Q$ has at least two edges or at least three vertices, the node set of $S$ is
+$2$-connected. Otherwise $Q$ has one kid with one incidence, and this kid has type (A).
+\end{lemma}
+
+\begin{proof}
+$Q$ has at least two vertices, as the list of kids is nonempty, and it is connected, so $S$ is
+connected. Deleting a member node $v$: if $Q$ has at least three vertices, $Q-v$ is connected and
+every edge node at $v$ keeps its other end; if $Q$ has two vertices, $S-v$ is a star. Deleting
+an edge node $e$: if $Q$ has at least three vertices, $Q-e$ is connected, since an edge whose
+deletion disconnects a nonseparable multigraph with at least three vertices would make one of its
+ends a cut vertex; if $Q$ has two vertices and at least two edges, $Q-e$ is connected too. In both
+cases the other edge nodes keep their ends. Finally, if $Q$ has two vertices and one edge, the
+only kid has one incidence, while results of types (S) and (P) have at least two.
+\end{proof}
+
+A \emph{reached set} is a $2$-connected set $R$ of nodes that contains $\rho$ and is
+\emph{closed}: with every edge node it contains both of its ends. The set $\{\rho\}$ is reached.
+A member, or block edge, is \emph{reached} if its node is in $R$.
+
+\begin{definition}[Ears]\label{def:blk-ear}
+An \emph{ear} relative to a reached set $R$ is a walk $a,I,b$ in $S$ with $a,b\in R$ and a
+nonempty sequence $I$, the \emph{interior}, of distinct nodes outside $R$, such that $a\ne b$,
+or $R=\{\rho\}$, $a=b=\rho$ and $I$ has at least three nodes. Adding the ear means replacing $R$
+by $R\cup I$.
+\end{definition}
+
+\begin{lemma}\label{lem:blk-ear}
+Let $a,I,b$ be an ear relative to a reached set $R$. Then $a$ and $b$ are member nodes, $R\cup I$
+is a reached set, and $I$ contains exactly one more edge node than member nodes. Hence, if $R$
+arises from $\{\rho\}$ by adding $r$ ears and contains $m+1$ member nodes, it contains exactly
+$m+r$ edge nodes.
+\end{lemma}
+
+\begin{proof}
+If $a$ were an edge node, its neighbor on the ear, the first node of $I$, would be one of its
+ends, hence in $R$ by closedness. So $a$, and likewise $b$, is a member node. Every node of $I$
+has its two neighbors on the ear among its own neighbors in $S$, and they are distinct, because
+$I$ consists of distinct nodes outside $R$ and $|I|\ge3$ when $a=b$. So an edge node of $I$ has
+both ends in $R\cup I$, and $R\cup I$ is closed. It is $2$-connected by the usual ear argument:
+$S[R\cup I]$ is connected, and after deleting a node $x$, the rest of $R$ is connected, while the
+rest of the ear is one or two walks each of which ends in $R\setminus\{x\}$ (if $x=\rho=a=b$,
+then $R=\{\rho\}$ and the rest of the ear is a single walk). Since member and edge nodes alternate
+along the ear and $a,b$ are member nodes, $I$ begins and ends with an edge node and has one more
+edge node than member nodes. The count follows by induction.
+\end{proof}
+
+\paragraph{Routing.} The algorithm finds ears with the algorithm of \cref{thm:paths} for two
+disjoint paths. The \emph{targets} of a reached set $R$ are $T(R)=R$ if $R\ne\{\rho\}$, and
+$T(\{\rho\})=\{\rho\}$ together with the edge nodes at $\rho$. \emph{Routing} a walk $c$ inside a
+node set $X$ to $T$ asks for two vertex-disjoint paths in $S[X]$ from the first and the last node
+of $c$ to $T$, cuts each path at its first node in $T$, and returns the first path reversed,
+followed by $c$, followed by the second path. If $T=T(\{\rho\})$ and the result does not start
+or end at $\rho$, it is closed through $\rho$ at that end.
+
+Two nodes $a,b$ of $X$ are \emph{blocked} (in $X$, for $T$) if some single node lies on every
+path of $S[X]$ from $a$ or $b$ to $T$. By \cref{thm:paths}\ref{it:prelim-paths-menger}, two
+distinct nodes $a,b$ that are not blocked have two disjoint paths to $T$, one from each, and then
+the routing of any walk from $a$ to $b$ succeeds.
+
+\begin{lemma}\label{lem:blk-blocked}
+Let $Y\subseteq X$ be a set of nodes each of which has a path in $S[X]$ to $T$. Then being
+blocked is an equivalence relation on $Y$.
+\end{lemma}
+
+\begin{proof}
+Reflexivity and symmetry are clear. Let $a,b$ be blocked by $y_1$ and $b,c$ by $y_2$, and let
+$\pi$ be a path from $b$ to $T$, so that $y_1$ and $y_2$ lie on $\pi$. By symmetry we may assume
+that $y_1$ comes no later than $y_2$ along $\pi$; we show that $y_2$ blocks $a$ and $c$. A path
+from $c$ to $T$ contains $y_2$. Let $\sigma$ be a path from $a$ to $T$; it contains $y_1$. Let
+$x$ be the first node of $\pi$ that lies on $\sigma$ at or after $y_1$; it comes no later than
+$y_1$ on $\pi$. Following $\pi$ from $b$ to $x$ and then $\sigma$ from $x$ gives a path from $b$
+to $T$, which contains $y_2$. If $y_2$ is not on $\sigma$, it lies on $\pi$ before $x$, hence
+no later than $y_1$, so $y_2=y_1$, which is on $\sigma$. So $y_2\in\sigma$.
+\end{proof}
+
+\begin{lemma}[Turning at a kid]\label{lem:blk-turn}
+Assume that $S$ is $2$-connected. Let $R$ be a reached set, $w$ an unreached kid, and $\mathcal P$
+a set of pairs of distinct edges at $w$ such that the graph on the edges at $w$ with edge set
+$\mathcal P$ is connected. Then for some pair $\{e,e'\}\in\mathcal P$ the routing of $e,w,e'$
+inside $S-w$ to $T(R)$ succeeds, and it returns an ear relative to $R$ that contains $e,w,e'$ as
+consecutive nodes. The algorithm tries the pairs in order and takes the first that succeeds.
+\end{lemma}
+
+\begin{proof}
+Let $X=V(S)\setminus\{w\}$ and $T=T(R)$. Then $w\notin T$, $T$ has at least two nodes (if
+$R\ne\{\rho\}$, then $R$ has a node other than $\rho$; otherwise $\rho$ has an edge node), and
+$S-w$ is connected, so every edge node at $w$ has a path in $S-w$ to $T$. No single node $y$
+separates the set $Y$ of edge nodes at $w$ from $T$ in $S-w$: every path of $S$ from $w$ to $T$
+starts with an edge of $Y$, so $y$ would separate $w$ from $T\setminus\{y\}\ne\emptyset$ in $S-y$,
+while $S-y$ is connected. By \cref{thm:paths}\ref{it:prelim-paths-menger} there are two disjoint
+paths from $Y$ to $T$ in $S-w$, from distinct nodes $e_1,e_2\in Y$, so $e_1$ and $e_2$ are not
+blocked. If every pair of $\mathcal P$ were blocked, then by \cref{lem:blk-blocked} and the
+connectivity of $\mathcal P$, all of $Y$ would be blocked with each other, $e_1$ and $e_2$
+included. So some pair $\{e,e'\}\in\mathcal P$ is not blocked, and its routing succeeds.
+
+Whenever the routing of $e,w,e'$ succeeds, the two paths are disjoint, avoid $w$, and meet $T$
+only at their last nodes. A node of $R$ lies in $T$, so the result is a walk whose interior avoids
+$R$ and consists of distinct nodes, from a node of $R$ to a node of $R$. If $R\ne\{\rho\}$, its ends
+are distinct. If $R=\{\rho\}$, at most one path ends at $\rho$, and a path ending at an edge
+node at $\rho$ is closed through $\rho$; the result is a closed walk through $\rho$ whose
+interior contains the three nodes $e,w,e'$.
+\end{proof}
+
+\begin{lemma}[Extending back]\label{lem:blk-extend}
+Let $R'\subseteq R$ be reached sets with $R\ne\{\rho\}$ and let $E$ be an ear relative to $R$.
+Orient $E$ so that it does not end at $\rho$. Then the routing of $E$ inside $R$ to $T(R')$
+succeeds and returns an ear $E'$ relative to $R'$ that contains $E$ as a consecutive part and
+whose interior contains every node of $E$ outside $R'$.
+\end{lemma}
+
+\begin{proof}
+The ends $a\ne b$ of $E$ lie in $R$, and $T(R')\cap R$ has at least two nodes: if
+$R'=\{\rho\}$, the node $\rho$ has a neighbor in the connected set $R\ne\{\rho\}$, an edge node
+at $\rho$. For a node $y$, $S[R]-y$ is connected and contains one of $a,b$ and a node of
+$T(R')\cap R$ other than $y$; so no single node separates $\{a,b\}$ from $T(R')$ in $S[R]$, and by
+\cref{thm:paths}\ref{it:prelim-paths-menger} there are two disjoint paths from $a$ and $b$ to
+$T(R')$ inside $R$. The routing succeeds. The interior of $E$ lies outside $R$, the two paths lie
+inside $R$, are disjoint, and meet $T(R')\supseteq R'$ only at their last nodes. An end of $E$
+outside $R'$ is not in $T(R')$, because $T(R')\setminus R'$ consists of edge nodes while the ends
+of $E$ are member nodes; so its path is nontrivial and the end becomes interior. Hence the result
+is an ear relative to $R'$, as in the proof of \cref{lem:blk-turn}. If $R'=\{\rho\}$, the
+orientation puts an end equal to $\rho$ first, so that it is not duplicated when the walk is
+closed through $\rho$, and the interior contains the interior of $E$, the end of $E$ other than
+$\rho$, and the edge node at which the path from that end stops.
+\end{proof}
+
+\begin{lemma}[Completing at a kid]\label{lem:blk-complete}
+Assume that $S$ is $2$-connected. Let $R$ be a reached set, $v\ne\rho$ a reached kid, $e$ an
+unreached edge at $v$, and $u$ its other end. Then the routing of $v,e,u$ inside $S-e$ to $R$
+succeeds and returns an ear relative to $R$ that starts with $v,e$.
+\end{lemma}
+
+\begin{proof}
+The path from $v\in R$ is the single node $v$, so the routing amounts to a path from $u$ to $R$
+in $S-e-v$. Such a path exists: $S-v$ is connected and contains $u$ and $\rho\in R$, and a path
+of $S-v$ from $u$ cannot use $e$, whose only other neighbor is $v$. The result is $v,e$ followed
+by this path; its interior consists of $e$ and the nodes of the path before $R$, and its ends are
+$v$ and a node of $R$ other than $v$.
+\end{proof}
+
+\subsection{The two stages}\label{sec:blk-stages}
+
+For a kid $x$ of type (S), let $A_x$ and $B_x$ be the edges at $x$ whose incidences have side
+$0$ and side $1$; both are nonempty and together they are all edges at $x$. For a kid $x$ of type
+(P), its compatible pairs are pairs of distinct edges at $x$, and they form a connected graph on
+the edges at $x$. A reached kid $x$ has at least two reached edges: its reached neighbors in $S$
+are edge nodes, and if there were only one, deleting it would separate $x$ from $\rho$ in the
+reached set.
+
+\paragraph{First stage.} Start with $R=\{\rho\}$ and go through the kids $x$ of type (S) in
+order. If $x$ is unreached, add the ear of \cref{lem:blk-turn} at $x$ with the pairs
+$A_x\times B_x$. If $x$ is reached but $A_x$ (or else $B_x$) has no reached edge, add the ear of
+\cref{lem:blk-complete} along the first edge of $A_x$ (or of $B_x$). Otherwise do nothing.
+
+\begin{lemma}\label{lem:blk-stage1}
+If $S$ is $2$-connected, the first stage adds at most $s$ ears and ends with a reached set in
+which every kid of type (S) is reached together with an edge of $A_x$ and an edge of $B_x$.
+\end{lemma}
+
+\begin{proof}
+The graph $A_x\times B_x$ is complete bipartite with both sides nonempty, hence connected, and
+the turn at $x$ uses an edge of each side. A reached kid has two reached edges; if all of them
+lie on one side, the completion adds an edge of the other. Each kid adds at most one ear, and
+reached sets only grow, so the property of a kid persists.
+\end{proof}
+
+\paragraph{Second stage.} Let $R_1$ be the reached set after the first stage. The \emph{class}
+of an ear $E$ is $\mathrm{cl}(E)=\min\{3,q\}$, where $q$ is the number of kids of type (P) in its
+interior. The second stage maintains a list $L=(E_1,\dots,E_\ell)$ of ears, each with a class
+and a \emph{mark}, a kid of type (P); we write $L_j$ for its first $j$ entries and $R(L_j)$ for
+$R_1$ together with the interiors of $E_1,\dots,E_j$. Let $E$ be an ear relative to $R(L)$, of
+class $c$, with ends $a$ and $b$. The \emph{tests} are:
+\begin{enumerate}[label=(T\arabic*)]
+\item\label{it:blk-t1} some ear of $L$ has class less than $c$; it \emph{fires} at the first
+  such ear;
+\item\label{it:blk-t2} $c\le2$ and some ear of $L$ of class $c$ has its mark at $a$ or $b$; it
+  fires at the first such ear;
+\item\label{it:blk-t3} $c=1$ and both $a$ and $b$ are marks of ears of $L$ of class $2$; it
+  fires at the first ear of class $2$ whose mark is $a$ or $b$.
+\end{enumerate}
+If a test fires at $E_{j+1}$, the algorithm discards $E_{j+1},\dots,E_\ell$, replacing $L$ by
+$L_j$, and replaces $E$ by its extension back to $R(L_j)$ (\cref{lem:blk-extend} with
+$R'=R(L_j)$ and $R=R(L)$; here $L\ne\emptyset$, so $R(L)\ne\{\rho\}$). \emph{Settling} $E$
+applies the first test that applies, as long as one does. The second stage starts with the empty
+list and, as long as some kid of type (P) is unreached, takes the first such kid $w$, turns at $w$
+through its compatible pairs (\cref{lem:blk-turn}), settles the ear, and appends it with its
+class and the mark $w$.
+
+Call $L$ \emph{good} if every $E_i$ satisfies, with respect to $L_{i-1}$:
+\begin{enumerate}[label=(G\arabic*)]
+\item\label{it:blk-g1} $E_i$ is an ear relative to $R(L_{i-1})$, and $1\le\mathrm{cl}(E_i)\le
+  \mathrm{cl}(E_k)$ for every $k<i$;
+\item\label{it:blk-g2} its mark $w$ is in its interior, and $E_i$ contains $e,w,e'$ as
+  consecutive nodes for a compatible pair $\{e,e'\}$ of $w$;
+\item\label{it:blk-g3} if some $E_k$, $k<i$, of class at most $2$ has its mark at an end of
+  $E_i$, then $\mathrm{cl}(E_k)=2$ and $\mathrm{cl}(E_i)=1$;
+\item\label{it:blk-g4} if $\mathrm{cl}(E_i)=1$, the ends of $E_i$ are not both marks of earlier
+  ears of class $2$.
+\end{enumerate}
+The interiors of the ears of $L$ are disjoint and outside $R_1$, so the marks are distinct.
+
+\begin{lemma}[Settling]\label{lem:blk-settle}
+Assume that $S$ is $2$-connected. Let $L$ be good, $w$ an unreached kid of type (P), and $E$ an
+ear relative to $R(L)$ that contains $e,w,e'$ consecutively for a compatible pair $\{e,e'\}$ of
+$w$. Settling $E$ stops after at most $\ell=|L|$ firings, with a prefix $L'$ of $L$ and an ear
+$E'$ relative to $R(L')$ such that $L'$ followed by $E'$ with mark $w$ is good, and the class of
+$E'$ is larger than the class of every discarded ear.
+\end{lemma}
+
+\begin{proof}
+Every firing shortens the list, so there are at most $\ell$ of them, and each extension exists
+by \cref{lem:blk-extend}. Every extension contains the previous ear, hence the nodes $e,w,e'$,
+and its interior contains every node of the previous ear outside the new reached set. So the
+interior always contains $w$, which is unreached, and the class never decreases and is at least
+$1$. When no test applies, \ref{it:blk-g1} holds because \ref{it:blk-t1} does not apply,
+\ref{it:blk-g2} by the above, \ref{it:blk-g4} because \ref{it:blk-t3} does not apply, and
+\ref{it:blk-g3} because an earlier ear $E_k$ of class at most $2$ with its mark at an end has
+class at least $c=\mathrm{cl}(E')$ by \ref{it:blk-g1}, and class exactly $c\le2$ is excluded
+since \ref{it:blk-t2} does not apply.
+
+Consider one firing at $E_{j+1}$ on an ear $E$ of class $c$; we show that the extension has a
+class larger than that of every discarded ear, which suffices since classes do not decrease. If
+\ref{it:blk-t1} fires, the discarded ears have class less than $c$, as classes are nonincreasing
+along $L$. If \ref{it:blk-t2} fires, the discarded ears have class at most $c$, and the end of
+$E$ that is the mark of $E_{j+1}$ lies in the interior of $E_{j+1}$, hence outside $R(L_j)$; it
+joins the interior of the extension, together with the $c$ kids of type (P) of the interior of
+$E$, so the extension has class at least $c+1$. If \ref{it:blk-t3} fires, both ends of $E$ are
+marks of ears among $E_{j+1},\dots,E_\ell$, so both join the interior of the extension, whose
+class is then $3$, while the discarded ears have class at most $2$.
+\end{proof}
+
+\begin{lemma}[Second stage]\label{lem:blk-stage2}
+If $S$ is $2$-connected, the second stage ends after at most $(p+1)^3-1$ rounds with a good list
+and with every kid of type (P) reached.
+\end{lemma}
+
+\begin{proof}
+Each round appends a settled ear, and the list stays good by \cref{lem:blk-turn} and
+\cref{lem:blk-settle}. In a good list the interiors are disjoint and each contains a kid of
+type (P), so the list has at most $p$ ears. Let $\phi(L)=\sum_{E\in L}(p+1)^{\mathrm{cl}(E)-1}$.
+Then $\phi(L)\le p(p+1)^2<(p+1)^3$. A round that keeps a prefix $L'$ and appends an ear of class
+$c$ changes $\phi$ by $(p+1)^{c-1}$ minus the contribution of the discarded ears; these are at most
+$p$ ears of class at most $c-1$, so they contribute at most $p(p+1)^{c-2}<(p+1)^{c-1}$ (and nothing
+if $c=1$). So $\phi$ increases in every round, and there are fewer than $(p+1)^3$ rounds. The
+stage ends only when every kid of type (P) is reached.
+\end{proof}
+
+The ears appended later can only destroy what an ear of class $1$ or $2$ gains through its mark,
+and the tests limit this. Call an ear $E$ of a good list $L$ a \emph{survivor} if it has class at
+most $2$ and its mark is not an end of any ear of $L$. Let $t$ be the number of kids $w$ of type
+(P) whose reached edges are exactly the two edges of a compatible pair of $w$.
+
+\begin{lemma}[Counting the ears]\label{lem:blk-count}
+Let $L$ be a good list, with $\sigma$ survivors, $\sigma_2$ of them of class $2$, and let $t$ be
+taken with respect to $R(L)$. Then
+\[
+  3|L|+2\sigma_2\le\sum_{E\in L}\mathrm{cl}(E)+3\sigma,\qquad\sum_{E\in L}\mathrm{cl}(E)\le p,
+  \qquad\sigma\le t,
+\]
+and hence $3|L|\le p+3t$.
+\end{lemma}
+
+\begin{proof}
+The first inequality holds for the empty list; we show that it is preserved when an ear $E$ of
+class $c$ is appended to a good list. The mark of $E$ lies in its interior, which is outside the
+reached set before $E$, so it is an end of no ear; thus $E$ is a survivor if $c\le2$. An earlier
+survivor stops being one exactly when its mark is an end of $E$; by \ref{it:blk-g3} this
+happens only if $c=1$ and the survivor has class $2$, and by \ref{it:blk-g4} and the
+distinctness of marks for at most one survivor. If $c=3$, the left side grows by $3$ and so does
+the right side. If $c=2$, the left side grows by $3+2$, and the right side by $2+3$. If $c=1$ and
+$\kappa\le1$ survivors of class $2$ are lost, the left side grows by $3-2\kappa$ and the right
+side by $1+3(1-\kappa)$, which is at least as much.
+
+The second inequality holds since the interiors are disjoint and each class is at most the
+number of kids of type (P) in the interior. For the third, the marks of survivors are distinct
+kids of type (P); let $E$ be a survivor with mark $w$, which by \ref{it:blk-g2} lies in its
+interior between the two edges $e,e'$ of a compatible pair. Let $f$ be a reached edge at $w$. It
+is not in $R_1$, which is closed and does not contain $w$, so it lies in the interior of some ear
+$E_k$ of $L$, where its two neighbors are its ends; so $w$ lies on $E_k$. As $w$ is in the
+interior of $E$ and is an end of no ear, $E_k=E$, and $f$ is a neighbor of $w$ on $E$, which
+occurs only once on $E$; so $f\in\{e,e'\}$. Hence $w$ is counted in $t$.
+\end{proof}
+
+\begin{lemma}[The reached set]\label{lem:blk-reach}
+If $S$ is $2$-connected or $s=p=0$, the two stages produce a reached set $R$ by adding $r$ ears
+to $\{\rho\}$, such that every kid of type (S) is reached with an edge of each of its sides,
+every kid of type (P) is reached, and
+\[ 3r\le3s+p+3t. \]
+If $R$ has $m$ reached kids, it has $m+r$ reached edges. If $s=p=0$, then $R=\{\rho\}$ and
+$r=0$.
+\end{lemma}
+
+\begin{proof}
+If $s=p=0$, neither stage adds an ear. Otherwise $S$ is $2$-connected, and the claims follow from
+\cref{lem:blk-stage1,lem:blk-stage2,lem:blk-count,lem:blk-ear}, with at most $s$ ears in the first
+stage and $|L|$ in the second.
+\end{proof}
+
+By \cref{lem:blk-sq}, the hypothesis of \cref{lem:blk-reach} always holds: if $S$ is not
+$2$-connected, the only kid has type (A).
+
+\subsection{The groups}\label{sec:blk-groups}
+
+Let $R$ be the reached set of \cref{lem:blk-reach}, $K$ the set of reached kids, $m=|K|$, and
+$E_R$ the set of reached edges. Every reached edge joins two reached members.
+
+\paragraph{The spanning tree and the forest.} As $R$ is $2$-connected, $S[R]-\rho$ is connected,
+so the reached edges between reached kids connect $K$; let $T_R$ be a spanning tree of $K$ made
+of such edges, with $m-1$ edges if $m\ge1$. The \emph{forest} is grown from the reached members:
+as long as some kid is not in it, add an unreached kid $y$ together with a block edge $f_y$ from
+$y$ to a member already in the forest. Since $Q$ is connected, every unreached kid is added. Each
+unreached kid $y$ has an \emph{anchor}, the reached member at the root of its tree, and if the
+anchor is the parent, the \emph{top} of $y$ is the kid of its tree whose edge goes to the parent.
+By \cref{lem:blk-reach}, every unreached kid has type (A).
+
+\paragraph{The parts.} For a reached kid $x$, let $Y_x$ be the set of unreached kids anchored at
+$x$, $F_x=\sum_{y\in Y_x}(Z(r_y)+2f_y)$, and $W'_x=W_x\cup\bigcup_{y\in Y_x}W_y$. Call $x$
+\emph{marked} if it has type (P) and its reached edges are exactly the two edges of a compatible
+pair. The \emph{part} $N'_x$ is obtained from $N=N(r_x)$ as follows.
+\begin{enumerate}[label=(\alph*)]
+\item Keep the incidences along reached edges and delete the others; delete their names from every
+  clause and XOR term of the rules, which amounts to evaluating the rules with their bits set to
+  $0$.
+\item If $x$ is marked, lower the coefficient of its first kept incidence by $1$, to $-1$.
+\item Add $|F_x|$ to the constant and a rule with an empty guard that adds $F_x$.
+\end{enumerate}
+The auxiliary multigraph and the auxiliary edges do not change. Let $\mathrm{sl}_x$, the
+\emph{slack} of $x$, be $0$ for type (A), $\frac23$ for type (S), and $\frac29$ or $\frac29+\frac23$
+for type (P), according to whether $x$ is unmarked or marked.
+
+\begin{lemma}[Parts]\label{lem:blk-part}
+For every reached kid $x$: $N'_x$ is sound on $W'_x$, its incidences are valid for $W'_x$, the
+multigraph $H(N'_x)$ is connected and $\bar H(N'_x)$ has no bridges, and
+\[
+  \val(N'_x)-|F_x|+\tfrac43+\mathrm{sl}_x\le\eff(r_x),
+\]
+with equality if $x$ has type (S) or (P).
+\end{lemma}
+
+\begin{proof}
+\emph{Soundness.} Let $y$ be an even selection of $N'_x$, and let $\bar y$ agree with $y$ except
+that it is $0$ on the deleted incidences. Deleted incidences are not selected, so $\bar y$ is even
+for $N$, and $R_{N'_x}(y)=R_N(\bar y)+F_x$. The multiset $F_x$ is inside $W'_x$, as the forest
+edge $f_y$ joins $V_y$ to the actual vertices of a member of the tree of $y$ or of $x$; it connects
+every $W_y$, $y\in Y_x$, to the member above it; and it is even at every vertex, since each
+$Z(r_y)$ is even on $W_y$ and inside it. With the soundness of $N$ on $W_x$, $R_{N'_x}(y)$ is a
+multiset inside $W'_x$ that connects $W'_x$, and a vertex of $W'_x$ is odd in it exactly when it
+is a vertex of $W_x$ at which an odd number of kept incidences are selected. For the size,
+$|R_N(\bar y)|\le\cost_N(\bar y)$, and $\cost_{N'_x}(y)=\cost_N(\bar y)+|F_x|$ unless $x$ is
+marked and its first kept incidence $j$ is selected, in which case it is one less. Then the
+single auxiliary vertex of $N$ forces the other kept incidence $j'$ to be selected, and
+$\{j,j'\}$ is a compatible pair; so $\bar y$ selects exactly $j$ and $j'$ among the incidences,
+and $|R_N(\bar y)|\le c_0(N)-1=\cost_N(\bar y)-1$ by \cref{def:blk-result}(P). The kept incidences
+run along reached edges from $V_x$ to reached members other than $x$, hence out of $W'_x$.
+
+\emph{Bridges.} $H(N)$ is connected: it is bridgeless for type (A), a single edge for type (S)
+and a single vertex for type (P). As $x$ has at least two reached edges, it keeps at least two
+incidences, so the new vertex $z$ of the closure has degree at least two, and every closure edge
+$a_jz$ lies on a cycle through another closure edge and a path of $H(N)$. An auxiliary edge lies
+on a cycle of $H(N)$ for type (A); for type (S), both sides have a reached edge
+(\cref{lem:blk-reach}), so both ends of the auxiliary edge are attachments of kept incidences,
+and the edge lies on a triangle through $z$; type (P) has no auxiliary edge.
+
+\emph{Value.} Deleting incidences of nonnegative coefficients does not increase the value, so
+$\val(N'_x)-|F_x|\le\val(N)-\frac23[x\text{ marked}]$, with equality for types (S) and (P), whose
+incidence coefficients are $0$. For type (A), $\val(N)+\frac43\le\beta(r_x)=\eff(r_x)$. For type
+(S), $\val(N)=c_0(N)-\frac23$ and $c_0(N)-\frac23+\frac43+\frac23=\beta(r_x)$. For type (P),
+$\val(N)=c_0(N)$ and $c_0(N)+\frac43+\frac29=c_0(N)+\frac53-\frac19=\eff(r_x)$; a marked kid loses
+$\frac23$ in value and gains $\frac23$ in slack.
+\end{proof}
+
+\paragraph{The variable group.} If $K\ne\emptyset$, glue the parts $N'_x$, $x\in K$, with their
+pieces $W'_x$ by the standard gluing of \cref{def:blk-glue}, with $\mathcal G$ the set of
+reached edges between two reached kids and the reserved edges $\mathcal S=T_R$. The result
+$N^\star$, with $U^\star=\bigcup_{x\in K}W'_x$, is the network of the \emph{variable group}
+$\gamma^\star$. Its links are the
+kept incidences along reached edges at the parent.
+
+\begin{lemma}[The variable group]\label{lem:blk-var}
+If $K\ne\emptyset$, the gluing is well defined, $\gamma^\star$ is a valid variable group at $P$
+whose links are block edges, and
+\[
+  \val(N^\star)=\sum_{x\in K}\val(N'_x)+\tfrac23\bigl(|\mathcal G|+m-1\bigr).
+\]
+\end{lemma}
+
+\begin{proof}
+The pieces $W'_x$ are disjoint, the auxiliary multigraphs are disjoint, and the names are
+distinct, by \cref{def:blk-blockin}. A reached edge between two reached kids carries the kept
+incidences of both. Every other host edge carries at most one kept incidence: the incidences of a
+kid lie on distinct host edges, and a host edge with kept incidences of two parts joins their
+ports, so it is a reached edge between two reached kids. The reserved edges
+connect the parts, so $N^\star$ is sound on $U^\star$ by \cref{lem:blk-glue}(c), with the stated
+value. The links are the kept incidences along reached edges between a reached kid and the
+parent: they are block edges from $U^\star$ to $P$, valid for $U^\star$, and there is at least
+one, since $\rho$ has a neighbor in the connected set $R\ne\{\rho\}$.
+
+$H(N^\star)$ is connected, since every $H(N'_x)$ is and the glued edges connect $K$. Its closure
+$\bar H(N^\star)$ is bridgeless by \cref{lem:blk-gluebridge}: the closures of the parts have no
+bridges by \cref{lem:blk-part}, $\bar H(N^\star)$ is connected, and for every $x\in K$, two
+vertices of $\bar H(N^\star)$ outside $H(N'_x)$ are joined avoiding it. For the last point, map a
+path of $S[R]-x$ to $\bar H(N^\star)$: a reached kid $x'\ne x$ to the connected multigraph
+$H(N'_{x'})$, the parent to the new vertex $z$, an edge between two reached kids to its glued
+auxiliary edge, and an edge between a reached kid and the parent to the closure edge of its link.
+Since $S[R]-x$ is connected, this joins any two vertices outside $H(N'_x)$.
+\end{proof}
+
+\paragraph{The fixed groups.} For every top $t$, let $Y_t$ be the set of unreached kids with top
+$t$, $U_t=\bigcup_{y\in Y_t}W_y$ and $\mathrm{fix}_t=\sum_{y\in Y_t}(Z(r_y)+2f_y)$.
+
+\begin{lemma}[Fixed groups]\label{lem:blk-fix}
+For every top $t$, $(U_t,\mathrm{fix}_t)$ is a valid fixed group at $P$ of charge
+$\sum_{y\in Y_t}(|Z(r_y)|+2)$.
+\end{lemma}
+
+\begin{proof}
+Each $Z(r_y)$ is inside $W_y$, connects it and is even there. The forest edge $f_y$ joins $V_y$
+to the actual vertices of the next member towards the parent, which is in $Y_t$ or, for $y=t$,
+the parent; so every edge has an end in $U_t$ and both ends in $U_t\cup P$, the multiset connects
+$U_t$, is even everywhere, and $f_t$ has an end in $P$.
+\end{proof}
+
+\subsection{The charges}\label{sec:blk-charge}
+
+\begin{proof}[Proof of \cref{lem:block}]
+The algorithm computes $Q$ and $S$, runs the two stages, and returns the variable group if
+$K\ne\emptyset$ together with the fixed groups of all tops. The groups are valid by
+\cref{lem:blk-var,lem:blk-fix}, which is \ref{it:blk-valid}; their sets partition the pieces,
+since every kid is reached, anchored at a reached kid, or anchored at the parent with a unique
+top, which is \ref{it:blk-part}; and the links are block edges, which is \ref{it:blk-links}. If
+every kid has type (A), then $s=p=0$, no ear is added, $K=\emptyset$, and all groups are fixed,
+which is \ref{it:blk-allA}. The variable group uses as auxiliary names the names of the kids'
+auxiliary edges and the names of the glued edges, which are incidence names of the kids, and its
+links are not glued. Its auxiliary multigraph is the disjoint union of the multigraphs
+$H(N(r_x))$, $x\in K$, whose vertices are named after vertices of $W_x\subseteq U^\star$. Its
+constant is the sum of the constants of the kids' networks plus an integer, and its incidence
+coefficients are those of the kids' networks or $-1$; so they are multiples of $\frac13$ if those
+of the kids are.
+
+For \ref{it:blk-charge}, let $r$ be the number of ears, and let $\bar K$ be the set of unreached
+kids. Every unreached kid $y$ has type (A), so $|Z(r_y)|+2\le\beta(r_y)=\eff(r_y)$, and each
+$y\in\bar K$ contributes $|Z(r_y)|+2$ either to some $|F_x|$ or to a fixed group. If
+$K=\emptyset$, all groups are fixed and the total charge is
+$\sum_{y\in\bar K}(|Z(r_y)|+2)\le\sum_x\eff(r_x)$. Otherwise every reached edge either joins
+two reached kids or is a link, so by \cref{lem:blk-reach} the variable group has
+$\ell=m+r-|\mathcal G|$ links, and by \cref{lem:blk-var,lem:blk-part}
+\[
+  \chg(\gamma^\star)=\sum_{x\in K}\val(N'_x)+\tfrac23\bigl(|\mathcal G|+m-1+\ell+1\bigr)
+  \le\sum_{x\in K}\Bigl(\eff(r_x)-\tfrac43-\mathrm{sl}_x+|F_x|\Bigr)+\tfrac23(2m+r).
+\]
+Adding the fixed groups,
+\[
+  \sum_\gamma\chg(\gamma)\le\sum_x\eff(r_x)+\tfrac23r-\sum_{x\in K}\mathrm{sl}_x .
+\]
+Every kid of type (S) or (P) is reached, so $\sum_{x\in K}\mathrm{sl}_x=\frac23s+\frac29p+\frac23t$,
+where $t$ is the number of marked kids, which is the number $t$ of \cref{lem:blk-reach}. Hence
+\[
+  \sum_\gamma\chg(\gamma)\le\sum_x\eff(r_x)+\tfrac23(r-s-t)-\tfrac29p\le\sum_x\eff(r_x),
+\]
+because $3r\le3s+p+3t$. Finally $\sum_x\eff(r_x)=\sum_x\beta(r_x)-\frac p9$ by definition.
+\end{proof}
+
+The proof shows where the constants come from. In the total, every reached kid costs the value
+of its part plus $\frac43$, and every ear costs $\frac23$. A kid of type (S) has budget
+$c_0+\frac43$ and costs $(c_0-\frac23)+\frac43$, which leaves $\frac23$ for an ear. A kid of type
+(P) has budget $c_0+\frac53$ and costs $c_0+\frac43$; of the difference $\frac13$, $\frac19$
+remains in its effective budget and $\frac29$ pays for a third of an ear, and the part of a
+marked kid is $\frac23$ cheaper, which pays for a whole ear. The tests of the second stage,
+including \ref{it:blk-t3}, make the counting of \cref{lem:blk-count} work.
+
+\subsection{Running time and safeguards}\label{sec:blk-time}
+
+The block multigraph and its subdivision are computed directly. The first stage makes at most
+$s$ turns or completions; a turn tries the given pairs in order, each with one call to the
+algorithm of \cref{thm:paths}\ref{it:prelim-paths-alg} for $k=2$, and a completion or an
+extension makes one call. The algorithm bounds the second stage by $(p+1)^3+1$ rounds and each
+settling by $|L|+1$ steps; by \cref{lem:blk-settle,lem:blk-stage2} these bounds are never
+reached on block inputs. The tree, the forest, the parts
+and the gluing take polynomial time in the size of the input. The join algorithm is not used.
+
+Two safeguards make the running time polynomial on every input, not only on block inputs, and
+change nothing on block inputs. First, every path returned by the disjoint-paths algorithm is
+\emph{cleaned}: restricted to the nodes of the queried graph and the sources, with repetitions
+removed. A correct answer is unchanged by this, so the cleaned algorithm is again an algorithm
+for \cref{thm:paths}\ref{it:prelim-paths-alg}; and on every input every route has no repeated
+node and lies among the queried nodes and the sources, which bounds the length of every ear, and
+hence of all lists, by the size of $S$. Second, the algorithm first checks that the block edges
+are distinct and that in every kid's network the lists of names, coefficients and attachments
+have matching lengths and the incidence names are distinct, and returns no group otherwise; block
+inputs pass the check. When all kids have type (A), no ear is grown and no path is computed, and
+every group is fixed. Finally, the parts reuse the kids' networks, with names deleted from rules,
+and the gluing and the fixed groups add objects of size polynomial in the host and the block.
+Gluing writes the attachments of the two incidences along a glued edge into the auxiliary
+multigraph, one level of framing deeper than in the attachment lists; the weight sixteen on the
+attachment lists in the measure of \cref{lem:block} pays for this, and constants in $\frac13\Z$
+keep the sums of constants short. This gives the additive bound of \cref{lem:block}, which is
+what keeps the sizes polynomial along the tree of blocks (\cref{sec:mass1-time}).

@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      # Lake's cache of the cslib-frontier outputs that the build downloads.
+      LAKE_CACHE_DIR: ${{ github.workspace }}/.lake/cache
+      # What runs keep for later runs: that cache and the outputs compiled here, which are ours and
+      # CSLib's (Mathlib's are downloaded by `scripts/get-cache.sh`).
+      KEPT_OUTPUTS: |
+        .lake/cache
+        .lake/build
+        .lake/packages/cslib/.lake/build
+    steps:
+      - uses: actions/checkout@v7
+
+      # Only installs Lean: the caches and the build are the explicit steps below.
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          use-mathlib-cache: false
+          use-github-cache: false
+          build: false
+
+      - name: Download Mathlib and cslib-frontier caches
+        run: scripts/get-cache.sh
+
+      # The outputs kept by the latest run with the same toolchain and dependencies, so that only
+      # what changed since is built. After the step above, which clones the packages.
+      - name: Restore outputs of earlier runs
+        id: restore
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ${{ env.KEPT_OUTPUTS }}
+          key: outputs-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.sha }}
+          restore-keys: outputs-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+
+      - name: Build
+        run: lake build
+
+      # Before the checks, so that a failing check doesn't discard the build. Pull requests only
+      # read what runs on branches kept, since what they keep is visible only to themselves.
+      - name: Keep outputs for later runs
+        if: github.event_name != 'pull_request' && steps.restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: ${{ env.KEPT_OUTPUTS }}
+          key: ${{ steps.restore.outputs.cache-primary-key }}
+
+      # Unsandboxed, same as running it locally on macOS.
+      - name: Check the Solution against the Challenge
+        run: lake comparator --inadvisably-no-sandbox --config comparator.json

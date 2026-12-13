@@ -1,0 +1,886 @@
+\section{Rounding a cover}\label{sec:mass1}
+
+This section and \cref{sec:mass2} prove the rounding theorem. It turns a cover of a reduced
+graph, either the walk cover of \cref{prop:walkcover} or the cycle cover of \cref{lem:cyclecover},
+into a multiset of edges of $G$ whose support connects $V(G)$ and whose size is $4/3$ of the length
+of the cover, up to a correction for the defects, minus a saving. The saving is $(L-n)/270$ in
+the walk case and $p/54$ for the $p$ pentagons in the cycle case.
+
+\begin{theorem}[Rounding a cover]\label{thm:rounding}
+There is a deterministic algorithm, polynomial on every input, that receives a bit telling the
+walk case from the cycle case, a graph $G$ and a cover $\mathcal C$ of $G$, and outputs a
+multiset $F$ of edges of $G$ with the following properties. Let $K\ge30$, let $G$ be reduced with
+parameter $K$ (\cref{def:reduced}), and let $\mathcal C$ have total length $L$ and $h$ defects.
+\begin{enumerate}[label=(\alph*)]
+\item If the bit is the walk case and $\mathcal C$ is a cover of the walk case, then the support of
+  $F$ connects $V(G)$, $|\odd(F)|\le16h$, and
+  \[|F|\le\tfrac43L+37h-\tfrac{L-n}{270}.\]
+\item If the bit is the cycle case and $\mathcal C$ is a cover of the cycle case with $p$
+  nonexceptional units of length five, then the support of $F$ connects $V(G)$,
+  $|\odd(F)|\le16h$, and
+  \[|F|\le\tfrac43L+37h-\tfrac{p}{54}.\]
+\end{enumerate}
+\end{theorem}
+
+Since the support of $F$ connects $V(G)$, $\price(F)=|F|$.
+
+\paragraph{Plan.} The units of the cover are contracted, and the quotient is cut into blocks along a
+rooted tree (\cref{lem:blocktree}). Each nonroot unit $u$, together with everything below it, forms
+a \emph{piece} $W_u$, summarized by a \emph{result}: a parity network of one of the three types of
+\cref{sec:blk}. The algorithm passes once over the blocks, children first. At a block it rounds the
+kids' results into groups attached to the parent unit (\cref{lem:block}); at a unit it closes the
+walk of the unit with the groups waiting there and produces the unit's result, chosen from a short
+menu (\cref{sec:mass1-menu}). The root is closed by a single even multiset. The analysis gives each
+unit a share of the saving and proves, by induction up the tree, that the effective budget of every
+result stays below $4/3$ of the length below it, plus a surcharge per exceptional unit, minus the
+shares below it (\cref{thm:mass1-accounting}). The local inequalities behind the induction are the
+passing lemma (\cref{lem:pass}) for most units and the small-subtree lemma (\cref{lem:smallsubtree})
+for subtrees of at most thirty vertices.
+
+Throughout this section, $K\ge30$ and $G$ is reduced with parameter $K$, except in statements about
+the running time, which hold on every input. In particular $G$ is simple, two-connected and has
+$n>3K+10$ vertices.
+
+\subsection{Units, the host graph and pieces}\label{sec:mass1-units}
+
+\paragraph{Covers.} Recall from \cref{def:cov-cover} that a cover $\mathcal C$ of $G$ with $h$
+\emph{defects} is a list of \emph{units}. A unit $U$ is a closed walk
+$x_0\to x_1\to\dots\to x_{k-1}\to x_0$ of length $k=k(U)$ whose steps are labeled \emph{real} or
+\emph{artificial}, and $U$ is labeled \emph{exceptional} or not. Its \emph{actual vertices} $V(U)$
+are the distinct $x_i$; we write $n_v=n_v(U)=|V(U)|$ and $d=d(U)=k-n_v\ge0$ for the number of
+repeated visits. We use the properties (U1)--(U8) of \cref{def:cov-cover} by their numbers: units
+have length at least four (U1), real steps are edges of $G$ (U2), the sets $V(U)$ partition $V(G)$
+(U3) and are connected in $G$ (U4), nonexceptional units have no artificial step (U5), units with
+$n_v\le3$ are exceptional of length four (U6), units with $n_v\ge4$ have $k\le2n_v$ (U7), and there
+are at most $h$ exceptional units and at most $4h$ artificial steps (U8). In the \emph{walk case}
+every nonexceptional unit has $n_v\ge4$; in the \emph{cycle case} every nonexceptional unit is a
+cycle of $G$ of length at least five, with distinct positions. The \emph{total length} is
+$L=\sum_Uk(U)$, and $p$ is the number of \emph{pentagons}, the nonexceptional units of length five.
+
+\begin{lemma}\label{lem:mass1-unitfacts}
+Every unit $U$ satisfies $d(U)\le3n_v(U)$. A nonexceptional unit satisfies $d(U)\le n_v(U)$, and
+$d(U)=0$ in the cycle case; its steps are real, are edges of $G$, and are not loops. Moreover
+$\sum_Un_v(U)=n$ and $\sum_Ud(U)=L-n$.
+\end{lemma}
+
+\begin{proof}
+If $n_v\le3$ then $k=4$ by (U6), so $d=4-n_v\le3\le3n_v$, since $n_v\ge1$. If $n_v\ge4$ then
+$k\le2n_v$ by (U7), so $d\le n_v$ (\cref{lem:cov-basic}). A nonexceptional unit has $n_v\ge4$ in
+the walk case and no repeated vertex in the cycle case, which gives the second statement. Its steps
+are real by (U5), hence edges of the simple graph $G$ by (U2). The sums follow from (U3).
+\end{proof}
+
+\paragraph{The host graph.} Let $A$ be the list of the artificial edges, the artificial steps that
+are not loops, and let $\Gh$ be the host graph, the multigraph $G$ with the edges of $A$ added;
+the edges of $G$ keep their indices in $\Gh$. By (U5) an artificial edge joins two distinct actual
+vertices of one exceptional unit, so $\Gh$ is loopless and every edge of $\Gh$ joining two
+different units is an edge of $G$. By (U8), $|A|\le4h$. Every step of a unit that is not a loop
+is an edge of $\Gh$, and we fix one such edge for each step. All networks, results and groups of
+this section live in $\Gh$; the artificial edges are removed only at the very end.
+
+\paragraph{The tree of blocks.} Let $Q$ be the quotient of $G$ by the cover: its vertices are the
+units, and its edges are the edges of $G$ between different units. By \cref{lem:blocktree} we
+compute in polynomial time a rooted tree of blocks $\mathcal T$: a root unit $r$, and a list of
+blocks, each with a \emph{parent} unit, a nonempty list of \emph{kid} units, and a set of edges of
+$G$ between units of the block. We use the following properties, which hold since $G$ is reduced.
+\begin{enumerate}[label=(B\arabic*)]
+\item Every nonroot unit is a kid of exactly one block, and the root is a kid of none.
+\item The blocks are listed children first: a block whose parent is $u$ comes before the block
+  having $u$ as a kid.
+\item The units of each block with its edges form a nonseparable multigraph, and the edge sets of
+  the blocks partition the edges of $Q$.
+\item For every nonroot unit $u$, writing $W_u$ for its piece (defined below), $2|W_u|\le n$.
+\item For every nonroot unit $u$, every edge of $G$ with exactly one end in $W_u$ is an edge of the
+  block having $u$ as a kid and has an end in $V(u)$.
+\item For every nonroot unit $u$ with $|W_u|\ge2$, the boundary $\partial W_u$ has at least two
+  vertices.
+\end{enumerate}
+The \emph{child blocks} of a unit $u$ are the blocks whose parent is $u$. The \emph{descendants} of
+$u$ are $u$ itself and the descendants of the kids of its child blocks; by (B1) and (B2) this
+defines a rooted tree on the units, with root $r$. The \emph{piece} of $u$ is
+$W_u=\bigcup_{x}V(x)$ over the descendants $x$ of $u$. By (U3) and (B1),
+\begin{equation}\label{eq:mass1-piece}
+  W_u=V(u)\sqcup\bigsqcup_{b}\bigsqcup_{x\in\mathrm{kids}(b)}W_x ,
+\end{equation}
+the union over the child blocks $b$ of $u$ being disjoint, $|W_u|=\sum_xn_v(x)$ over the
+descendants $x$ of $u$, and $W_r=V(G)$.
+
+The \emph{outer incidences} of $W_u$ are the edges of $\Gh$ with exactly one end in $W_u$, each
+oriented from its end in $W_u$, its \emph{port}. Artificial edges never leave a piece, so by (B5)
+the outer incidences of a nonroot piece $W_u$ are edges of the block having $u$ as a kid and have
+their ports in $V(u)$; their ports are exactly the vertices of $\partial W_u$. The root piece has
+no outer incidence.
+
+\begin{lemma}\label{lem:mass1-piececonn}
+Every piece $W_u$ induces a connected subgraph of $G$.
+\end{lemma}
+
+\begin{proof}
+By induction from the leaves of the tree of units. The set $V(u)$ is connected by (U4), and each
+$W_x$ in \eqref{eq:mass1-piece} is connected by induction and contains $V(x)$. Let $b$ be a child
+block of $u$. Its units with its edges form a connected multigraph by (B3), and an edge of $b$
+between units $y$ and $y'$ joins a vertex of $V(y)$ to a vertex of $V(y')$. Since $V(u)$ and the
+$V(x)$, $x\in\mathrm{kids}(b)$, lie in the connected sets $V(u)$ and $W_x$, these edges link all
+of them. So $W_u$ is connected.
+\end{proof}
+
+\subsection{Results, groups and what a unit delivers}\label{sec:mass1-contracts}
+
+We recall the objects of \cref{sec:blk} in the form used here. A \emph{network} $N$
+(\cref{def:network}) on a set $W$ of vertices of $\Gh$ has an auxiliary multigraph $H(N)$, whose
+edges carry coefficients, a list of \emph{incidences} (edges of $\Gh$ from a port in $W$ to a
+vertex outside $W$), each attached at a vertex of $H(N)$ and carrying a coefficient, a constant
+$c_0(N)$, and explicit realization rules. It is \emph{well formed} if the names of its auxiliary
+edges and incidences are pairwise distinct and the attachments and the ends of the auxiliary edges
+are vertices of $H(N)$ (the remaining conditions only align the lists of the encoding). A
+\emph{selection} $y$ gives a bit to every auxiliary
+edge and every incidence; it is \emph{even} if at every vertex of $H(N)$ the selected auxiliary
+edges and the selected incidences attached there have even total. Its \emph{cost} is $c_0(N)$ plus
+the coefficients of the selected edges and incidences, and the \emph{value} $\val(N)$ is the cost at
+the vector with all entries $2/3$. The network is \emph{sound on $W$} if every even selection
+realizes a multiset of edges of $\Gh$ with both ends in $W$, connecting $W$, whose odd vertices in
+$W$ are exactly the ports at which an odd number of selected incidences start, and whose size is at
+most the cost.
+
+A \emph{result} $r$ for a piece $W$ has a type, (A), (S) or (P), and a network $N(r)$; a result of
+type (A) also carries a \emph{closed solution} $Z(r)$, one of type (S) a side in $\{0,1\}$ for
+every incidence, and one of type (P) a list of compatible pairs of incidences. The result is
+\emph{valid} for $W$ if $N(r)$ is well formed and sound on $W$, its incidences are valid for $W$
+(distinct edges from a port in $W$ to a far end outside $W$), its incidence coefficients are
+nonnegative, and, for type (A), the multigraph $H(N(r))$ is bridgeless and $Z(r)$ is a multiset of
+edges inside $W$ connecting $W$ with all degrees even; for types (S) and (P) the network, the
+sides and the compatible pairs have the special shapes of \cref{def:blk-result}. The
+\emph{budget} of $r$ is
+\[
+  \beta(r)=\max\bigl(\val(N(r))+\tfrac43,\;|Z(r)|+2\bigr),\qquad c_0(N(r))+\tfrac43,\qquad
+  c_0(N(r))+\tfrac53
+\]
+for types (A), (S) and (P), and its \emph{effective budget} is $\eff(r)=\beta(r)-\frac19$ if $r$ has
+type (P) and $\eff(r)=\beta(r)$ otherwise.
+
+A \emph{group} $\gamma$ at a unit with actual vertices $V$ has a nonempty vertex set $U(\gamma)$
+disjoint from $V$ and is either \emph{variable} or \emph{fixed}. A variable group has a
+well-formed network, sound on $U(\gamma)$, with at least one incidence; its incidences, the
+\emph{links} of $\gamma$, are distinct edges from a port in $U(\gamma)$ to a far end in $V$; its
+auxiliary multigraph is connected, and is bridgeless once one new vertex is joined to the
+attachments of all links. Its realizations never contain the links themselves: the user of the
+group adds every selected link once, and reserves one \emph{designated} link. A fixed group has a
+multiset $\mathrm{fix}(\gamma)$ of edges of $\Gh$, each with an end in $U(\gamma)$ and both ends in
+$U(\gamma)\cup V$, connecting $U(\gamma)$, even at every vertex of $U(\gamma)\cup V$, and
+containing an edge with an end in $V$. The \emph{charge} of $\gamma$ is
+\[
+  \chg(\gamma)=\val+\tfrac23(\#\text{links}+1)\quad\text{(variable)},\qquad
+  \chg(\gamma)=|\mathrm{fix}(\gamma)|\quad\text{(fixed)}.
+\]
+The \emph{total charge} of a list $\Gamma$ of groups is
+$\chg(\Gamma)=\sum_{\gamma\in\Gamma}\chg(\gamma)$.
+The rounding of one block (\cref{lem:block}) receives the actual vertices of the parent unit and,
+for every kid $x$, its actual vertices, its piece $W_x$ and a valid result for $W_x$ whose
+incidences are the edges of the block at $V(x)$. It returns groups at the parent unit that are
+valid, whose vertex sets partition the union of the kids' pieces, whose links are edges of the
+block, and whose total charge is at most the sum of the effective budgets of the kids' results.
+
+\begin{definition}[Admissible results and groups]\label{def:mass1-admissible}
+Let $u$ be a unit.
+\begin{enumerate}[label=(\roman*)]
+\item If $u$ is not the root, a result $r$ is \emph{admissible for $u$} if it is valid for $W_u$ in
+  $\Gh$ and its incidences are the outer incidences of $W_u$, each once.
+\item A list $\Gamma$ of groups is \emph{admissible at $u$} if every group of $\Gamma$ is valid at
+  $V(u)$, the set $V(u)$ and the vertex sets $U(\gamma)$, $\gamma\in\Gamma$, partition $W_u$, and
+  every link of a variable group of $\Gamma$ is an edge of a child block of $u$.
+\end{enumerate}
+\end{definition}
+
+Both notions also contain bookkeeping that we do not spell out. Signals carry global names: the
+incidence of an edge $e$ is named after $e$, and every unit and every block draws fresh names from
+a tag of its own. An admissible result or list of groups uses only names owned by the units and
+blocks of the subtree, so networks of disjoint subtrees never share a name and are combined without
+renaming. Admissibility also asks that constants and incidence coefficients be multiples of $1/3$,
+and that every auxiliary vertex be named after a vertex of the piece; these conditions only serve
+to keep sizes additive (\cref{sec:mass1-time}).
+
+\subsection{The pass over the tree of blocks}\label{sec:mass1-pass}
+
+The pass is parametrized by a \emph{unit rule} $\rho$, which gives the result $\rho(w,\Gamma)$ of
+a nonroot unit $w$ from the groups $\Gamma$ waiting at $w$. Its state is a list of entries
+$(u,\Gamma)$: groups $\Gamma$ waiting for the unit $u$. It starts empty and processes the blocks in
+their order. At a block $b$:
+\begin{enumerate}[label=(\arabic*)]
+\item for every kid $x$ of $b$ (repetitions removed), let $\Gamma_x$ be the concatenation of the
+  groups of the entries with key $x$, and $r_x=\rho(x,\Gamma_x)$;
+\item remove the entries whose key is a kid of $b$;
+\item if every $r_x$ passes a runtime test (constants and incidence coefficients in thirds,
+  auxiliary vertices named after vertices of $W_x$), call the block algorithm of \cref{lem:block}
+  on $\Gh$, the actual vertices of the parent, the kids with their actual vertices, pieces and
+  results $r_x$, the edges of $b$, and the tag of $b$; otherwise take no groups;
+\item append the entry $(\mathrm{par}(b),\Gamma_b)$, where $\Gamma_b$ are the groups obtained.
+\end{enumerate}
+After the last block, $\Gamma_r$ is the concatenation of the groups waiting at the root. For every
+unit $u$ let $\Gamma_u$ be the concatenation, in block order, of the lists $\Gamma_b$ over the child
+blocks $b$ of $u$.
+
+\begin{lemma}[The pass]\label{lem:mass1-fold}
+Assume that $\rho(w,\Gamma)$ is admissible for $w$ whenever $w$ is a nonroot unit and $\Gamma$ is
+admissible at $w$. Then, for every unit $u$, the groups collected at $u$ are $\Gamma_u$, the list
+$\Gamma_u$ is admissible at $u$, and
+\begin{equation}\label{eq:mass1-kideff}
+  \chg(\Gamma_u)\le\sum_{b}\sum_{x\in\mathrm{kids}(b)}\eff(r_x),
+\end{equation}
+the first sum over the child blocks $b$ of $u$, where $r_x=\rho(x,\Gamma_x)$.
+\end{lemma}
+
+\begin{proof}
+First we identify the waiting groups. Let $b$ be a block and $x$ a kid of $b$. Every child block of
+$x$ comes before $b$ by (B2), and its entry has key $x$. An entry with key $x$ is removed only when
+a block having $x$ as a kid is processed, and $b$ is the only such block by (B1). Hence, when $b$
+is processed, the entries with key $x$ are exactly those of the child blocks of $x$, and the groups
+collected at $x$ are $\Gamma_x$. Likewise the root is a kid of no block, so the groups collected at
+the root are $\Gamma_r$.
+
+We prove the remaining claims for $u$ by induction along the tree of units, from the leaves. Let
+$b$ be a child block of $u$ and $x$ a kid of $b$. By induction $\Gamma_x$ is admissible at $x$, so
+$r_x$ is admissible for $x$. The input of the block algorithm at $b$ is then valid: the pieces of
+the kids are disjoint and avoid $V(u)$ by \eqref{eq:mass1-piece}; each $r_x$ is valid for $W_x$;
+the incidences of $r_x$ are the outer incidences of $W_x$, which by (B5) are exactly the edges of
+$b$ with an end in $V(x)$; and the multigraph of the block input on its members is the quotient
+of $b$ relabeled, nonseparable by (B3). Admissible results pass the runtime test of step (3). By
+\cref{lem:block}, the groups $\Gamma_b$ are valid at $V(u)$, their vertex sets partition
+$\bigcup_{x\in\mathrm{kids}(b)}W_x$, their links are edges of $b$, and
+$\chg(\Gamma_b)\le\sum_{x\in\mathrm{kids}(b)}\eff(r_x)$. Concatenating over the child blocks of
+$u$, the groups of $\Gamma_u$ are valid at $V(u)$, their vertex sets together with $V(u)$
+partition $W_u$ by \eqref{eq:mass1-piece}, their links are edges of child blocks of $u$, and
+\eqref{eq:mass1-kideff} holds. The groups of different child blocks use names owned by different
+blocks and subtrees, which gives the bookkeeping part of admissibility.
+\end{proof}
+
+\subsection{Combining a unit network with its groups, and closing}\label{sec:mass1-combine}
+
+For a list $\Gamma$ of groups at a set $V$, the \emph{link incidences} of $\Gamma$ are the links of
+the variable groups of $\Gamma$, viewed from $V$: the incidence along the link with port its end in
+$V$. Let $w$ be a unit and $\Gamma$ admissible at $w$. A \emph{unit network} for $(w,\Gamma)$ is a
+well-formed network $N$, sound on $V(w)$ in $\Gh$, whose incidences are the outer incidences of
+$W_w$ followed by the link incidences of $\Gamma$ (at $V(w)$), and whose fresh names come from the
+tag of $w$.
+
+\begin{definition}[Combining]\label{def:mass1-combine}
+Let $\Gamma$ be a list of groups at a set $V$ and $N$ a network among whose incidences are the link
+incidences of $\Gamma$. The network $N\oplus\Gamma$ is the standard gluing (\cref{def:blk-glue}) of
+$N$, with piece $V$, and of the networks of the variable groups of $\Gamma$, with pieces their
+vertex sets, along the links, the reserved edges being the \emph{designated} links, the first link
+of every variable group; followed by the fixed groups. Explicitly: every link $e$ is an incidence of
+$N$ and an incidence of one group network, with the same name; the two are replaced by one
+auxiliary edge between their attachments, named like them, whose coefficient is $\lambda_e$ plus
+the coefficients of the two incidences, where $\lambda_e=-1$ if $e$ is designated and $\lambda_e=1$
+otherwise, with the rule ``one copy of $e$ if selected''; every designated link adds $2$ to the
+constant and the rule ``two copies of $e$ if not selected''. Finally every fixed group $\gamma$ of
+$\Gamma$ adds a constant rule realizing $\mathrm{fix}(\gamma)$, and $|\mathrm{fix}(\gamma)|$ to the
+constant.
+\end{definition}
+
+\begin{lemma}[Combining]\label{lem:mass1-combine}
+Let $V$ be a set of vertices of $\Gh$, $\Gamma$ a list of groups valid at $V$ whose vertex sets are
+pairwise disjoint and disjoint from $V$, and $W=V\cup\bigcup_{\gamma\in\Gamma}U(\gamma)$. Let $N$
+be a well-formed network, sound on $V$ in $\Gh$, whose incidences are distinct edges from a port in
+$V$ to a far end outside $V$; among them are the link incidences of $\Gamma$, and the far ends of
+the others lie outside $W$. Assume that the auxiliary vertices of $N$ and of the network of every
+variable group $\gamma$ are named after vertices of $V$ and of $U(\gamma)$, respectively, and that
+the auxiliary names of all these networks are pairwise distinct and differ from the names of all
+their incidences. Then:
+\begin{enumerate}[label=(\alph*)]
+\item $N\oplus\Gamma$ is well formed and sound on $W$ in $\Gh$; its incidences are those of $N$
+  that are not links, with their coefficients in $N$, and they are valid for $W$; and
+  \[\val(N\oplus\Gamma)=\val(N)+\chg(\Gamma).\]
+  In particular, if the incidence coefficients of $N$ are nonnegative, so are those of
+  $N\oplus\Gamma$.
+\item Let $y$ be an even selection of $N\oplus\Gamma$ and $y_N$ the selection of $N$ that gives
+  every link the bit of its glued edge and agrees with $y$ on the other names of $N$. Then $y_N$ is
+  even; the difference $\cost(y)-\cost_N(y_N)$ depends only on the bits of the links and of the
+  auxiliary edges of the group networks; and the realization of $y$ is $R_N(y_N)$ plus a multiset
+  of size at most this difference.
+\item If $H(N)$ is connected, then $H(N\oplus\Gamma)$ is connected, and every edge of
+  $H(N\oplus\Gamma)$ that is not an edge of $H(N)$ lies on a cycle. In particular, if $H(N)$ is
+  bridgeless, so is $H(N\oplus\Gamma)$.
+\end{enumerate}
+If $\Gamma$ is admissible at a unit $w$ and $N$ is a unit network for $(w,\Gamma)$, the hypotheses
+hold with $V=V(w)$; then $W=W_w$, and the incidences of $N\oplus\Gamma$ are the outer incidences of
+$W_w$.
+\end{lemma}
+
+\begin{proof}
+A link of a variable group $\gamma$ has one end in $U(\gamma)$ and the other in $V$, so it is a
+link of no other group, and it carries exactly two incidences of the parts: one of $N$ and one of
+the network of $\gamma$. The parts have disjoint pieces and, by the naming assumption, disjoint
+auxiliary vertices and distinct auxiliary names; so the standard gluing is defined, and by
+\cref{lem:blk-glue}(a), with the fixed groups added to the constant and the rules,
+\begin{align*}
+  \cost(y)-\cost_N(y)&=\sum_\gamma\cost_\gamma(y)+\sum_{e\text{ link}}y_e
+  +\sum_{e\text{ designated}}2(1-y_e)+\sum_{\gamma\text{ fixed}}|\mathrm{fix}(\gamma)|,\\
+  R(y)&=R_N(y)+\sum_\gamma R_\gamma(y)+\sum_{e\text{ link},\,y_e=1}e+
+  \sum_{e\text{ designated},\,y_e=0}2e+\sum_{\gamma\text{ fixed}}\mathrm{fix}(\gamma)
+\end{align*}
+for every selection $y$, the sums over $\gamma$ running over the variable groups; here a
+selection of $N\oplus\Gamma$ is read on $N$ as $y_N$, since the glued edges keep the names of the
+links, and $y$ is even if and only if it is even for every part.
+
+\emph{Value.} A glued link that is not designated has total coefficient $1$ plus the coefficients
+of its two incidences, so it adds $2/3$ to the value beyond what the two incidences contributed to
+the values of the parts. A designated link adds $2-\frac23=\frac43$. A fixed group adds its size.
+Summing, $\val(N\oplus\Gamma)$ is $\val(N)$ plus, for each variable group, its value plus
+$\frac23(\#\text{links}+1)$, plus the sizes of the fixed groups, that is $\val(N)+\chg(\Gamma)$.
+
+\emph{Soundness and (b).} Let $y$ be an even selection of $N\oplus\Gamma$. Then $y_N$ and the
+induced selection of every group network are even, and by soundness $R_N=R_N(y_N)$ is inside $V$ and
+connects $V$, and for every variable group $\gamma$ the multiset $R_\gamma$ is inside $U(\gamma)$,
+connects $U(\gamma)$ and has size at most $\cost_\gamma(y)$. The display gives (b): the difference
+of the costs involves only the bits of the links and of the group networks, and $R(y)-R_N$ has size
+at most $\sum_\gamma\cost_\gamma(y)+\sum_{e\text{ link}}y_e
++\sum_{e\text{ designated}}2(1-y_e)+\sum|\mathrm{fix}(\gamma)|$, which is the difference. The edges
+of $R(y)$ lie in $W$. It connects $W$: $R_N$ connects $V$; each variable group is connected by
+$R_\gamma$ and joined to $V$ by its designated link, present once or twice; each fixed group is
+connected and has an edge to $V$. For the parities, take $v\in V$. In $R_N$ the parity at $v$ is
+that of the selected incidences of $N$ at $v$; the selected links themselves add one each, the
+designated unselected links two, and the fixed groups an even number. So $v$ is odd exactly when an
+odd number of selected incidences of $N$ that are not links start at $v$. At a vertex of a variable
+group the selected links at $v$ appear in $R_\gamma$ and once more as edges, so the degree is even;
+the vertices of fixed groups are even since $\mathrm{fix}(\gamma)$ is. No incidence of
+$N\oplus\Gamma$ starts outside $V$. Finally
+$|R(y)|\le\cost_N(y_N)+\bigl(\cost(y)-\cost_N(y_N)\bigr)=\cost(y)$. Well-formedness: the parts have
+disjoint auxiliary vertices and distinct names, and each link is an incidence of exactly two parts.
+
+\emph{Incidences.} After the links are glued, the remaining incidences are those of $N$ that are
+not links, with the coefficients they had in $N$. They are distinct, have their ports in
+$V\subseteq W$, and their far ends lie outside $W$ by assumption.
+
+\emph{(c).} The graph $H(N\oplus\Gamma)$ is connected, since $H(N)$ and every group network are,
+and every group network is joined to $H(N)$ by its links, of which it has at least one. Let $e$ be
+an edge of $H(N\oplus\Gamma)$ that is not in $H(N)$. Then $e$ belongs to a variable group $\gamma$,
+as an edge of its network or as a link. Join one new vertex $\rho$ to the attachments of the links
+of $\gamma$ in its network; this graph is bridgeless, so $e$, or the edge from $\rho$ that stands
+for the link $e$, lies on a cycle. If the cycle avoids $\rho$ it is a cycle of
+$H(N\oplus\Gamma)$; otherwise it passes through $\rho$ along two links, and replacing $\rho$ by
+these two glued edges and a path of the connected graph $H(N)$ between their ends in $N$ gives a
+closed walk of $H(N\oplus\Gamma)$ through $e$ once. So $e$ is not a bridge. If $H(N)$ is
+bridgeless, its edges lie on cycles of $H(N)$, and $H(N\oplus\Gamma)$ is bridgeless.
+
+\emph{Units.} Let $\Gamma$ be admissible at $w$ and $N$ a unit network. The groups are valid at
+$V(w)$ and their vertex sets partition $W_w\setminus V(w)$ (\cref{def:mass1-admissible}). The
+outer incidences of $W_w$ are distinct edges with ports in $V(w)$ and far ends outside $W_w$; the
+links are distinct edges from $V(w)$ to the vertex sets of the groups, so they differ from the
+outer incidences and from each other. The naming assumptions are the bookkeeping part of
+admissibility, with the fresh names of $w$ for $N$.
+\end{proof}
+
+\begin{lemma}[Closing a network]\label{lem:mass1-close}
+Let $M$ be a well-formed network, sound on $W$, whose incidences are valid for $W$, with bridgeless
+auxiliary multigraph and nonnegative incidence coefficients. Let $C^*$ be an even edge set of $H(M)$
+of least weight for the weights given by the auxiliary coefficients; it is computed in polynomial
+time as a minimum $\varnothing$-join (\cref{thm:join}). The selection $y^*$ of the edges of $C^*$,
+with no incidence selected, is even, and it realizes a multiset $Z^*$ of edges inside $W$,
+connecting $W$, with all degrees even and $|Z^*|\le\val(M)$. Hence $\closeres(M)$, the result of
+type (A) with network $M$ and closed solution $Z^*$, is valid for $W$, and
+$\beta(\closeres(M))\le\val(M)+2$.
+\end{lemma}
+
+\begin{proof}
+At every vertex of $H(M)$ the set $C^*$ has even degree and no incidence is selected, so $y^*$ is
+even. By the $2/3$ theorem (\cref{thm:twothirds}) some even edge set $C$ of the bridgeless
+multigraph $H(M)$ has weight at most $\frac23$ of the total weight of the auxiliary coefficients,
+and $C^*$ weighs at most $C$. The cost of $y^*$ is therefore at most
+$c_0(M)+\frac23\sum_ec_e\le c_0(M)+\frac23\bigl(\sum_ec_e+\sum_jc_j\bigr)=\val(M)$, where the
+$c_j\ge0$ are the incidence coefficients. Soundness gives the properties of $Z^*$, with no odd
+vertex since no incidence is selected, and $|Z^*|$ is at most the cost. The other conditions of
+validity for type (A) are the hypotheses on $M$. Then
+$\beta=\max(\val(M)+\frac43,|Z^*|+2)\le\val(M)+2$.
+\end{proof}
+
+\paragraph{Normalization.} For a multiset $Z$ of edges let $\nrm(Z)$ replace every multiplicity
+$m\ge1$ by $2-(m\bmod2)\in\{1,2\}$. It has the same support and the same parities as $Z$ and
+$|\nrm(Z)|\le|Z|$. Normalizing the closed solution of a result keeps it valid and does not increase
+$\beta$ or $\eff$; normalizing the multiset of a fixed group keeps the group valid and does not
+increase its charge. All unit results of the algorithm are normalized, and the fixed groups are
+normalized before a unit is rounded; this keeps sizes bounded (\cref{sec:mass1-time}).
+
+\subsection{Tree credit}\label{sec:mass1-tree}
+
+Tree credit is the universal fallback of the menu: it applies to every unit, exceptional or not,
+and to the root.
+
+\begin{definition}[Tree-credit network]\label{def:mass1-tcnet}
+Let $U$ be a unit with walk $x_0\to\dots\to x_{k-1}\to x_0$. Delete the steps that are loops (they
+are artificial); the remaining steps $s_1,\dots,s_{k'}$, $k'\le k$, still form a closed walk
+through every actual vertex, starting at $x_0$. Call $s_i$ a \emph{tree step} if its end is
+visited for the first time, that is, differs from $x_0$ and from the ends of $s_1,\dots,s_{i-1}$.
+For a list $I$ of incidences with ports in $V(U)$, the \emph{tree-credit network} $\TCnet(U,I)$
+has the auxiliary multigraph on $V(U)$ with edges $s_1,\dots,s_{k'}$, the incidences $I$ attached
+at their ports with coefficient $0$, the coefficient $-1$ on tree steps and $+1$ on the other
+steps, the constant $2$ per tree step, and the rules: a selected step contributes one copy of its
+edge of $\Gh$, an unselected tree step two copies, an unselected other step nothing.
+\end{definition}
+
+\begin{lemma}\label{lem:mass1-tcnet}
+The tree steps form a spanning tree of $V(U)$ with $n_v-1$ edges. The network $\TCnet(U,I)$ is
+well formed and sound on $V(U)$ in $\Gh$ (for incidences $I$ leaving $V(U)$ with ports in
+$V(U)$), its auxiliary multigraph is bridgeless, its incidence coefficients are zero, and
+\[\val(\TCnet(U,I))\le\tfrac43k-\tfrac23(d+1).\]
+\end{lemma}
+
+\begin{proof}
+Every actual vertex other than $x_0$ is the end of exactly one tree step, which joins it to a vertex
+visited earlier; so the tree steps form a spanning tree with $n_v-1$ edges. For a selection $y$
+the cost is $\sum_{\text{tree}}(2-y_s)+\sum_{\text{other}}y_s$, which is exactly the size of the
+realization. The realization lies inside $V(U)$ and contains every tree step at least once, so it
+connects $V(U)$. At a vertex $v$ the unselected tree steps contribute two each, so the degree of $v$
+has the parity of the number of selected steps at $v$ (no step is a loop), which by evenness is the
+parity of the number of selected incidences at $v$. The value is
+$\frac43(n_v-1)+\frac23(k'-n_v+1)=\frac23k'+\frac23(n_v-1)\le\frac23k+\frac23(k-d-1)$. The
+auxiliary multigraph is connected, as it contains a spanning tree, and every step lies on the closed
+walk $s_1\dots s_{k'}$: after deleting $s_i$, the rest of the walk joins its two ends. So it is
+bridgeless.
+\end{proof}
+
+For a unit $w$ and $\Gamma$ admissible at $w$, the \emph{tree-credit result} is
+\[
+  \tcres(w,\Gamma)=\nrm\bigl(\closeres\bigl(\TCnet(w,I_w\cdot L_\Gamma)\oplus\Gamma\bigr)\bigr),
+\]
+where $I_w$ are the outer incidences of $W_w$, $L_\Gamma$ the link
+incidences of $\Gamma$, and $\nrm$ normalizes the closed solution.
+
+\begin{lemma}[Tree credit]\label{lem:treecredit}
+Let $w$ be a unit (the root allowed), $\Gamma$ admissible at $w$, $F=\chg(\Gamma)$, and let $k$,
+$d$ be the length and the number of repeated visits of $w$. Then $\tcres(w,\Gamma)$ has type (A),
+is valid for $W_w$ with the outer incidences of $W_w$ as incidences (so it is admissible for $w$
+if $w$ is not the root), and
+\[
+  |Z(\tcres(w,\Gamma))|\le\val(N(\tcres(w,\Gamma)))\le\tfrac43k-\tfrac23(d+1)+F,\qquad
+  \beta(\tcres(w,\Gamma))\le\tfrac43k-\tfrac23(d+1)+F+2.
+\]
+In particular, if $w$ is not the root and $w$ is exceptional or has $d\ge3$, then
+$\ReqTop(w,F,\tcres(w,\Gamma))$ holds (\cref{def:mass1-req}).
+\end{lemma}
+
+\begin{proof}
+By \cref{lem:mass1-tcnet}, $\TCnet(w,I_w\cdot L_\Gamma)$ is a unit network for $(w,\Gamma)$ with a
+bridgeless auxiliary multigraph and zero incidence coefficients. By \cref{lem:mass1-combine} the
+combination is sound on $W_w$, has the outer incidences of $W_w$ (valid for $W_w$), a bridgeless
+auxiliary multigraph, nonnegative incidence coefficients, and value at most
+$\frac43k-\frac23(d+1)+F$. \Cref{lem:mass1-close} gives validity, the bound on the closed solution
+and the bound on $\beta$, and normalization keeps them. For the last claim: if $w$ is exceptional,
+$\beta\le\frac43k+F+\frac43-\frac23d$, which is the exceptional case of $\ReqTop$. If $w$ is
+nonexceptional with $d\ge3$, then $\eff=\beta\le\frac43k+F+\frac43-\frac23d\le\frac43k+F-\frac d9$,
+since $\frac59d\ge\frac53\ge\frac43$.
+\end{proof}
+
+\subsection{Shares, marks and the classification of units}\label{sec:mass1-shares}
+
+\begin{definition}[Shares and marks]\label{def:mass1-shares}
+The \emph{share} of a unit $U$ is $\mshare(U)=d(U)/270$ in the walk case. In the cycle case it is
+$\mshare(U)=1/54$ if $U$ is a nonexceptional unit of length five, and $0$ otherwise. A unit is
+\emph{marked} if it is nonexceptional and has $d>0$ (walk case), or is nonexceptional of length five
+(cycle case). For a unit $u$, write $L(W_u)$, $\mexc(W_u)$ and $S(W_u)$ for the total length, the
+number of exceptional units and the total share of the descendants of $u$.
+\end{definition}
+
+\begin{lemma}\label{lem:mass1-shares}
+\begin{enumerate}[label=(\alph*)]
+\item The total share of all units is $(L-n)/270$ in the walk case and $p/54$ in the cycle case.
+\item For every unit, $\mshare(U)\le n_v/90$ and $\mshare(U)\le\frac23(d+1)$. If $U$ is
+  nonexceptional, $\mshare(U)\le n_v/270$; if $U$ is exceptional, $\mshare(U)\le d/270$; if
+  $n_v\ge6$, $\mshare(U)\le d/9$.
+\item A nonexceptional unit with positive share is marked.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) follows from $\sum_Ud(U)=L-n$ (\cref{lem:mass1-unitfacts}) and the definition of $p$.
+(b) In the walk case $\mshare=d/270$, and $d\le3n_v$ always, $d\le n_v$ for nonexceptional units
+(\cref{lem:mass1-unitfacts}); $d/270\le d/9$ and $d/270\le\frac23(d+1)$. In the cycle case the
+share is nonzero only for a nonexceptional pentagon, which has $n_v=5$ and share
+$1/54=5/270$; for $n_v\ge6$ or exceptional units it is $0$. (c) is immediate.
+\end{proof}
+
+\begin{definition}[Classes of units]\label{def:mass1-classes}
+A unit $u$ is \emph{small} if it is not the root and $n_v(u)\le5$; \emph{inner} if it is a strict
+descendant of a small unit; a \emph{small root} if it is small and not inner; and \emph{top} if it
+is neither small nor inner. The root is top.
+\end{definition}
+
+The subtrees of the small roots are disjoint, and every unit is top, a small root, or inner. Inner
+units do not enter the accounting: their results only have to be admissible, and the small-subtree
+candidates (\cref{sec:mass2}) may ignore the groups they produce.
+
+\begin{lemma}\label{lem:mass1-classes}
+\begin{enumerate}[label=(\alph*)]
+\item Every nonroot top unit has $n_v\ge6$.
+\item Every kid of a child block of a top unit is top or a small root.
+\item Every small root $u$ has $|W_u|\le30$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) holds by definition. (b) Let $x$ be a kid of a child block of a top unit $u$. If $x$ were a
+strict descendant of a small unit $y$, then $y=u$, which is not small, or $y$ is a strict ancestor
+of $u$, which would make $u$ inner. So $x$ is not inner, and it is top or a small root.
+(c) Apply the small-boundary property of reduced graphs (\cref{def:reduced,lem:smallbdry}) to
+$W=W_u$ and $S=V(u)$: $W_u$ is connected (\cref{lem:mass1-piececonn}), $2|W_u|\le n$ by (B4),
+$V(u)\subseteq W_u$ is connected by (U4) with $|V(u)|\le5$, and $\partial W_u\subseteq V(u)$ by
+(B5). Hence $|W_u|\le30$.
+\end{proof}
+
+\begin{definition}[Requirements]\label{def:mass1-req}
+Let $U$ be a unit of length $k$ with $d$ repeated visits, $F$ a number and $r$ a result. The
+\emph{requirement of the rest of the tree} $\ReqTop(U,F,r)$ is:
+\begin{itemize}
+\item if $U$ is exceptional: $r$ has type (A) and $\beta(r)\le\frac43k+F+\frac43-\frac23d$;
+\item otherwise: $\eff(r)\le\frac43k+F-\frac d9$.
+\end{itemize}
+For a small root $u$, the \emph{small-subtree requirement} $\ReqSm(u,r)$ is:
+\begin{itemize}
+\item if some descendant of $u$ is exceptional: $\beta(r)\le2|W_u|$;
+\item otherwise: $\eff(r)\le\frac43L(W_u)-\frac19[W_u\text{ has a marked unit}]$, and in the cycle
+  case, if no descendant of $u$ is marked, $r$ has type (A).
+\end{itemize}
+\end{definition}
+
+$\ReqTop(U,F,r)$ is monotone in $F$. The term $\frac43k+F$ is the budget of a unit whose groups
+have total charge $F$; $\ReqTop$ asks a nonexceptional unit to save its repeated visits at rate
+$1/9$, and allows an exceptional unit $\frac43-\frac23d$ above its budget, which its surcharge
+pays. $\ReqSm$ asks a small subtree without exceptional units for one saving of $1/9$ when it has
+a mark, and allows a small subtree with an exceptional unit the bound $2|W_u|$ of a doubled tree.
+
+\subsection{The unit menu}\label{sec:mass1-menu}
+
+The result of a nonroot unit is the first candidate of a short list that passes the exact test of
+its requirement, and the tree-credit result if none does. We first describe the candidates.
+
+\paragraph{Ring candidates.} Let $w$ be a unit with $d=0$. Its walk visits $k=n_v$ distinct
+vertices, so no step is a loop, and it is a simple cycle of $\Gh$ of length $k\ge4$ by (U1); if $w$
+is nonexceptional, it is a cycle of $G$ (\cref{lem:mass1-unitfacts}). For groups
+$\Gamma$ at $w$, the \emph{ring input} consists of this cycle with its edges, the outer incidences
+of $W_w$, the groups of $\Gamma$ with the networks of the fixed groups removed (a fixed group is
+determined by its vertex set and its multiset), and the tag of $w$. The ring algorithm of
+\cref{sec:ring} returns a list of results. It is called only if every variable group of $\Gamma$
+passes the runtime test of step (3) of the pass. When $\Gamma$ is admissible at $w$ the ring input
+is valid: the cycle is simple of length at least four, the groups are valid at the cycle and their
+vertex sets are disjoint from it and from each other, the incidences have their ports on the cycle,
+and every edge leaving $W_w$ is an incidence. What we use from \cref{sec:ring}
+is the following consequence of \cref{thm:ring-outcome}. Every
+candidate is valid for $W_w$, its incidences are the outer incidences of $W_w$, and its names are
+fresh names of $w$ or names of the groups. Moreover, writing $F=\chg(\Gamma)$, there is
+$F'\le F$ such that, with $B'=\frac43k+F'$:
+\begin{enumerate}[label=(R\arabic*)]
+\item some candidate of type (A) has network value at most $B'-\frac43$;
+\item either some candidate of type (A) has a closed solution of size at most $B'-2$, or, if
+  $k\ge6$ and the outer incidences have at least two distinct ports, some candidate of type (S) or
+  (P) has budget at most $B'$.
+\end{enumerate}
+The two halves of (R1) and of the first alternative of (R2) may come from different candidates. For
+results $r_1,r_2$ of type (A) for the same piece, the \emph{mixture} $r_1\triangleleft r_2$ has the
+network of $r_1$ and the closed solution of $r_2$; it is valid when both are, and
+$\beta(r_1\triangleleft r_2)=\max(\val(N(r_1))+\frac43,|Z(r_2)|+2)$. The \emph{ring candidates}
+$\mathrm{ring}(w,\Gamma)$ are the normalized results of the ring algorithm and of all their
+mixtures of two results of type (A).
+
+\paragraph{Split, pendant and small-subtree candidates.} These come from \cref{sec:mass2}. Let $w$
+be a nonexceptional unit with $d\in\{1,2\}$. Its walk is a \emph{doubled pendant edge} if it
+consists of a cycle through all actual vertices but one, $z$, together with an edge $xz$, $x$ on the
+cycle, traversed there and back (then $d=1$). The \emph{split candidate} $\mathrm{split}(w,\Gamma)$
+is $\nrm(\closeres(\mathrm{SW}_w\oplus\Gamma))$, where $\mathrm{SW}_w$ is the split-walk network of
+the unit with incidences $I_w\cdot L_\Gamma$, offered only if the decomposition of the walk into
+closed constituent walks passes its runtime test; otherwise there is no split candidate. The
+\emph{pendant candidates} $P(w,\Gamma)$ and the \emph{small-subtree candidates} $S(w,\Gamma)$ are
+the candidate lists of \cref{lem:pendant} and \cref{lem:smallsubtree}. Precisely, we use the
+following statements from \cref{sec:mass2}, for $G$ reduced with parameter $K\ge30$, a cover of
+either case, the tree of blocks of \cref{lem:blocktree}, a nonroot unit $w$ of length $k$ with $d$
+repeated visits, and groups $\Gamma$ admissible at $w$ with $F=\chg(\Gamma)$.
+\begin{enumerate}[label=(C\arabic*)]
+\item\label{it:mass1-split} (\cref{lem:splitwalk}) Whenever the decomposition of the walk of $w$
+  passes its runtime test, for every list $I$ of incidences leaving $V(w)$ with ports in $V(w)$ the
+  split-walk network on $V(w)$ with incidences $I$ (with fresh names from the tag of $w$) is well
+  formed and sound on $V(w)$ in $\Gh$, and has a bridgeless auxiliary multigraph and zero
+  incidence coefficients. If $w$ is nonexceptional with $k\ge7$ and $1\le d\le2$, and its walk is
+  not a doubled pendant edge, then the decomposition passes its runtime test, and this network has
+  value at most $\frac43k-\frac73$.
+\item\label{it:mass1-pendant} (\cref{lem:pendant}) Every result in $P(w,\Gamma)$ is admissible for
+  $w$. If $w$ is top and nonexceptional with $d\in\{1,2\}$, and its walk is a doubled pendant
+  edge, some $r\in P(w,\Gamma)$ satisfies $\ReqTop(w,F,r)$.
+\item\label{it:mass1-small} (\cref{lem:smallsubtree}, which rests on \cref{lem:smallpieces})
+  Every result in $S(w,\Gamma)$ is admissible for $w$. If $w$ is a small root, some
+  $r\in S(w,\Gamma)$ satisfies $\ReqSm(w,r)$.
+\end{enumerate}
+\Cref{sec:mass2} also shows that $P$, $S$ and the split-walk network are computed in polynomial time
+and that their results obey the size bound of \cref{lem:mass1-size}.
+
+\begin{definition}[The menu]\label{def:mass1-menu}
+Let $w$ be a nonroot unit, $\Gamma$ a list of groups at $w$ and $F=\chg(\Gamma)$. The menu result
+$\menu(w,\Gamma)$ is:
+\begin{enumerate}[label=(M\arabic*)]
+\item if $w$ is top, nonexceptional and $d=0$: the first $r\in\mathrm{ring}(w,\Gamma)$ with
+  $\ReqTop(w,F,r)$;
+\item if $w$ is top, nonexceptional and $d\in\{1,2\}$: the first $r$ in $P(w,\Gamma)$ followed by
+  $\mathrm{split}(w,\Gamma)$ with $\ReqTop(w,F,r)$;
+\item if $w$ is a small root: the first $r\in S(w,\Gamma)$ with $\ReqSm(w,r)$;
+\end{enumerate}
+and $\tcres(w,\Gamma)$ in all other cases and whenever no candidate passes the test. The tests are
+exact comparisons of rational numbers and of types.
+\end{definition}
+
+So exceptional units and units with $d\ge3$ of the rest of the tree, and all inner units, get the
+tree-credit result.
+
+\begin{lemma}\label{lem:mass1-menuadm}
+For every nonroot unit $w$ and every $\Gamma$ admissible at $w$, $\menu(w,\Gamma)$ is admissible
+for $w$.
+\end{lemma}
+
+\begin{proof}
+The menu returns a candidate or $\tcres(w,\Gamma)$, so it suffices that all candidates are
+admissible. Tree credit is admissible by \cref{lem:treecredit}. The ring algorithm's results are
+admissible as recalled above, mixtures keep validity and the network, and normalization keeps
+admissibility. A split candidate is offered only when the decomposition passes its test, and then,
+by the first part of \ref{it:mass1-split}, the split-walk network is a unit network for
+$(w,\Gamma)$ with bridgeless auxiliary multigraph and zero incidence coefficients; so the split
+candidate is admissible by \cref{lem:mass1-combine,lem:mass1-close}. Pendant and small-subtree
+candidates are admissible by \ref{it:mass1-pendant} and \ref{it:mass1-small}.
+\end{proof}
+
+\begin{lemma}[Passing the child savings]\label{lem:pass}
+Let $w$ be a nonroot top unit with length $k$ and $d$ repeated visits, $\Gamma$ admissible at $w$,
+and $F=\chg(\Gamma)$. Then $r=\menu(w,\Gamma)$ is admissible for $w$ and satisfies
+$\ReqTop(w,F,r)$: if $w$ is exceptional, $r$ has type (A) and
+$\beta(r)\le\frac43k+F+\frac43-\frac23d$; otherwise $\eff(r)\le\frac43k+F-\frac d9$.
+\end{lemma}
+
+\begin{proof}
+Admissibility is \cref{lem:mass1-menuadm}. By \cref{lem:mass1-classes}(a), $n_v\ge6$. Since the menu
+returns the first candidate passing the exact test of $\ReqTop(w,F,\cdot)$, it suffices to
+exhibit one candidate that passes, or to show that the tree-credit result passes when the menu
+returns it.
+
+\emph{Exceptional units, and $d\ge3$.} Cases (M1) and (M2) do not apply, and $w$ is not a small
+root, so the menu returns $\tcres(w,\Gamma)$, which satisfies $\ReqTop$ by \cref{lem:treecredit}.
+
+\emph{Nonexceptional, $d=0$.} The walk is a simple cycle of length $k=n_v\ge6$, and
+$|W_w|\ge n_v\ge2$, so $\partial W_w$, the set of ports of the outer incidences, has at least two
+vertices by (B6). Take $F'\le F$ and $B'=\frac43k+F'$ from (R1) and (R2), and a candidate $r_1$ of
+type (A) with $\val(N(r_1))\le B'-\frac43$. If some candidate $r_2$ of type (A) has
+$|Z(r_2)|\le B'-2$, the mixture $r_1\triangleleft r_2$ is a ring candidate with
+$\eff=\beta\le B'\le\frac43k+F$. Otherwise, as $k\ge6$ and there are two ports, some candidate
+$r$ of type (S) or (P) has $\eff(r)\le\beta(r)\le B'\le\frac43k+F$. Normalization does not increase
+$\eff$. Since $d=0$, this is $\ReqTop(w,F,\cdot)$.
+
+\emph{Nonexceptional, $d\in\{1,2\}$.} Here $k=n_v+d\ge7$. If the walk is a doubled pendant edge,
+\ref{it:mass1-pendant} gives a passing candidate in $P(w,\Gamma)$. Otherwise, by
+\ref{it:mass1-split}, the split candidate exists and $\mathrm{SW}_w$ is a unit network for
+$(w,\Gamma)$ with bridgeless auxiliary multigraph, zero incidence coefficients and value at most
+$\frac43k-\frac73$. By \cref{lem:mass1-combine,lem:mass1-close}, the split candidate has type (A)
+and
+\[
+  \eff=\beta\le\tfrac43k-\tfrac73+F+2=\tfrac43k+F-\tfrac13\le\tfrac43k+F-\tfrac d9,
+\]
+since $d\le2$.
+\end{proof}
+
+\begin{lemma}\label{lem:mass1-small}
+For every small root $w$ and every $\Gamma$ admissible at $w$, $\ReqSm(w,\menu(w,\Gamma))$ holds.
+\end{lemma}
+
+\begin{proof}
+A small root is not top, so the menu is in case (M3). By \ref{it:mass1-small} some candidate of
+$S(w,\Gamma)$ satisfies $\ReqSm(w,\cdot)$, and the menu returns the first one.
+\end{proof}
+
+\subsection{The accounting}\label{sec:mass1-account}
+
+The invariant compares the effective budget of a result with the following bound. For a unit $u$
+let
+\[
+  \mbd(u)=\tfrac43L(W_u)+21\,\mexc(W_u)-S(W_u)=\sum_{x}\Bigl(\tfrac43k(x)+21[x\text{ exceptional}]
+  -\mshare(x)\Bigr),
+\]
+the sum over the descendants $x$ of $u$. By \eqref{eq:mass1-piece},
+\begin{equation}\label{eq:mass1-bdrec}
+  \mbd(u)=\tfrac43k(u)+21[u\text{ exceptional}]-\mshare(u)+\sum_b\sum_{x\in\mathrm{kids}(b)}\mbd(x),
+\end{equation}
+the first sum over the child blocks $b$ of $u$.
+
+\begin{theorem}[Accounting]\label{thm:mass1-accounting}
+Let $\mathrm{res}(u)$ be a result for every nonroot unit $u$, and $F(u)$ a number for every unit
+$u$, such that:
+\begin{enumerate}[label=(\roman*)]
+\item $F(u)\le\sum_b\sum_{x\in\mathrm{kids}(b)}\eff(\mathrm{res}(x))$ for every unit $u$, the first
+  sum over the child blocks $b$ of $u$;
+\item $\ReqTop(u,F(u),\mathrm{res}(u))$ for every nonroot top unit $u$;
+\item $\ReqSm(u,\mathrm{res}(u))$ for every small root $u$.
+\end{enumerate}
+Then $\eff(\mathrm{res}(u))\le\mbd(u)$ for every nonroot unit $u$ that is top or a small root.
+Moreover, if a number $z$ satisfies $z\le\frac43k(r)+F(r)-\frac23(d(r)+1)$ at the root $r$, then
+\[
+  z\le\mbd(r)\le\tfrac43L+21h-\begin{cases}(L-n)/270&\text{in the walk case},\\
+  p/54&\text{in the cycle case}.\end{cases}
+\]
+\end{theorem}
+
+\begin{proof}
+We prove the invariant by induction from the leaves of the tree of units.
+
+\emph{Small roots.} Let $u$ be a small root and $m=|W_u|$; then $m\le30$ by
+\cref{lem:mass1-classes}(c), and $m\le L(W_u)$ since $n_v\le k$ for every unit. Suppose first that
+some descendant of $u$ is exceptional, so $\mexc(W_u)\ge1$. By \cref{lem:mass1-shares}(b),
+$S(W_u)\le\sum_xn_v(x)/90=m/90$. Hence
+\[
+  \mbd(u)\ge\tfrac43m+21-\tfrac{m}{90}=2m+21-\tfrac{61}{90}m\ge2m\ge\beta(\mathrm{res}(u))
+  \ge\eff(\mathrm{res}(u)),
+\]
+using $\frac{61}{90}\cdot30<21$ and (iii). Suppose now that no descendant of $u$ is exceptional, so
+$\mexc(W_u)=0$. If no descendant is marked, all shares in the subtree vanish by
+\cref{lem:mass1-shares}(c), and (iii) gives $\eff(\mathrm{res}(u))\le\frac43L(W_u)=\mbd(u)$. If
+some descendant is marked, $S(W_u)\le m/270\le\frac19$ by \cref{lem:mass1-shares}(b), and (iii)
+gives $\eff(\mathrm{res}(u))\le\frac43L(W_u)-\frac19\le\mbd(u)$.
+
+\emph{Nonroot top units.} Let $u$ be a nonroot top unit, of length $k$ with $d$ repeated visits;
+$n_v(u)\ge6$ by \cref{lem:mass1-classes}(a). We first show
+\begin{equation}\label{eq:mass1-local}
+  \eff(\mathrm{res}(u))\le\tfrac43k+21[u\text{ exceptional}]-\mshare(u)+F(u).
+\end{equation}
+If $u$ is nonexceptional, (ii) gives $\eff\le\frac43k+F(u)-\frac d9$ and $\mshare(u)\le d/9$ by
+\cref{lem:mass1-shares}(b). If $u$ is exceptional, (ii) gives
+$\eff\le\beta\le\frac43k+F(u)+\frac43-\frac23d$, and
+$\frac43-\frac23d\le21-\frac d{270}\le21-\mshare(u)$. The kids of the child blocks of $u$ are top
+or small roots (\cref{lem:mass1-classes}(b)), and nonroot, so by (i) and induction
+$F(u)\le\sum_b\sum_x\eff(\mathrm{res}(x))\le\sum_b\sum_x\mbd(x)$. Together with
+\eqref{eq:mass1-local} and \eqref{eq:mass1-bdrec} this gives $\eff(\mathrm{res}(u))\le\mbd(u)$.
+
+\emph{The root.} The root is top, so the kids of its child blocks are top or small roots, and as
+above $F(r)\le\sum_b\sum_x\mbd(x)$. By \cref{lem:mass1-shares}(b),
+$\mshare(r)\le\frac23(d(r)+1)$. Hence
+\[
+  z\le\tfrac43k(r)-\mshare(r)+F(r)\le\tfrac43k(r)+21[r\text{ exceptional}]-\mshare(r)
+  +\sum_b\sum_x\mbd(x)=\mbd(r).
+\]
+Finally $W_r=V(G)$, so $L(W_r)=L$, $\mexc(W_r)\le h$ by (U8), and $S(W_r)$ is the total share,
+given by \cref{lem:mass1-shares}(a).
+\end{proof}
+
+\subsection{The algorithm and the proof of the rounding theorem}\label{sec:mass1-proof}
+
+To bound the running time on every input, the unit results are clamped to a size budget. Fix a
+measure $\|\cdot\|$ of results and of lists of groups: the encoding length plus sixteen times the
+encoding length of the attachment lists of the networks, the measure in which the growth bounds of
+the block algorithm (\cref{lem:block}) and of the ring algorithm (\cref{sec:ring}) are additive. For
+a unit $w$ let $s_w$ be the encoding length of $(G,\mathcal C,\mathcal T)$ plus $w$.
+
+\begin{lemma}[Sizes]\label{lem:mass1-size}
+There are constants $K_0,D_0$ such that, for $G$ reduced with parameter $K\ge30$, a cover of either
+case, its tree of blocks, every nonroot unit $w$, and every $\Gamma$ admissible at $w$ whose fixed
+multisets have multiplicities at most $2$,
+\[\|\menu(w,\Gamma)\|\le\|\Gamma\|+K_0(s_w+2)^{D_0}.\]
+\end{lemma}
+
+\begin{proof}
+The menu returns one of its candidates or the tree-credit result, so it suffices to bound every
+candidate in this form. A combination $N\oplus\Gamma$ copies the networks of the variable groups
+without renaming, turns the two attachments of each link into one auxiliary edge, and adds one rule
+per link and one constant rule per fixed group. Its measure is therefore at most $\|\Gamma\|$ plus a
+polynomial in the size of $N$, the number of links and the total size of the fixed multisets; the
+attachment weights in $\|\cdot\|$ pay for the attachments of the links, which are written once more
+into the auxiliary multigraph. With fixed multiplicities at most $2$, and the links being distinct
+edges, the last two quantities are polynomial in $|E(\Gh)|$. The tree-credit network and the
+split-walk network are computed in polynomial time from $(G,\mathcal C,\mathcal T,w)$ and the
+incidences, which are edges of $\Gh$; and the closed solution after normalization is a list of
+$|E(\Gh)|$ multiplicities at most $2$. This bounds the tree-credit and split candidates. The ring
+algorithm's growth bound bounds each of its results by the measure of its groups, at most
+$\|\Gamma\|$, plus a polynomial in the rest of its input; a mixture changes only the closed
+solution, again a normalized list of length $|E(\Gh)|$. The pendant and small-subtree candidates
+obey bounds of this form by \cref{sec:mass2}.
+\end{proof}
+
+\paragraph{The algorithm.} Let $K_0,D_0$ be as in \cref{lem:mass1-size}, and let $r_\emptyset$ be
+the result of type (A) with the empty network and no closed solution. On input
+$(\omega,G,\mathcal C)$:
+\begin{enumerate}[label=(\arabic*)]
+\item compute the host graph $\Gh$ and the tree of blocks $\mathcal T$ (\cref{lem:blocktree});
+\item run the pass of \cref{sec:mass1-pass} with the unit rule
+  \[
+    \rho(w,\Gamma)=\begin{cases}\menu(w,\nrm(\Gamma))&\text{if }\|\menu(w,\nrm(\Gamma))\|\le
+    \|\Gamma\|+K_0(s_w+2)^{D_0},\\ r_\emptyset&\text{otherwise},\end{cases}
+  \]
+  where $\nrm(\Gamma)$ normalizes the multisets of the fixed groups, and the menu uses the walk case
+  or the cycle case according to $\omega$;
+\item let $Z$ be the closed solution of $\tcres(r,\Gamma_r)$ at the root $r$ (normalized, as
+  every tree-credit result);
+\item remove the artificial edges from $Z$ (\cref{lem:cov-dropart}) and output the result $F$.
+\end{enumerate}
+The classes of units and the sums over subtrees are computed through descendant sets obtained by a
+bounded closure (add the kids of the blocks whose parent is already present, once per unit); on a
+valid tree they are the descendants.
+
+\begin{proof}[Proof of \cref{thm:rounding}]
+Let $G$ be reduced with parameter $K\ge30$ and $\mathcal C$ a cover of the case given by the bit.
+The tree of blocks satisfies (B1)--(B6) by \cref{lem:blocktree}.
+
+\emph{The clamp does not act.} Let $w$ be a nonroot unit and $\Gamma$ admissible at $w$. Then
+$\nrm(\Gamma)$ is admissible at $w$, has fixed multiplicities at most $2$, total charge at most
+$\chg(\Gamma)$ and measure at most $\|\Gamma\|$. By \cref{lem:mass1-size},
+$\rho(w,\Gamma)=\menu(w,\nrm(\Gamma))$, which is admissible for $w$ by \cref{lem:mass1-menuadm}.
+
+\emph{The pass.} By \cref{lem:mass1-fold}, for every unit $u$ the list $\Gamma_u$ of groups at $u$
+is admissible at $u$, and $F(u)=\chg(\Gamma_u)$ satisfies hypothesis (i) of
+\cref{thm:mass1-accounting} with $\mathrm{res}(x)=\rho(x,\Gamma_x)$. For a nonroot top unit $u$,
+\cref{lem:pass} applied to $\nrm(\Gamma_u)$ gives $\ReqTop(u,\chg(\nrm(\Gamma_u)),\mathrm{res}(u))$,
+hence $\ReqTop(u,F(u),\mathrm{res}(u))$ by monotonicity, which is (ii). For a small root $u$,
+\cref{lem:mass1-small} gives (iii).
+
+\emph{The root.} By \cref{lem:treecredit} applied at the root, where $W_r=V(G)$ and there is no
+outer incidence, the closed solution $Z$ of $\tcres(r,\Gamma_r)$ is a multiset of edges of $\Gh$
+connecting $V(G)$, with all degrees even, of size at most $\frac43k(r)-\frac23(d(r)+1)+F(r)$.
+By \cref{thm:mass1-accounting},
+\[
+  |Z|\le\tfrac43L+21h-\sigma,\qquad\sigma=\tfrac{L-n}{270}\text{ (walk case)},\quad
+  \sigma=\tfrac{p}{54}\text{ (cycle case)}.
+\]
+
+\emph{Removing the artificial edges.} The removal of \cref{lem:cov-dropart} turns a multiset on
+$\Gh$ whose support connects $V(G)$ into a multiset $F$ on $G$ whose support connects $V(G)$, with
+$|F|\le|Z|+2|A|$ and $|\odd(F)|\le|\odd(Z)|+2|A|$. As $|A|\le4h$ and $Z$ has no odd vertex,
+$|\odd(F)|\le8h\le16h$ and
+\[
+  |F|\le\tfrac43L+29h-\sigma\le\tfrac43L+37h-\sigma.
+\]
+
+\emph{Running time.} See \cref{sec:mass1-time}.
+\end{proof}
+
+\subsection{Running time}\label{sec:mass1-time}
+
+Each subroutine runs in polynomial time in its input: the tree of blocks (\cref{lem:blocktree}), the
+block algorithm (\cref{lem:block}), the ring algorithm (\cref{sec:ring}), the pendant and
+small-subtree candidates and the split-walk network (\cref{sec:mass2}), the minimum even edge sets
+of \cref{lem:mass1-close} (Edmonds' algorithm through \cref{thm:join}), and the removal of
+artificial edges (\cref{lem:cov-dropart}). The tests of the menu are comparisons of rationals of
+polynomial bit length: constants and incidence coefficients are multiples of $1/3$, so the sums
+formed when networks are combined stay short, and auxiliary coefficients are copied, never added.
+It remains to bound the sizes of the intermediate objects on every input, valid or not. This is
+what the safeguards of the algorithm are for.
+\begin{itemize}
+\item \emph{The clamp.} By construction $\|\rho(w,\Gamma)\|\le\max(\|\Gamma\|+K_0(s_w+2)^{D_0},
+  \|r_\emptyset\|)$ on every input. On valid inputs the clamp never acts, as shown above.
+\item \emph{Normalization.} Fixed multisets are normalized before a unit is rounded and closed
+  solutions are normalized, so multiplicities are at most $2$; without this, multiplicities could
+  grow along the tree.
+\item \emph{Runtime tests.} The block algorithm is called only on kids whose networks have
+  constants and incidence coefficients in thirds and auxiliary vertices named after their pieces,
+  and the ring algorithm only on such variable groups; these are the inputs on which their growth
+  bounds hold. The split candidate is
+  offered only when the decomposition passes its test.
+\item \emph{Descendants.} The descendants are computed by a closure with one round per unit, so
+  the classification of units is polynomial even if the input is not a tree.
+\end{itemize}
+Let $\Phi$ be the sum of $\|\Gamma\|$ over the entries of the state of the pass. At a block $b$ the
+entries of the kids are removed, which lowers $\Phi$ by $\sum_x\|\Gamma_x\|$, each entry being
+counted once since the kids are deduplicated; the kids' results have measure at most
+$\|\Gamma_x\|+K_0(s_x+2)^{D_0}+\|r_\emptyset\|$; and the groups returned by the block algorithm have
+measure at most that of the kids' results plus a polynomial in the size of the block input without
+the results. So each block raises $\Phi$ by at most a polynomial in the input size, and since the
+number of blocks is at most the input size, $\Phi$ stays polynomial. Hence every call of a
+subroutine receives an input of polynomial size, there are polynomially many calls, and the whole
+algorithm runs in polynomial time on every input.
